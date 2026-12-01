@@ -213,6 +213,18 @@ fn p01_to_p10_calls_between_peers() {
     assert_eq!(hb[0].get_string("dir"), "in");
     assert!(ha[0].get_int("dur") >= 1, "{}", ha[0].to_string());
 
+    // P06b: answered, but the browsers never connected: "failed" on both sides,
+    // whatever the duration.
+    let idf = a.call(&b, "audio", "tab-a").get_string("id");
+    b.wait_state(&idf, "ringing");
+    data(&b.c.call("calls", "answer", &[("id", &idf), ("sdp", "ans"), ("tab", "tab-b")]));
+    a.wait_state(&idf, "live");
+    std::thread::sleep(Duration::from_millis(1100));
+    data(&a.c.call("calls", "hangup", &[("id", &idf), ("reason", "failed")]));
+    b.wait_state(&idf, "ended");
+    assert_eq!(a.history(&b.id)[0].get_string("result"), "failed");
+    assert_eq!(b.history(&a.id)[0].get_string("result"), "failed");
+
     // P07: decline.
     let id2 = a.call(&b, "audio", "tab-a").get_string("id");
     b.wait_state(&id2, "ringing");

@@ -155,6 +155,8 @@ pub fn call_object(c: &Call, detail: bool) -> DataObject {
 
 /// What a call's history row says, from its direction, how far it got and why it ended.
 pub fn result_of(c: &Call, reason: &str) -> String {
+  // Answered, but the two browsers never found a path to each other.
+  if reason == "failed" { return "failed".into(); }
   let was_live = c.started > 0;
   if was_live { return if reason == "lost" { "lost".into() } else { "answered".into() }; }
   match (c.dir.as_str(), reason) {

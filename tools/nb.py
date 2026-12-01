@@ -101,6 +101,11 @@ def make_instance(inst, worktree, port, host, peer=False):
         if (host / "runtime" / lib / "src").is_dir():
             shutil.copytree(host / "runtime" / lib / "src", rt / "src")
     shutil.copytree(host / "html", inst / "html")
+    # An installed instance has the runtime library from its second start on
+    # (the first start creates data/runtime after the library list is read).
+    # Start like an installed one: the Peers dashboard reads it.
+    (inst / "data" / "runtime").mkdir(exist_ok=True)
+    (inst / "data" / "runtime" / "meta.json").write_text('{"readers":[],"username":"system","writers":[]}')
     # The builder pins a crate's flowlang/ndata from the root Cargo.lock.
     shutil.copy2(host / "Cargo.lock", inst / "Cargo.lock")
     # The app bundle, as dev.dev.materialize_apps would set it up.

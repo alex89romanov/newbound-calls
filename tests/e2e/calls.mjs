@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E12.
+// camera and microphone, real WebRTC calls between them. E01-E13.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -129,7 +129,11 @@ async function main() {
     const ma = await media(ta);
     console.log('     route a: ' + JSON.stringify(ma.pair));
     assert(ma.pair && ma.pair.type == 'host', 'a direct host route, no relay: ' + JSON.stringify(ma.pair));
-    await sleep(1200); await shot(ta, 'E01-a-live'); await shot(tb, 'E01-b-live');
+    const t1 = await ta.eval("document.querySelector('.cl-ctime').textContent");
+    await sleep(2500);
+    const t2 = await ta.eval("document.querySelector('.cl-ctime').textContent");
+    assert(t1 != t2, 'the call clock runs: ' + t1 + ' then ' + t2);
+    await shot(ta, 'E01-a-live'); await shot(tb, 'E01-b-live');
   });
 
   await test('E02 chat crosses the call', async () => {
@@ -283,6 +287,8 @@ async function main() {
       const txt = await ta.eval("document.querySelector('.cl-endcard').innerText");
       assert(/Nebula/.test(txt), 'the reason names Nebula: ' + txt);
       await until('b ends too', async () => (await st(tb)).phase == 'ended', 30000);
+      const ha = await api(A, '/calls/history?peer=' + B.id);
+      assert(ha.data[0].result == 'failed', 'history says it could not connect: ' + JSON.stringify(ha.data[0]));
     } finally { ip(`addr add 10.77.0.1/24 dev ${MEDIA_IF}`); }
   });
 
@@ -305,6 +311,67 @@ async function main() {
     await ta.click('.cl-chat [data-act="chat"]');
     await ta.click('[data-act="hangup"]');
     await ta.size(1280, 800);
+  });
+
+  await test('E13 the Peers dashboard Call tile places a call', async () => {
+    await reset();
+    // Adding a dashboard control needs admin rights on that peer: Marc makes
+    // Alex an admin on his device, as two partners' devices usually are.
+    await know(B, A, ['admin']);
+    const tp = await ba.newTab();
+    await tp.cookie(A.base, 'sessionid', A.sid);
+    await tp.size(1440, 900);
+    await tp.goto(A.base + '/peer/index.html?view=list');
+    await until('the peer list', () => tp.eval(`!!document.querySelector('[data-peer="${B.id}"]')`), 20000);
+    await tp.click(`[data-peer="${B.id}"]`);
+    await until('the panel', () => tp.eval("!!document.querySelector('.navbar-hudtab-dash')"), 20000);
+    await sleep(800);
+    await tp.click('.navbar-hudtab-dash');
+    await sleep(500);
+    await tp.click('.morebutton');
+    await sleep(400);
+    await tp.click('.hudaddcontrol');
+    try { await until('Call in Add Control', () => tp.eval(`(function(){var e=Array.from(document.querySelectorAll('.add-ctl-item')).find(function(x){return x.dataset.type=='calls:tile'}); if(e) e.id='e2e-add-call'; return !!e})()`), 20000); }
+    catch (e) {
+      await tp.shot(join(OUT, 'E13-fail.png'));
+      const avail = await api(A, '/peer/remote/' + B.id + '/app/read?lib=runtime&id=controls_available');
+      const popup = await tp.eval("(document.querySelector('.add-control-popup')||{}).innerText");
+      throw new Error(e.message + ' | remote read: ' + JSON.stringify(avail).slice(0, 300) + ' | popup: ' + popup);
+    }
+    await sleep(300); await tp.shot(join(OUT, 'E13-add-control.png'));
+    await tp.click('#e2e-add-call');
+    await until('the tile, ready', () => tp.eval("(function(){var b=document.querySelector('.clt-btn[data-kind=\"video\"]'); return b && !b.disabled})()"), 20000);
+    await sleep(500); await tp.shot(join(OUT, 'E13-dashboard-tile.png'));
+    const label = await tp.eval("document.querySelector('.clt-label').textContent");
+    assert(label == 'Call ' + B.name, 'tile names the peer: ' + label);
+    // Wait until the Add Control popup's backdrop is gone and the button itself is under the pointer.
+    const TOP = "(function(){var b=document.querySelector('.clt-btn[data-kind=\"video\"]'); var r=b.getBoundingClientRect(); var e=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return b.contains(e) ? 'ok' : (e ? e.tagName+'.'+e.className+' z='+getComputedStyle(e).zIndex : 'none')})()";
+    // Seen 2026-12-01 on master 518ca62f in headless Chrome: after Add
+    // Control closes, the Peers page leaves its .greyedout backdrop up (it
+    // does the same for Peers' own Reboot tile, so it is not this tile's).
+    // Not ours to fix: the test hides it and goes on.
+    if ((await tp.eval(TOP)) != 'ok' && await tp.eval("!!document.querySelector('.greyedout')")) {
+      console.log('     note: the Peers page left its backdrop up after Add Control; hiding it');
+      await tp.eval("document.querySelectorAll('.greyedout').forEach(function(e){ e.style.display='none'; })");
+      await sleep(300);
+    }
+    try { await until('the tile button is clickable', async () => { await tp.shot(join(OUT, 'E13-dashboard-tile.png')); return (await tp.eval(TOP)) == 'ok'; }, 15000, 400); }
+    catch (e) { throw new Error(e.message + '; on top: ' + await tp.eval(TOP)); }
+    const before = (await (await fetch(`http://127.0.0.1:${ba.port}/json/list`)).json()).map((x) => x.id);
+    await tp.click('.clt-btn[data-kind="video"]');
+    const opened = await until('Calls opens in a new tab', async () => {
+      const l = await (await fetch(`http://127.0.0.1:${ba.port}/json/list`)).json();
+      return l.find((x) => x.type == 'page' && !before.includes(x.id) && /calls\/index\.html/.test(x.url));
+    }, 15000);
+    await until('b rings', async () => (await st(tb)).incoming, 30000);
+    await tb.click('[data-act="accept"]');
+    await until('b live', async () => (await st(tb)).phase == 'live', 20000);
+    const hb = await api(A, '/calls/active');
+    assert(hb.data.length == 1 && hb.data[0].kind == 'video', 'the tile placed a video call: ' + JSON.stringify(hb.data));
+    await tb.click('[data-act="hangup"]');
+    await until('ended at a', async () => (await api(A, '/calls/active')).data.length == 0, 15000);
+    await fetch(`http://127.0.0.1:${ba.port}/json/close/${opened.id}`);
+    await tp.ws.close();
   });
 }
 
