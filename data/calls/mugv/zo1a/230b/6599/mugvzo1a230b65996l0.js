@@ -272,7 +272,7 @@ function onIce(c){
   if (s == 'connected' || s == 'completed') {
     clearTimeout(c.timers.connect); clearTimeout(c.timers.drop); clearTimeout(c.timers.lost); clearInterval(c.timers.retry);
     delete c.timers.connect; delete c.timers.drop; delete c.timers.lost; delete c.timers.retry;
-    if (!c.start) c.start = Date.now();
+    if (!c.start) { c.start = Date.now(); if (c.id) send_media(c.id, function(){}); }
     if (c.phase != 'live') { c.phase = 'live'; renderCall(); }
     watchQuality(c);
   }
@@ -382,6 +382,8 @@ function onMyCall(c, d){
   if (d.state == 'ended') {
     if (c.phase == 'ended') return;
     var r = d.reason;
+    // They called us at the same moment and their call won: it rings here instead.
+    if (r == 'glare') { closeCall(); return; }
     if (r == 'lost' && c.start) return endLocal(c, 'lost');
     if (c.start || r == 'hangup') return endLocal(c, 'ended');
     // 'failed' always means the two browsers found no path to each other.
@@ -404,9 +406,11 @@ function onMyCall(c, d){
 
 // ---- incoming
 function showIncoming(id){
-  if (S.call || (S.incoming && S.incoming.id == id)) return;
+  if ((S.call && S.call.phase != 'ended') || (S.incoming && S.incoming.id == id)) return;
   send_state(id, function(r){
-    if (!ok(r) || !r.data || r.data.state != 'ringing' || r.data.dir != 'in' || S.call) return;
+    if (!ok(r) || !r.data || r.data.state != 'ringing' || r.data.dir != 'in') return;
+    if (S.call && S.call.phase != 'ended') return;
+    if (S.call) closeCall(true); // an old end card gives way to the new call
     S.incoming = r.data;
     renderModal();
     ringStart(r.data);
@@ -441,11 +445,13 @@ function accept(video){
         send_answer(c.id, pc.localDescription.sdp, TAB, function(r){
           if (S.call !== c) return;
           if (!ok(r)) return endLocal(c, 'error', r && r.msg);
+          // The browsers may have connected while this answer was on its way.
+          if (c.start) send_media(c.id, function(){});
           c.timers.connect = setTimeout(function(){ if (!c.start) giveUp(c, 'failed', 'no_route'); }, CONNECT_MS);
         });
       });
   }).catch(function(e){
-    send_hangup(c.id, 'cancelled', function(){}); // not 'failed': that means "no route"
+    send_hangup(c.id, 'device', function(){}); // the caller is told our camera/mic didn't start
     endLocal(c, 'media', mediaError(e));
   });
 }
@@ -478,7 +484,15 @@ function endLocal(c, reason, detail){
   try { if (c.pc) c.pc.close(); } catch (e) {}
   if (c.id && c.msgs.length && S.settings.save_chat) {
     var chat = c.msgs.map(function(m){ return { me: m.me, t: m.t, at: m.at }; });
-    send_save_chat(c.id, chat, function(){ if (S.sel) loadHistory(); });
+    // The history row is written when the server ends the call, which may land
+    // just after this: try again briefly if it isn't there yet.
+    var save = function(n){
+      send_save_chat(c.id, chat, function(r){
+        if (ok(r) && r.data && !r.data.saved && n < 4) setTimeout(function(){ save(n + 1); }, 600);
+        else if (S.sel) loadHistory();
+      });
+    };
+    setTimeout(function(){ save(0); }, 300);
   }
   document.title = 'Calls';
   if (reason == 'cancelled_by_me' || reason == 'they_cancelled') { closeCall(); }
@@ -486,13 +500,15 @@ function endLocal(c, reason, detail){
   loadPeers();
   if (S.sel) loadHistory();
 }
-function closeCall(){
+function closeCall(quiet){
   var c = S.call;
   S.call = null;
   if (c) { clearTimers(c); stopStream(c.stream); try { if (c.pc) c.pc.close(); } catch (e) {} }
   q('.cl-callroot').innerHTML = '';
+  if (quiet) return renderMain();
   if (c && !S.sel) select(c.peer);
   else renderMain();
+  poll(); // a call may be ringing for us already
 }
 function callAgain(){
   var c = S.call; if (!c) return;
@@ -637,6 +653,8 @@ function endCard(c){
     case 'no_route': title = 'Couldn’t connect'; text = 'Your device couldn’t reach '+n+'’s directly. On the same network this should work; over the internet you both need to be in the same Nebula network.'; break;
     case 'lost': title = 'Connection lost'+(c.secs ? ' · '+dur(c.secs) : ''); text = 'The connection to '+n+' dropped and didn’t come back.'; break;
     case 'media': title = 'Calls can’t use your microphone or camera'; text = esc(c.detail); break;
+    case 'device': title = n+' couldn’t answer'; text = 'Their microphone or camera didn’t start.'; break;
+    case 'cancelled': title = 'The call ended'; break;
     default: title = 'The call didn’t go through'; text = esc(c.detail || 'Something went wrong.');
   }
   return '<div class="cl-endcard"><div class="cl-ava" aria-hidden="true">'+esc(initial(c.name))+'</div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
@@ -762,6 +780,7 @@ function switchDevice(kind, id){
   var old = isVideo ? c.stream.getVideoTracks()[0] : c.stream.getAudioTracks()[0];
   if (!old) return;
   navigator.mediaDevices.getUserMedia(isVideo ? { video: { deviceId: { exact: id } } } : { audio: { deviceId: { exact: id } } }).then(function(s){
+    if (S.call !== c || c.phase == 'ended') { stopStream(s); return; } // the call ended meanwhile
     var t = isVideo ? s.getVideoTracks()[0] : s.getAudioTracks()[0];
     t.enabled = isVideo ? c.cam : c.mic;
     c.pc.getSenders().forEach(function(snd){ if (snd.track === old) snd.replaceTrack(t); });
@@ -791,6 +810,12 @@ function ringStart(inc){
         });
       };
       RING = { ctx: ctx, timer: setInterval(beep, 2600) };
+      // Browsers start audio suspended until the page has been clicked once.
+      if (ctx.state == 'suspended') {
+        ctx.resume().catch(function(){});
+        var wake = function(){ if (RING && RING.ctx === ctx) ctx.resume().catch(function(){}); document.removeEventListener('pointerdown', wake, true); document.removeEventListener('keydown', wake, true); };
+        document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
+      }
       beep();
     }
   }
@@ -825,13 +850,38 @@ function subscribe(){
   subscribe_event('calls', 'HISTORY', function(){ loadPeers(); if (S.sel) loadHistory(); });
   subscribe_event('peer', 'UPDATE', function(){ loadPeers(); });
 }
-// Without the websocket, a slow poll still finds a ringing call.
+// Events stop for good if the websocket drops, so the page also polls: its own
+// call (this is also how the server knows the page is still there), a ringing
+// popup (did the caller give up?), or, when idle, whether anything rings.
 function poll(){
+  // api.js keeps sending into a websocket that is closing or closed (it only
+  // checks that SOCK is set), and those commands never answer. Let it fall
+  // back to plain HTTP instead.
+  try { if (typeof SOCK != 'undefined' && SOCK && SOCK.readyState > 1) SOCK = null; } catch (e) {}
+  var c = S.call;
+  if (c && c.id && c.phase != 'ended') {
+    send_state(c.id, function(r){
+      if (S.call !== c) return;
+      if (ok(r) && r.data) onMyCall(c, r.data);
+      else if (r && r.msg == 'That call has ended.') onMyCall(c, { state: 'ended', reason: 'hangup' });
+    });
+    return;
+  }
+  if (c && !c.id && c.phase != 'ended') return; // still placing it
+  if (S.incoming) {
+    var id = S.incoming.id;
+    send_state(id, function(r){
+      if (!S.incoming || S.incoming.id != id) return;
+      if (!ok(r) || !r.data || r.data.state != 'ringing') hideIncoming();
+    });
+    return;
+  }
   send_active(function(r){
     if (!ok(r) || !Array.isArray(r.data)) return;
     r.data.forEach(function(d){ onCallEvent(d); });
   });
 }
+function busyNow(){ return !!(S.incoming || (S.call && S.call.phase != 'ended')); }
 
 // ---------------------------------------------------------------- input
 $(ME).on('click', function(e){
@@ -905,6 +955,11 @@ function deepLink(){
   if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   select(m[1]);
+  // Only a Newbound page of this device (the Peers dashboard tile) may start
+  // the call by itself; a link from anywhere else just opens the peer.
+  var trusted = false;
+  try { trusted = !!(window.opener && window.opener.location.origin == location.origin); } catch (e) {}
+  if (!trusted) return;
   var tries = 0;
   (function wait(){
     var chk = S.check[m[1]];
@@ -924,6 +979,7 @@ me.ready = function(){
   loadSettings();
   loadPeers(function(){ deepLink(); poll(); });
   subscribe();
-  setInterval(function(){ if (!S.call) loadPeers(); }, 20000);
-  setInterval(function(){ if (!S.call && !S.incoming) poll(); }, 5000);
+  setInterval(function(){ if (!busyNow()) loadPeers(); }, 20000);
+  setInterval(function(){ if (busyNow()) poll(); }, 3000);
+  setInterval(function(){ if (!busyNow()) poll(); }, 5000);
 };

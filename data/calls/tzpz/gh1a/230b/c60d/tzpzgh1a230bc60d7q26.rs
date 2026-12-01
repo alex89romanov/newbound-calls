@@ -4,9 +4,7 @@ if offer.is_empty() || offer.len() > MAX_SDP { return reply_err("bad offer"); }
 if tab.len() > 64 { return reply_err("bad tab"); }
 start_reaper();
 let id = new_id();
-let c = Call { id: id.clone(), peer: peer.clone(), dir: "out".into(), kind: kind.clone(), state: "ringing".into(),
-  offer: offer.clone(), answer: String::new(), sig_type: String::new(), sig_sdp: String::new(), sig_n: 0,
-  tab: tab.clone(), reason: String::new(), created: time(), started: 0, ended: 0 };
+let c = Call::new(&id, &peer, "out", &kind, &offer, &tab);
 let pushed = with_calls(|v| {
   if v.iter().any(|x| x.state != "ended") { false } else { v.push(c.clone()); true }
 });
@@ -18,6 +16,7 @@ d.put_string("offer", &offer);
 let fail: Option<String> = match remote(&peer, "ring", d) {
   Ok(m) if m == "RINGING" => None,
   Ok(m) if m == "BUSY" => Some("busy".into()),
+  Ok(m) if m == "GLARE" => Some("glare".into()),
   Ok(_) => Some("failed".into()),
   Err(e) => Some(if e.starts_with("error") { "failed".to_string() } else { e }),
 };
@@ -28,7 +27,13 @@ match fail {
   },
   Some(r) => {
     if r == "busy" { finish(&id, "busy"); }
-    else { with_calls(|v| v.retain(|x| x.id != id)); } // never rang: no history row
+    else if r == "glare" { finish(&id, "glare"); } // they are calling us: their call rings here instead
+    else {
+      // It never rang (as far as we know): no history row. A timeout may still
+      // have reached them, so tell them it's off.
+      with_calls(|v| v.retain(|x| x.id != id));
+      if r != "not_allowed" && r != "not_installed" { tell_hangup(&peer, &id, "cancelled"); }
+    }
     let mut o = DataObject::new();
     o.put_string("id", &id);
     o.put_string("state", "ended");

@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E13.
+// camera and microphone, real WebRTC calls between them. E01-E16.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -142,7 +142,7 @@ async function main() {
     assert(!(await st(tb)).phase, 'tab 1 has no call');
     await ta.click('[data-act="hangup"]');
     await until('tab 2 ended', async () => (await st(tb2)).phase == 'ended', 10000);
-    await tb2.ws.close();
+    await tb2.send('Page.close');
   });
 
   await test('E07 no answer', async () => {
@@ -152,6 +152,7 @@ async function main() {
     // A short ring for this test only; the page reads it when it loads.
     await ta.eval("localStorage.setItem('calls.ring_ms','8000')");
     ta = await page(ba, A, ta);
+    try {
     await selectPeer(ta, B.id);
     await ta.click('[data-call="video"]');
     await until('b rings', async () => (await st(tb)).incoming, 15000);
@@ -163,8 +164,10 @@ async function main() {
     assert(row.missed >= 1, 'b has a missed call: ' + JSON.stringify(row));
     await ta.click('[data-act="closecall"]');
     await sleep(500); await shot(tb, 'E07-b-missed-badge');
-    await ta.eval("localStorage.removeItem('calls.ring_ms')");
-    ta = await page(ba, A, ta);
+    } finally {
+      await ta.eval("localStorage.removeItem('calls.ring_ms')");
+      ta = await page(ba, A, ta);
+    }
   });
 
   await test('E08 "Can call me" off: the caller is told, nothing rings', async () => {
@@ -319,6 +322,53 @@ async function main() {
     await until('ended at a', async () => (await api(A, '/calls/active')).data.length == 0, 15000);
     await fetch(`http://127.0.0.1:${ba.port}/json/close/${opened.id}`);
     await tp.ws.close();
+  });
+
+  await test('E14 an end card on screen does not block the next call', async () => {
+    await reset();
+    await know(B, A, ['calls']);
+    await ta.eval(`(function(){var r=${ROOT}; r.CALLS.check={};})()`);
+    await selectPeer(ta, B.id);
+    await ta.click('[data-call="audio"]');
+    await until('b rings', async () => (await st(tb)).incoming, 15000);
+    await tb.click('[data-act="decline"]');
+    await until('a shows the declined card', async () => (await st(ta)).reason == 'declined', 10000);
+    // Alex leaves the card up. Marc calls back.
+    await selectPeer(tb, A.id);
+    await tb.click('[data-call="audio"]');
+    await until('a rings over the old card', async () => (await st(ta)).incoming, 15000);
+    await ta.click('[data-act="accept"]');
+    await until('both live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
+    await tb.click('[data-act="hangup"]');
+    await until('a ended', async () => (await st(ta)).phase == 'ended', 10000);
+  });
+
+  await test('E15 calls still work after the live-update connection drops', async () => {
+    await reset();
+    await ta.eval("SOCK && SOCK.close()"); // as after a laptop sleep or a Newbound restart
+    await sleep(500);
+    await selectPeer(tb, A.id);
+    await tb.click('[data-call="video"]');
+    try { await until('a rings without events (poll)', async () => (await st(ta)).incoming, 15000); }
+    catch (e) { throw new Error(e.message + ' | A active: ' + JSON.stringify(await api(A, '/calls/active')) + ' | B state: ' + JSON.stringify(await st(tb)) + ' | SOCK=' + await ta.eval('SOCK ? SOCK.readyState : null') + ' | ws logs: ' + ta.logs.filter(function(l){ return /ebsocket|EXC/.test(l); }).slice(-6).join(' / ')); }
+    await ta.click('[data-act="accept"]');
+    await until('both live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
+    await tb.click('[data-act="hangup"]');
+    await until('a learns it ended without events', async () => (await st(ta)).phase == 'ended', 15000);
+    ta = await page(ba, A, ta); // a fresh page gets its websocket back
+  });
+
+  await test('E16 a plain link cannot start a call by itself', async () => {
+    await reset();
+    const tl = await ba.newTab();
+    await tl.cookie(A.base, 'sessionid', A.sid);
+    await tl.goto(A.base + '/calls/index.html#call=' + B.id + '&kind=video');
+    await until('the page', () => tl.eval(`!!(${ROOT}) && ${ROOT}.CALLS.loaded`), 20000);
+    await sleep(3000);
+    assert(!(await st(tl)).phase, 'no call was placed');
+    assert(await tl.eval(`${ROOT}.CALLS.sel == ${JSON.stringify(B.id)}`), 'the peer is open');
+    assert((await api(B, '/calls/active')).data.length == 0, 'nothing rang');
+    await tl.ws.close();
   });
 }
 

@@ -58,14 +58,33 @@ if let Some(c) = find(&id) {
   if c.peer != peer { panic!("bad call"); }
   return if c.state == "ringing" { "RINGING".to_string() } else { "ENDED".to_string() };
 }
+if !ring_allowed(&peer) { panic!("too many calls"); }
 let now = time();
-let c = Call { id: id.clone(), peer: peer.clone(), dir: "in".into(), kind: kind.clone(), state: "ringing".into(),
-  offer: offer.clone(), answer: String::new(), sig_type: String::new(), sig_sdp: String::new(), sig_n: 0,
-  tab: String::new(), reason: String::new(), created: now, started: 0, ended: 0 };
-let pushed = with_calls(|v| {
-  if v.iter().any(|x| x.state != "ended") { false } else { v.push(c.clone()); true }
+let c = Call::new(&id, &peer, "in", &kind, &offer, "");
+// Both calling each other at the same moment: the device with the larger id
+// drops its own outgoing call and takes the incoming one; the other answers GLARE.
+let mine = my_id();
+// 0 = took the call, 1 = busy, 2 = keep my own call (GLARE), 3 = took it, dropping my call `yielded`
+let mut yielded = String::new();
+let outcome = with_calls(|v| {
+  if !v.iter().any(|x| x.state != "ended") { v.push(c.clone()); return 0; }
+  let glare = v.iter().find(|x| x.state == "ringing" && x.dir == "out" && x.peer == peer).map(|x| x.id.clone());
+  let others = v.iter().filter(|x| x.state != "ended").count();
+  match glare {
+    Some(out_id) if others == 1 => {
+      if mine.as_str() < peer.as_str() { 2 } else { yielded = out_id; 3 }
+    }
+    _ => 1,
+  }
 });
-if !pushed {
+if outcome == 2 { return "GLARE".to_string(); }
+if outcome == 3 {
+  finish(&yielded, "glare");
+  tell_hangup(&peer, &yielded, "glare");
+  let pushed = with_calls(|v| { if v.iter().any(|x| x.state != "ended") { false } else { v.push(c.clone()); true } });
+  if pushed { nudge(&c); return "RINGING".to_string(); }
+}
+if outcome != 0 {
   // Already on a call: the caller hears "busy", and it shows here as a missed call.
   let mut row = DataObject::new();
   row.put_string("id", &id);

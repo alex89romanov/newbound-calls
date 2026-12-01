@@ -15,7 +15,7 @@ function show(name, state){
   var label = el('.clt-label'), note = el('.clt-note');
   label.textContent = name ? 'Call '+name : 'Call';
   label.title = label.textContent;
-  var can = state == 'ok' || state == 'busy';
+  var can = state == 'ok';
   ME.querySelectorAll('.clt-btn').forEach(function(b){
     b.disabled = !can;
     b.title = (b.dataset.kind == 'video' ? 'Video call' : 'Audio call')+(name ? ' with '+name : '');

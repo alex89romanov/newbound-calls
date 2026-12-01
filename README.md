@@ -66,9 +66,9 @@ says so when it isn't.
 One library, `calls`, with two controls:
 
 - **`calls.calls`**: the page and its commands (`peers`, `check`, `call`,
-  `answer`, `decline`, `hangup`, `signal`, `state`, `active`, `history`,
-  `save_chat`, `settings`, `set_setting`, `set_allow`, `clear_history`,
-  `init`, `about`), all admin-only, plus five **doors** other peers call over
+  `answer`, `decline`, `hangup`, `signal`, `state`, `media`, `active`,
+  `history`, `save_chat`, `settings`, `set_setting`, `set_allow`,
+  `clear_history`, `init`, `about`), all admin-only, plus five **doors** other peers call over
   the peer network, open to the `calls` group: `hello`, `ring`, `answered`,
   `remote_hangup`, `remote_signal`. A door takes the caller from the
   authenticated peer connection, never from the message.
@@ -93,8 +93,8 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | Suite | Runs | Command |
 |---|---|---|
 | `calls/tests/smoke.rs` S01–S08 | one instance: settings, permissions, refusals, tile | `cargo test --release --features=serde_support --test smoke` |
-| `calls/tests/peers.rs` P01–P11 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
-| `tests/e2e/calls.mjs` E01–E13 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile | `tests/e2e/run.sh` |
+| `calls/tests/peers.rs` P01–P13 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
+| `tests/e2e/calls.mjs` E01–E16 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside | `tests/e2e/run.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
 | `tests/e2e/qa.mjs` | 16 screens at 4 widths with a layout audit | see the file header |
 
@@ -103,6 +103,23 @@ discovery would otherwise reach real instances. The browser suites need
 Node 22+ and Chrome; they use no npm packages.
 
 `tools/nb.py` makes and drives disposable instances for development.
+
+## Safety rails
+
+- A peer can ring this device at most 6 times a minute.
+- If both of you call each other at the same moment, one call wins and rings; nobody hears "busy".
+- A call whose page vanished (browser crash) ends by itself after 45 s.
+- A link from outside Newbound can open a peer in Calls but never starts a call by itself.
+
+## Notes for Marc (platform, not Calls)
+
+- `api.js` never reconnects its websocket, and `json()` keeps sending into a socket that is
+  closing (it checks `SOCK`, not `readyState`), so those commands never answer. Calls works
+  around both (it polls, and drops a dead `SOCK` so `json()` falls back to HTTP).
+- In headless Chrome the Peers page leaves its `.greyedout` backdrop up after Add Control
+  closes (also for Peers' own Reboot tile). Not checked in a desktop browser.
+- A fresh instance has no `runtime` library until its second start (data/runtime is created
+  after the library list is read), so `controls_available` can't be read from it before then.
 
 ## Limits
 

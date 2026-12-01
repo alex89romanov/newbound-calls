@@ -54,8 +54,11 @@ The approved mockup is `docs/mockup.html`.
 - A door refuses any caller that is not a peer connection (`nn_session.username` must be a peer
   uuid) and any call id that belongs to another peer. The caller is always the connection,
   never a field in the message.
-- Events (`calls` `CALL`) carry only `{id, state}`; a page reads the details (SDP included)
-  through the admin-only `state` command.
+- Events (`calls` `CALL`) carry `{id, state, dir, reason, signal}`, never an SDP; a page reads
+  the details through the admin-only `state` command. Only admin sessions may subscribe.
+- One peer can ring at most 6 times a minute (a peer in the group can't flood a device).
+- A link from outside Newbound (`/calls/index.html#call=…`) only opens the peer; only this
+  device's own pages (the dashboard tile) may start a call without a second click.
 - "Can call me" adds or removes `calls` in that peer's user record (`security.setuser`, keeping
   name, password and everything else). A peer in `admin` can always call; the switch shows that.
 - A page served from a non-secure origin (not localhost, not HTTPS) can't use the camera or
@@ -74,7 +77,8 @@ Page-facing, admin-only:
 | `decline(id)` | Declines an incoming call |
 | `hangup(id, reason)` | Ends a call (cancel, hang up, no answer, connection lost) |
 | `signal(id, type, sdp)` | Sends a renegotiation offer/answer (ICE restart) to the other side |
-| `state(id)` | One call: `{id, peer, name, dir, kind, state, offer, answer, signal, tab, reason}` |
+| `state(id)` | One call: `{id, peer, name, dir, kind, state, offer, answer, signal, tab, reason}`. The page polls it during a call; a live call no page has asked about for 45 s ends as lost |
+| `media(id)` | The page's report that the browsers connected: the call now counts as a conversation |
 | `active` | The calls in progress on this device (a freshly opened tab shows a ringing call) |
 | `history(peer)` | Call history, newest first (all peers when `peer` is empty); marks missed as seen |
 | `save_chat(id, chat)` | Stores the call's chat in its history row (only when the setting is on) |
@@ -87,8 +91,8 @@ Peer-facing doors, readers `["calls"]`:
 
 | Door | Does |
 |---|---|
-| `hello` | `{calls: <version>, busy}` |
-| `ring(id, kind, offer)` | An incoming call: `RINGING`, or `BUSY` when a call is already going |
+| `hello` | `calls <version> idle\|busy` |
+| `ring(id, kind, offer)` | An incoming call: `RINGING`, `BUSY` when a call is already going, or `GLARE` when we are calling each other at this moment (the device with the smaller id keeps its call; the other drops its own and lets this one ring) |
 | `answered(id, answer)` | The other side answered my call |
 | `remote_hangup(id, reason)` | The other side ended, cancelled or declined |
 | `remote_signal(id, type, sdp)` | A renegotiation offer/answer |
@@ -98,8 +102,10 @@ Unanswered calls end after 45 s (the caller's page) or 60 s (either server, if a
 ## Storage
 
 - `runtime/calls/history.json`: newest first, at most 500 rows
-  `{id, peer, dir, kind, start, dur, result, seen, chat?}`. `result`: `answered`, `missed`,
-  `declined`, `busy`, `no_answer`, `cancelled`, `failed`, `lost`.
+  `{id, peer, dir, kind, start, dur, result, seen, chat?}`. `result`: `answered` (the browsers
+  connected; `dur` counts from then), `missed`, `declined`, `busy`, `no_answer`, `cancelled`
+  (also: answered but hung up before connecting), `failed` (no path, or a camera/mic didn't
+  start), `lost`.
 - `runtime/calls/settings.json`: `{save_chat: false, ring_sound: true}`.
 - Device choices (mic, camera, speaker) are per browser, in `localStorage`.
 
@@ -132,3 +138,14 @@ cards, one pane at a time under 640 px. The `calls:tile` control is a 150 px ico
   packages): two browsers on two instances place a real video call; frames arrive both ways;
   chat crosses the data channel; hang-up lands in both histories; reconnect after the network
   path is cut and restored; a call with no route ends with the plain reason.
+
+## As built (2026-12-01)
+
+- Events can stop for good when the page's websocket drops (api.js does not reconnect), so
+  the page also polls: its own call every 3 s (which also tells the server the page is alive),
+  a ringing popup, or, when idle, `active` every 5 s.
+- The answering page reports `media` again after its answer lands, because its browser can
+  connect while the answer is still on its way.
+- An end card left on screen gives way to a new incoming call.
+- The first-run independent review's 13 findings were fixed or answered; see the README's
+  "Notes for Marc" for the two that belong to the platform.

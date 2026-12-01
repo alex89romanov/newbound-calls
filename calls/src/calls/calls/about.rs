@@ -19,6 +19,11 @@ pub const VERSION: &str = "1";
 pub const RING_MS: i64 = 60_000;
 /// Ended calls stay readable this long, so a page can show how a call ended.
 pub const KEEP_ENDED_MS: i64 = 120_000;
+/// A live call whose page has not asked about it for this long is over
+/// (the browser crashed or the tab was killed): the page polls every few seconds.
+pub const PAGE_GONE_MS: i64 = 45_000;
+/// At most this many rings from one peer per minute (a peer can't flood us).
+pub const MAX_RINGS_PER_MIN: usize = 6;
 pub const MAX_SDP: usize = 128_000;
 pub const MAX_HISTORY: usize = 500;
 pub const MAX_CHAT: usize = 500;
@@ -45,14 +50,42 @@ pub struct Call {
   /// How it ended: see `result_of`.
   pub reason: String,
   pub created: i64,
+  /// When the call was answered (set up), and when the two browsers actually connected.
   pub started: i64,
+  pub media: i64,
+  /// When this device's page last asked about the call (see PAGE_GONE_MS).
+  pub seen: i64,
   pub ended: i64,
+}
+
+impl Call {
+  pub fn new(id: &str, peer: &str, dir: &str, kind: &str, offer: &str, tab: &str) -> Call {
+    let now = time();
+    Call { id: id.into(), peer: peer.into(), dir: dir.into(), kind: kind.into(), state: "ringing".into(),
+      offer: offer.into(), answer: String::new(), sig_type: String::new(), sig_sdp: String::new(), sig_n: 0,
+      tab: tab.into(), reason: String::new(), created: now, started: 0, media: 0, seen: now, ended: 0 }
+  }
 }
 
 static CALLS: Mutex<Vec<Call>> = Mutex::new(Vec::new());
 static FILES: Mutex<()> = Mutex::new(());
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 static REAPER: Once = Once::new();
+static RINGS: Mutex<Vec<(String, i64)>> = Mutex::new(Vec::new());
+
+/// Counts a ring from `peer`; false when it has rung too often in the last minute.
+pub fn ring_allowed(peer: &str) -> bool {
+  let now = time();
+  let mut v = RINGS.lock().unwrap_or_else(|e| e.into_inner());
+  v.retain(|(_, t)| now - *t < 60_000);
+  if v.iter().filter(|(p, _)| p == peer).count() >= MAX_RINGS_PER_MIN { return false; }
+  v.push((peer.to_string(), now));
+  true
+}
+
+/// This device's id (a peer uuid), for settling who keeps the call when two
+/// peers call each other at the same moment.
+pub fn my_id() -> String { crate::api::app::app::deviceid() }
 
 /// A peer id is a uuid. This also keeps it safe in file names and paths.
 pub fn valid_peer(id: &str) -> bool {
@@ -142,6 +175,7 @@ pub fn call_object(c: &Call, detail: bool) -> DataObject {
   o.put_string("reason", &c.reason);
   o.put_int("created", c.created);
   o.put_int("started", c.started);
+  o.put_int("media", c.media);
   o.put_int("ended", c.ended);
   o.put_int("signal", c.sig_n);
   if detail {
@@ -155,10 +189,12 @@ pub fn call_object(c: &Call, detail: bool) -> DataObject {
 
 /// What a call's history row says, from its direction, how far it got and why it ended.
 pub fn result_of(c: &Call, reason: &str) -> String {
-  // Answered, but the two browsers never found a path to each other.
-  if reason == "failed" { return "failed".into(); }
-  let was_live = c.started > 0;
-  if was_live { return if reason == "lost" { "lost".into() } else { "answered".into() }; }
+  // The browsers never found a path to each other, or a camera/microphone didn't start.
+  if reason == "failed" || reason == "device" { return "failed".into(); }
+  // The two browsers connected: a real conversation.
+  if c.media > 0 { return if reason == "lost" { "lost".into() } else { "answered".into() }; }
+  // Answered, but it ended before the browsers connected.
+  if c.started > 0 { return if reason == "lost" { "failed".into() } else { "cancelled".into() }; }
   match (c.dir.as_str(), reason) {
     ("in", "declined") => "declined".into(),
     ("in", "answered_elsewhere") => "answered".into(),
@@ -168,6 +204,7 @@ pub fn result_of(c: &Call, reason: &str) -> String {
     ("out", "no_answer") => "no_answer".into(),
     ("out", "failed") => "failed".into(),
     ("out", "lost") => "failed".into(),
+    ("out", "glare") => "cancelled".into(),
     _ => "cancelled".into(),
   }
 }
@@ -181,18 +218,21 @@ pub fn finish(id: &str, reason: &str) -> bool {
     c.state = "ended".into();
     c.reason = reason.into();
     c.ended = now;
-    Some(c.clone())
+    let done = c.clone();
+    // The SDPs are no longer needed: free them now, not when the row expires.
+    c.offer = String::new(); c.answer = String::new(); c.sig_sdp = String::new();
+    Some(done)
   });
   match done {
     Some(c) => {
       let result = result_of(&c, reason);
-      let dur = if c.started > 0 { (now - c.started) / 1000 } else { 0 };
+      let dur = if c.media > 0 { (now - c.media) / 1000 } else { 0 };
       let mut row = DataObject::new();
       row.put_string("id", &c.id);
       row.put_string("peer", &c.peer);
       row.put_string("dir", &c.dir);
       row.put_string("kind", &c.kind);
-      row.put_int("start", if c.started > 0 { c.started } else { c.created });
+      row.put_int("start", if c.media > 0 { c.media } else { c.created });
       row.put_int("dur", dur);
       row.put_string("result", &result);
       // A call you missed counts as unseen until you open that peer.
@@ -254,6 +294,11 @@ pub fn start_reaper() {
         let stale: Vec<Call> = with_calls(|v| v.iter().filter(|c| c.state == "ringing" && now - c.created > RING_MS).cloned().collect());
         for c in stale {
           if finish(&c.id, "no_answer") { tell_hangup(&c.peer, &c.id, "no_answer"); }
+        }
+        // A live call nobody here is watching any more (the page died without saying so).
+        let gone: Vec<Call> = with_calls(|v| v.iter().filter(|c| c.state == "live" && now - c.seen > PAGE_GONE_MS).cloned().collect());
+        for c in gone {
+          if finish(&c.id, "lost") { tell_hangup(&c.peer, &c.id, "lost"); }
         }
         let running = DataStore::globals().get_object("system").try_get_boolean("running").unwrap_or(true);
         if !running { break; }
@@ -368,9 +413,13 @@ pub fn settings_obj() -> DataObject {
 }
 
 pub fn put_setting(key: &str, value: bool) -> DataObject {
-  let mut s = settings_obj();
-  s.put_boolean(key, value);
+  // One lock around read, change and write, so two quick changes can't lose one.
   let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+  let old = read_obj("settings.json");
+  let mut s = DataObject::new();
+  s.put_boolean("save_chat", old.try_get_boolean("save_chat").unwrap_or(false));
+  s.put_boolean("ring_sound", old.try_get_boolean("ring_sound").unwrap_or(true));
+  s.put_boolean(key, value);
   write_obj("settings.json", &s);
   s
 }

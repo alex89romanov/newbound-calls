@@ -68,7 +68,6 @@ d.put_string("answer", &sdp);
 match remote(&c.peer, "answered", d) {
   Ok(m) if m == "OK" => { nudge(&c); reply_obj(call_object(&c, false)) }
   _ => {
-    update(&id, |c| { c.started = 0; });
     finish(&id, "cancelled");
     reply_err("The call ended before it could connect.")
   }

@@ -113,6 +113,9 @@ impl Node {
         }
     }
 
+    /// The page's report that the browsers connected.
+    fn media(&mut self, id: &str) { data(&self.c.call("calls", "media", &[("id", id)])); }
+
     fn history(&mut self, peer: &str) -> Vec<DataObject> {
         let a = data_list(&self.c.call("calls", "history", &[("peer", peer)]));
         a
@@ -201,7 +204,9 @@ fn p01_to_p10_calls_between_peers() {
     let _ = r;
     assert_eq!(a.state(&id).get_string("state"), "live", "c's hang-up did nothing");
 
-    // P06: a hangs up; it ends on both sides and lands in both histories.
+    // P06: the browsers connect, talk, a hangs up; it ends on both sides and
+    // lands in both histories.
+    a.media(&id); b.media(&id);
     std::thread::sleep(Duration::from_millis(1100));
     data(&a.c.call("calls", "hangup", &[("id", &id), ("reason", "hangup")]));
     b.wait_state(&id, "ended");
@@ -224,6 +229,16 @@ fn p01_to_p10_calls_between_peers() {
     b.wait_state(&idf, "ended");
     assert_eq!(a.history(&b.id)[0].get_string("result"), "failed");
     assert_eq!(b.history(&a.id)[0].get_string("result"), "failed");
+
+    // P06c: answered, but hung up before the browsers connected: cancelled, not answered.
+    let idc = a.call(&b, "audio", "tab-a").get_string("id");
+    b.wait_state(&idc, "ringing");
+    data(&b.c.call("calls", "answer", &[("id", &idc), ("sdp", "ans"), ("tab", "tab-b")]));
+    a.wait_state(&idc, "live");
+    data(&a.c.call("calls", "hangup", &[("id", &idc), ("reason", "hangup")]));
+    b.wait_state(&idc, "ended");
+    assert_eq!(a.history(&b.id)[0].get_string("result"), "cancelled");
+    assert_eq!(b.history(&a.id)[0].get_string("result"), "cancelled");
 
     // P07: decline.
     let id2 = a.call(&b, "audio", "tab-a").get_string("id");
@@ -270,6 +285,7 @@ fn p01_to_p10_calls_between_peers() {
     b.wait_state(&id4, "ringing");
     data(&b.c.call("calls", "answer", &[("id", &id4), ("sdp", "ans"), ("tab", "tab-b")]));
     a.wait_state(&id4, "live");
+    a.media(&id4); b.media(&id4);
     data(&a.c.call("calls", "hangup", &[("id", &id4), ("reason", "hangup")]));
     b.wait_state(&id4, "ended");
     let chat = r#"[{"me":true,"t":"hello","at":1},{"me":false,"t":"hi back","at":2}]"#;
@@ -314,4 +330,60 @@ fn p11_offline_and_not_installed() {
     let d = data(&a.c.call("calls", "check", &[("peer", &bid)]));
     assert_eq!(d.get_string("state"), "offline", "{}", d.to_string());
     assert!(t0.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+#[ignore = "starts instances with LAN discovery; run in an isolated network namespace (see the file header)"]
+fn p12_both_call_each_other_at_once() {
+    require_isolation();
+    let mut a = Node::start("peer-a", 40221);
+    let mut b = Node::start("peer-b", 40222);
+    a.know(&b, &["calls"]); b.know(&a, &["calls"]);
+    a.connect(&b);
+    // Each places a call to the other at the same moment.
+    let (ida, idb) = (a.id.clone(), b.id.clone());
+    let (pa, pb) = (a.inst.port, b.inst.port);
+    let (pwa, pwb) = (a.inst.admin_password.clone(), b.inst.admin_password.clone());
+    let _ = (pa, pb, pwa, pwb);
+    let ta = std::thread::spawn({ let mut c = a.inst.login_admin(); let to = idb.clone(); move || {
+        c.call("calls", "call", &[("peer", &to), ("kind", "audio"), ("offer", "oa"), ("tab", "ta")]).text() } });
+    let tb = std::thread::spawn({ let mut c = b.inst.login_admin(); let to = ida.clone(); move || {
+        c.call("calls", "call", &[("peer", &to), ("kind", "audio"), ("offer", "ob"), ("tab", "tb")]).text() } });
+    let (ra, rb) = (ta.join().unwrap(), tb.join().unwrap());
+    // Exactly one call survives and rings on the other side; nobody hears "busy".
+    std::thread::sleep(Duration::from_millis(800));
+    let act_a = data_list(&a.c.call("calls", "active", &[]));
+    let act_b = data_list(&b.c.call("calls", "active", &[]));
+    assert_eq!(act_a.len(), 1, "a: {} / {}", ra, rb);
+    assert_eq!(act_b.len(), 1, "b: {} / {}", ra, rb);
+    assert_eq!(act_a[0].get_string("id"), act_b[0].get_string("id"), "the same call on both sides");
+    assert!(!ra.contains("\"busy\"") && !rb.contains("\"busy\""), "{} / {}", ra, rb);
+    // Which one survives depends on timing (a call that hasn't reached the
+    // other side yet simply gets its ring); when both rings cross, the device
+    // with the smaller id keeps its call. Either way it's one call, not two busy ones.
+    assert_ne!(act_a[0].get_string("dir"), act_b[0].get_string("dir"));
+    for h in a.history("").iter().chain(b.history("").iter()) {
+        assert_ne!(h.get_string("result"), "missed", "no missed call from the glare: {}", h.to_string());
+    }
+}
+
+#[test]
+#[ignore = "starts instances with LAN discovery; run in an isolated network namespace (see the file header)"]
+fn p13_a_peer_cannot_flood_rings() {
+    require_isolation();
+    let mut a = Node::start("peer-a", 40231);
+    let mut b = Node::start("peer-b", 40232);
+    a.know(&b, &["calls"]); b.know(&a, &["calls"]);
+    a.connect(&b);
+    let mut refused = 0;
+    for i in 0..9 {
+        let r = a.c.exec_cmd("peer", "service", "exec", &format!(
+            r#"{{"uuid":"{}","app":"calls","cmd":"ring","params":{{"id":"flood{}","kind":"audio","offer":"x"}}}}"#, b.id, i));
+        let t = r.text();
+        if t.contains("too many calls") { refused += 1; }
+        let _ = a.c.exec_cmd("peer", "service", "exec", &format!(
+            r#"{{"uuid":"{}","app":"calls","cmd":"remote_hangup","params":{{"id":"flood{}","reason":"cancelled"}}}}"#, b.id, i));
+    }
+    assert_eq!(refused, 3, "6 rings a minute, then refused");
+    assert!(b.history(&a.id).len() <= 6);
 }
