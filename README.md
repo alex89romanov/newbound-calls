@@ -1,0 +1,113 @@
+# Calls
+
+Audio and video calls between [Newbound](https://github.com/mraiser/newbound)
+peers. Pick a peer, press **Audio call** or **Video call**; their Calls rings.
+
+Newbound only sets the call up, over the peer network you already have. The
+sound, the picture and the in-call chat go **straight from one browser to the
+other** (WebRTC), encrypted, with no server in the middle — not ours, not
+anyone's. Calls uses no outside servers at all.
+
+## What you get
+
+- A list of your peers with their last call and missed calls.
+- Audio or video calls; the other side can answer with **Audio only**.
+- Every Calls tab open on that device rings; the first to answer gets the call.
+  A browser notification shows when the tab is in the background
+  (turn on **call alerts** once).
+- During a call: mute, camera on/off, switch microphone, camera or speaker,
+  chat, hang up. The other side sees when you're muted or your camera is off.
+- **Direct · encrypted** badge; its tooltip shows the path the call takes.
+- If the connection drops, Calls reconnects by itself (up to 30 s).
+- Call history on this device. Saving the in-call chat with it is a setting,
+  **off by default**.
+- A **Call** tile for the Peers app's dashboard (⋮ → Add Control → Call).
+- Works at phone width (one pane at a time).
+
+## Install
+
+Both ends of a call need Calls installed.
+
+1. Open the **Dev** app → shelf → **git import** and import
+   `https://github.com/alex89romanov/newbound-calls` (or call
+   `dev.github.import` with that URL).
+2. Restart Newbound once. Later updates hot-load without a restart.
+3. Open `/calls/index.html` (add `calls` to the `apps=` line of
+   `config.properties` if it isn't in the app list).
+
+## Who can call you
+
+Peers in this device's **calls** Security group, and admins. Each peer's page
+in Calls has a **"<name> can call me"** switch that adds or removes them; you
+can also do it in the Security app. Someone you haven't allowed sees
+*"… hasn't allowed calls from you yet"* and their call never rings.
+
+## Where calls work
+
+- **Same network:** works with nothing extra.
+- **Over the internet:** both devices in the same **Nebula** network (the
+  Nebula app). A Nebula call is a direct call between the two Nebula addresses.
+- Calls with no direct path end with a plain *"Couldn't connect"* and why.
+  Public connection helpers (STUN/TURN) are a later, opt-in phase.
+
+**The page must be opened as `localhost`** (or over HTTPS) on the computer you
+call from: browsers only give the camera and microphone to such pages. Calls
+says so when it isn't.
+
+## Where things are kept
+
+- Calls in progress: in memory only.
+- `runtime/calls/history.json`: up to 500 calls (and their chat, if saved).
+- `runtime/calls/settings.json`: `save_chat` (false), `ring_sound` (true).
+- Your microphone, camera and speaker choice: in the browser.
+
+## How it works
+
+One library, `calls`, with two controls:
+
+- **`calls.calls`**: the page and its commands (`peers`, `check`, `call`,
+  `answer`, `decline`, `hangup`, `signal`, `state`, `active`, `history`,
+  `save_chat`, `settings`, `set_setting`, `set_allow`, `clear_history`,
+  `init`, `about`), all admin-only, plus five **doors** other peers call over
+  the peer network, open to the `calls` group: `hello`, `ring`, `answered`,
+  `remote_hangup`, `remote_signal`. A door takes the caller from the
+  authenticated peer connection, never from the message.
+- **`calls.tile`**: the Peers dashboard tile.
+
+The caller's page makes a WebRTC offer (all candidates in one message, no ICE
+servers), `call` rings the other device through its `ring` door, a tab there
+answers, and the answer comes back through `answered`. The key fingerprints
+travel over Newbound's authenticated, encrypted peer link, so nobody can sit
+in the middle of the call's encryption. Chat is a WebRTC data channel. A
+dropped call is restarted (ICE restart) through `signal` / `remote_signal`.
+Unanswered calls end after 45 s (60 s on the servers, if a page vanished).
+
+The full spec is [docs/SPEC.md](docs/SPEC.md); the approved mockup is
+[docs/mockup.html](docs/mockup.html).
+
+## Tests
+
+Build a Newbound host (`cargo build --release --features=serde_support` in a
+`mraiser/newbound` checkout) and point `CALLS_TEST_HOST` at it.
+
+| Suite | Runs | Command |
+|---|---|---|
+| `calls/tests/smoke.rs` S01–S08 | one instance: settings, permissions, refusals, tile | `cargo test --release --features=serde_support --test smoke` |
+| `calls/tests/peers.rs` P01–P11 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
+| `tests/e2e/calls.mjs` E01–E13 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile | `tests/e2e/run.sh` |
+| `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
+| `tests/e2e/qa.mjs` | 16 screens at 4 widths with a layout audit | see the file header |
+
+Peer tests run in a private network namespace because the Peers app's LAN
+discovery would otherwise reach real instances. The browser suites need
+Node 22+ and Chrome; they use no npm packages.
+
+`tools/nb.py` makes and drives disposable instances for development.
+
+## Limits
+
+- One-to-one calls; one call at a time per device.
+- No screen sharing, group calls or public connection helpers yet (Phase 3).
+- A call doesn't survive a Newbound restart.
+- Ringing needs a Calls tab open on the device being called (the phone app,
+  later, will ring without one).
