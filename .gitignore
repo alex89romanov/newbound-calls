@@ -7,3 +7,5 @@ __pycache__/
 /config.properties
 /users/
 /runtime/qa/
+# builder-generated per instance, never tracked (dev.git.untrack_generated)
+/calls/src/api.rs
