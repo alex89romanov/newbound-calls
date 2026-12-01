@@ -16,67 +16,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const HOST = process.env.CALLS_TEST_HOST || '/home/gm/Desktop/nb-calls-host';
 const OUT = process.env.CALLS_E2E_OUT || mkdtempSync(join(tmpdir(), 'calls-e2e-out-'));
 const FILTER = process.argv[2] || '';
 const WORK = mkdtempSync(join(tmpdir(), 'calls-e2e-'));
 const MEDIA_IF = process.env.CALLS_MEDIA_IF || 'd0';
 mkdirSync(OUT, { recursive: true });
 
-// ---------------------------------------------------------------- instances
-function nb(inst, ...args) {
-  return execFileSync('python3', [join(REPO, 'tools', 'nb.py'), inst, ...args], { encoding: 'utf8' });
-}
-async function api(n, path, opts = {}) {
-  const r = await fetch(n.base + path, { ...opts, headers: { cookie: 'sessionid=' + n.sid, ...(opts.headers || {}) } });
-  return r.json();
-}
-async function instance(name, port) {
-  const dir = join(WORK, name);
-  nb(dir, 'make-instance', REPO, String(port), HOST, '--peer');
-  nb(dir, 'new-admin');
-  const log = openSync(join(dir, 'server.log'), 'w');
-  const proc = spawn(join(HOST, 'target', 'release', 'newbound'), [], { cwd: dir, stdio: ['ignore', log, log] });
-  const base = 'http://127.0.0.1:' + port;
-  await until(name + ' to answer', async () => (await fetch(base + '/app/deviceid')).ok, 60000);
-  const sid = nb(dir, 'session').trim();
-  const n = { name, dir, port, p2p: port + 50, base, sid, proc };
-  n.id = (await api(n, '/app/deviceid')).msg;
-  return n;
-}
-async function know(a, b, groups) {
-  const body = JSON.stringify({ id: b.id, displayname: b.name, password: Math.random().toString(36).slice(2), groups, keepalive: true, address: '127.0.0.1', port: b.p2p });
-  const r = await api(a, '/security/setuser', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
-  if (r.status != 'ok') throw new Error('setuser: ' + JSON.stringify(r));
-}
-async function link(a, b) {
-  nb(a.dir, 'call', 'peer', 'service', 'tcp_connect', JSON.stringify({ uuid: b.id, ipaddr: '127.0.0.1', port: b.p2p }));
-  await until('the peer link', async () => {
-    const r = await api(a, '/peer/peers');
-    return (r.data || []).some((p) => p.id == b.id && p.connected);
-  }, 60000);
-}
-
-// ---------------------------------------------------------------- pages
-const ROOT = "Array.from(document.querySelectorAll('*')).find(e => e.CALLS)";
-async function page(browser, n, tab) {
-  const t = tab || await browser.tab();
-  await t.cookie(n.base, 'sessionid', n.sid);
-  await t.size(1280, 800);
-  await t.goto(n.base + '/calls/index.html');
-  await until(n.name + ' page', () => t.eval(`!!(${ROOT}) && ${ROOT}.CALLS.loaded`), 20000);
-  return t;
-}
-const st = (t) => t.eval(`(function(){var S=${ROOT}.CALLS; var c=S.call; return {phase: c&&c.phase, reason: c&&c.reason, id: c&&c.id, incoming: S.incoming&&S.incoming.id, msgs: c?c.msgs.length:0, unread: c?c.unread:0, start: c&&c.start}})()`);
-const media = (t) => t.eval(`(async function(){var c=${ROOT}.CALLS.call; if(!c||!c.pc) return null; var s=await c.pc.getStats(), v=0, a=0, pair=null;
-  s.forEach(function(x){ if(x.type=='inbound-rtp'&&x.kind=='video') v=x.framesDecoded||0; if(x.type=='inbound-rtp'&&x.kind=='audio') a=x.packetsReceived||0; });
-  s.forEach(function(x){ if(x.type=='candidate-pair'&&x.nominated&&x.state=='succeeded') { var l=s.get(x.localCandidateId), r=s.get(x.remoteCandidateId); pair={local:l&&(l.address||l.ip), remote:r&&(r.address||r.ip), type:l&&l.candidateType}; } });
-  return {video: v, audio: a, ice: c.pc.iceConnectionState, pair: pair, remoteW: (document.querySelector('.cl-remote')||{}).videoWidth||0};})()`);
-async function selectPeer(t, id) {
-  await t.click(`[data-sel="${id}"]`);
-  await until('the peer check', () => t.eval(`(function(){var c=${ROOT}.CALLS.check[${JSON.stringify(id)}]; return c && c.state != 'checking'})()`), 20000);
-}
+import { nb, api, instance, know, link, ROOT, page, st, media, selectPeer, workIn } from './lib.mjs';
+workIn(WORK);
 async function shot(t, name) { await t.shot(join(OUT, name + '.png')); }
 
 // ---------------------------------------------------------------- runner

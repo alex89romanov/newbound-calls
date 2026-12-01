@@ -329,15 +329,18 @@ function watchQuality(c){
   c.timers.quality = setInterval(function(){
     if (S.call !== c || !c.pc) return;
     c.pc.getStats().then(function(stats){
-      var rtt = null, lost = 0, got = 0;
+      var rtt = null, lost = 0, got = 0, route = '';
       stats.forEach(function(s){
-        if (s.type == 'candidate-pair' && s.nominated && s.state == 'succeeded' && s.currentRoundTripTime != null) rtt = s.currentRoundTripTime;
+        if (s.type == 'candidate-pair' && s.nominated && s.state == 'succeeded') {
+          if (s.currentRoundTripTime != null) rtt = s.currentRoundTripTime;
+          var r = stats.get(s.remoteCandidateId); if (r) route = r.address || r.ip || '';
+        }
         if (s.type == 'inbound-rtp') { lost += s.packetsLost || 0; got += s.packetsReceived || 0; }
       });
       var loss = got + lost > 0 ? lost / (got + lost) : 0;
       var qn = 3;
       if ((rtt != null && rtt > 0.4) || loss > 0.08) qn = 1; else if ((rtt != null && rtt > 0.2) || loss > 0.03) qn = 2;
-      if (qn != c.quality) { c.quality = qn; renderTop(); }
+      if (qn != c.quality || route != c.route) { c.quality = qn; c.route = route; renderTop(); }
     }).catch(function(){});
   }, 3000);
 }
@@ -580,7 +583,7 @@ function renderTop(){
     + (c.remoteMic === false && c.phase != 'calling' ? '<span class="cl-rmute" title="'+esc(c.name)+' is muted" aria-label="'+esc(c.name)+' is muted">'+ic('micoff')+'</span>' : '')
     + '<span class="cl-ctime">'+t+'</span>'
     + (c.start ? '<span class="cl-safe" tabindex="0">'+ic('lock')+'Direct · encrypted'
-      + '<span class="cl-tip" role="tooltip">Your sound, picture and chat go straight between your device and '+esc(c.name)+'’s, encrypted. No server is in the middle; Newbound only set up the call.</span></span>' : '')
+      + '<span class="cl-tip" role="tooltip">Your sound, picture and chat go straight between your device and '+esc(c.name)+'’s, encrypted. No server is in the middle; Newbound only set up the call.'+(c.route ? '<br><br>Path: straight to '+esc(c.route)+'.' : '')+'</span></span>' : '')
     + (c.start ? '<span class="cl-bars q'+c.quality+'" title="Connection: '+(['poor','poor','fair','good'][c.quality])+'"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span>' : '');
   if (c.start && !c.timers.clock) c.timers.clock = setInterval(function(){
     var el = q('.cl-ctime'); if (el && S.call === c && c.phase != 'ended') el.textContent = dur((Date.now() - c.start) / 1000);

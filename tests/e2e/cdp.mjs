@@ -140,3 +140,58 @@ export class Browser {
     try { rmSync(this.dir, { recursive: true, force: true }); } catch (e) {}
   }
 }
+
+// A Chrome inside another network namespace (Linux), driven over
+// --remote-debugging-pipe, since its DevTools port would sit on that
+// namespace's own loopback. `ns` is the pid of a process in that namespace.
+export class NsBrowser {
+  static async launch({ name = 'b', ns, extra = [] }) {
+    const b = new NsBrowser();
+    b.dir = mkdtempSync(join(tmpdir(), 'calls-chrome-' + name + '-'));
+    const args = ['-t', String(ns), '-n', chromePath(),
+      '--headless=new', '--remote-debugging-pipe', '--user-data-dir=' + b.dir, '--no-sandbox',
+      '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
+      '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+      '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns',
+      '--window-size=1280,800', ...extra, 'about:blank'];
+    b.proc = spawn('nsenter', args, { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+    b.out = b.proc.stdio[3]; // Chrome reads commands from fd 3
+    b.n = 0; b.wait = new Map(); b.sessions = new Map(); let buf = '';
+    b.proc.stdio[4].on('data', (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf('\0')) >= 0) {
+        const raw = buf.slice(0, i); buf = buf.slice(i + 1);
+        const m = JSON.parse(raw);
+        if (m.sessionId && b.sessions.has(m.sessionId)) { b.sessions.get(m.sessionId).onmessage({ data: raw }); continue; }
+        if (m.id && b.wait.has(m.id)) { const { res, rej } = b.wait.get(m.id); b.wait.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
+      }
+    });
+    await until('Chrome over the pipe', async () => { await b.send('Browser.getVersion'); return true; }, 20000, 300);
+    return b;
+  }
+  send(method, params = {}) {
+    const id = 1000000 + (++this.n);
+    this.out.write(JSON.stringify({ id, method, params }) + '\0');
+    return new Promise((res, rej) => this.wait.set(id, { res, rej }));
+  }
+  async attach(targetId) {
+    const { sessionId } = await this.send('Target.attachToTarget', { targetId, flatten: true });
+    const pipe = this.out;
+    const fake = { send: (s) => { const o = JSON.parse(s); o.sessionId = sessionId; pipe.write(JSON.stringify(o) + '\0'); }, onmessage: null, close: () => {} };
+    this.sessions.set(sessionId, fake);
+    const t = new Tab(fake); // Tab sets fake.onmessage
+    await t.init();
+    return t;
+  }
+  async tab() {
+    const { targetInfos } = await this.send('Target.getTargets');
+    const p = targetInfos.find((x) => x.type == 'page') || await this.send('Target.createTarget', { url: 'about:blank' });
+    return this.attach(p.targetId);
+  }
+  async close() {
+    try { this.proc.kill('SIGKILL'); } catch (e) {}
+    await sleep(300);
+    try { rmSync(this.dir, { recursive: true, force: true }); } catch (e) {}
+  }
+}
