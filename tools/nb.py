@@ -89,8 +89,7 @@ def make_instance(inst, worktree, port, host, peer=False):
     worktree = Path(worktree).resolve()
     if inst.exists():
         sys.exit(f"{inst} already exists; remove it first")
-    lib = LIB
-    have_lib = (worktree / "data" / lib / "meta.json").is_file()
+    have_lib = (worktree / "data" / LIB / "meta.json").is_file()
     if not (host / "target" / "release").is_dir():
         sys.exit(f"{host} has no release build")
     (inst / "data").mkdir(parents=True)
@@ -105,6 +104,7 @@ def make_instance(inst, worktree, port, host, peer=False):
     # The builder pins a crate's flowlang/ndata from the root Cargo.lock.
     shutil.copy2(host / "Cargo.lock", inst / "Cargo.lock")
     # The app bundle, as dev.dev.materialize_apps would set it up.
+    lib = LIB
     bundle = worktree / "data" / lib / "_APPS" / lib
     apps = "app,dev,security" + (",peer" if peer else "")
     if have_lib and (bundle / "app.properties").is_file():

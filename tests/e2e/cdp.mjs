@@ -1,0 +1,142 @@
+// A tiny Chrome DevTools Protocol driver: Node 22+ (global WebSocket and
+// fetch), no npm packages. Starts a headless Chrome with a fake camera and
+// microphone, and drives one tab per Browser.
+//
+//   const b = await Browser.launch({ name: 'a' });
+//   const t = await b.tab();
+//   await t.cookie('http://127.0.0.1:1234', 'sessionid', id);
+//   await t.goto('http://127.0.0.1:1234/calls/index.html');
+//   await t.eval('document.title');
+//   await t.shot('/tmp/x.png');
+//   await b.close();
+
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+export function chromePath() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const c = ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'];
+  for (const p of c) if (existsSync(p)) return p;
+  throw new Error('no Chrome found; set CHROME');
+}
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function until(what, fn, ms = 20000, every = 150) {
+  const end = Date.now() + ms;
+  let last;
+  while (Date.now() < end) {
+    try { last = await fn(); if (last) return last; } catch (e) { last = e; }
+    await sleep(every);
+  }
+  throw new Error('timed out waiting for ' + what + (last instanceof Error ? ': ' + last.message : ''));
+}
+
+class Tab {
+  constructor(ws) {
+    this.ws = ws; this.n = 0; this.wait = new Map(); this.handlers = []; this.logs = [];
+    ws.onmessage = (e) => {
+      const m = JSON.parse(typeof e.data === 'string' ? e.data : e.data.toString());
+      if (m.id && this.wait.has(m.id)) {
+        const { res, rej } = this.wait.get(m.id); this.wait.delete(m.id);
+        m.error ? rej(new Error(m.error.message)) : res(m.result);
+      } else if (m.method) {
+        if (m.method === 'Runtime.consoleAPICalled') this.logs.push(m.params.type + ': ' + m.params.args.map((a) => a.value ?? a.description).join(' '));
+        if (m.method === 'Runtime.exceptionThrown') this.logs.push('EXCEPTION: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
+        for (const h of this.handlers) h(m);
+      }
+    };
+  }
+  send(method, params = {}) {
+    const id = ++this.n;
+    this.ws.send(JSON.stringify({ id, method, params }));
+    return new Promise((res, rej) => this.wait.set(id, { res, rej }));
+  }
+  async init() {
+    await this.send('Page.enable'); await this.send('Runtime.enable'); await this.send('Network.enable');
+  }
+  async cookie(url, name, value) { await this.send('Network.setCookie', { url, name, value, path: '/' }); }
+  async goto(url) {
+    const loaded = new Promise((r) => { const h = (m) => { if (m.method === 'Page.loadEventFired') { this.handlers = this.handlers.filter((x) => x !== h); r(); } }; this.handlers.push(h); });
+    await this.send('Page.navigate', { url });
+    await Promise.race([loaded, sleep(15000)]);
+  }
+  async eval(expr) {
+    const r = await this.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  }
+  async size(width, height, mobile = false) {
+    await this.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+  }
+  async shot(path) {
+    const r = await this.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(path, Buffer.from(r.data, 'base64'));
+  }
+  // A real mouse click at the centre of the first element matching sel.
+  async click(sel) {
+    const box = await this.eval(`(function(){var e=document.querySelector(${JSON.stringify(sel)}); if(!e) return null; e.scrollIntoView({block:'center'}); var r=e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}})()`);
+    if (!box || !box.w) throw new Error('nothing to click: ' + sel);
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+      await this.send('Input.dispatchMouseEvent', { type, x: box.x, y: box.y, button: 'left', clickCount: 1 });
+  }
+  async type(text) { await this.send('Input.insertText', { text }); }
+  async key(key) {
+    const code = key === 'Enter' ? 13 : key === 'Escape' ? 27 : 0;
+    const text = key === 'Enter' ? '\r' : undefined;
+    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode: code, text });
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code });
+  }
+}
+
+export class Browser {
+  static async launch({ name = 'b', headless = true, extra = [] } = {}) {
+    const b = new Browser();
+    b.dir = mkdtempSync(join(tmpdir(), 'calls-chrome-' + name + '-'));
+    const args = [
+      headless ? '--headless=new' : '', '--remote-debugging-port=0', '--user-data-dir=' + b.dir,
+      '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
+      '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+      '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns',
+      '--window-size=1280,800', ...extra, 'about:blank',
+    ].filter(Boolean);
+    b.proc = spawn(chromePath(), args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    b.port = await new Promise((res, rej) => {
+      let buf = '';
+      const t = setTimeout(() => rej(new Error('Chrome did not start: ' + buf.slice(-2000))), 20000);
+      b.proc.stderr.on('data', (d) => {
+        buf += d;
+        const m = buf.match(/DevTools listening on ws:\/\/[^:]+:(\d+)\//);
+        if (m) { clearTimeout(t); res(+m[1]); }
+      });
+    });
+    return b;
+  }
+  async tab() {
+    const list = await (await fetch(`http://127.0.0.1:${this.port}/json/list`)).json();
+    let target = list.find((t) => t.type === 'page');
+    if (!target) target = await (await fetch(`http://127.0.0.1:${this.port}/json/new?about:blank`, { method: 'PUT' })).json();
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    const t = new Tab(ws);
+    await t.init();
+    return t;
+  }
+  async newTab() {
+    const target = await (await fetch(`http://127.0.0.1:${this.port}/json/new?about:blank`, { method: 'PUT' })).json();
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    const t = new Tab(ws);
+    await t.init();
+    return t;
+  }
+  async close() {
+    try { this.proc.kill('SIGKILL'); } catch (e) {}
+    await sleep(300);
+    try { rmSync(this.dir, { recursive: true, force: true }); } catch (e) {}
+  }
+}

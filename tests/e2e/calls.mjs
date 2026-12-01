@@ -1,0 +1,322 @@
+// End-to-end: two Newbound instances, two headless Chromes with a fake
+// camera and microphone, real WebRTC calls between them. E01-E12.
+//
+// Run it through tests/e2e/run.sh, which gives it a private network
+// namespace (the instances run the Peers app, whose LAN discovery must not
+// reach real instances) with one extra interface for the media path.
+//
+//   CALLS_TEST_HOST=/path/to/newbound-host tests/e2e/run.sh [filter]
+//
+// Screenshots and logs land in $CALLS_E2E_OUT (default: a temp folder).
+
+import { Browser, until, sleep } from './cdp.mjs';
+import { execFileSync, spawn, execSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, openSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const HOST = process.env.CALLS_TEST_HOST || '/home/gm/Desktop/nb-calls-host';
+const OUT = process.env.CALLS_E2E_OUT || mkdtempSync(join(tmpdir(), 'calls-e2e-out-'));
+const FILTER = process.argv[2] || '';
+const WORK = mkdtempSync(join(tmpdir(), 'calls-e2e-'));
+const MEDIA_IF = process.env.CALLS_MEDIA_IF || 'd0';
+mkdirSync(OUT, { recursive: true });
+
+// ---------------------------------------------------------------- instances
+function nb(inst, ...args) {
+  return execFileSync('python3', [join(REPO, 'tools', 'nb.py'), inst, ...args], { encoding: 'utf8' });
+}
+async function api(n, path, opts = {}) {
+  const r = await fetch(n.base + path, { ...opts, headers: { cookie: 'sessionid=' + n.sid, ...(opts.headers || {}) } });
+  return r.json();
+}
+async function instance(name, port) {
+  const dir = join(WORK, name);
+  nb(dir, 'make-instance', REPO, String(port), HOST, '--peer');
+  nb(dir, 'new-admin');
+  const log = openSync(join(dir, 'server.log'), 'w');
+  const proc = spawn(join(HOST, 'target', 'release', 'newbound'), [], { cwd: dir, stdio: ['ignore', log, log] });
+  const base = 'http://127.0.0.1:' + port;
+  await until(name + ' to answer', async () => (await fetch(base + '/app/deviceid')).ok, 60000);
+  const sid = nb(dir, 'session').trim();
+  const n = { name, dir, port, p2p: port + 50, base, sid, proc };
+  n.id = (await api(n, '/app/deviceid')).msg;
+  return n;
+}
+async function know(a, b, groups) {
+  const body = JSON.stringify({ id: b.id, displayname: b.name, password: Math.random().toString(36).slice(2), groups, keepalive: true, address: '127.0.0.1', port: b.p2p });
+  const r = await api(a, '/security/setuser', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  if (r.status != 'ok') throw new Error('setuser: ' + JSON.stringify(r));
+}
+async function link(a, b) {
+  nb(a.dir, 'call', 'peer', 'service', 'tcp_connect', JSON.stringify({ uuid: b.id, ipaddr: '127.0.0.1', port: b.p2p }));
+  await until('the peer link', async () => {
+    const r = await api(a, '/peer/peers');
+    return (r.data || []).some((p) => p.id == b.id && p.connected);
+  }, 60000);
+}
+
+// ---------------------------------------------------------------- pages
+const ROOT = "Array.from(document.querySelectorAll('*')).find(e => e.CALLS)";
+async function page(browser, n, tab) {
+  const t = tab || await browser.tab();
+  await t.cookie(n.base, 'sessionid', n.sid);
+  await t.size(1280, 800);
+  await t.goto(n.base + '/calls/index.html');
+  await until(n.name + ' page', () => t.eval(`!!(${ROOT}) && ${ROOT}.CALLS.loaded`), 20000);
+  return t;
+}
+const st = (t) => t.eval(`(function(){var S=${ROOT}.CALLS; var c=S.call; return {phase: c&&c.phase, reason: c&&c.reason, id: c&&c.id, incoming: S.incoming&&S.incoming.id, msgs: c?c.msgs.length:0, unread: c?c.unread:0, start: c&&c.start}})()`);
+const media = (t) => t.eval(`(async function(){var c=${ROOT}.CALLS.call; if(!c||!c.pc) return null; var s=await c.pc.getStats(), v=0, a=0, pair=null;
+  s.forEach(function(x){ if(x.type=='inbound-rtp'&&x.kind=='video') v=x.framesDecoded||0; if(x.type=='inbound-rtp'&&x.kind=='audio') a=x.packetsReceived||0; });
+  s.forEach(function(x){ if(x.type=='candidate-pair'&&x.nominated&&x.state=='succeeded') { var l=s.get(x.localCandidateId), r=s.get(x.remoteCandidateId); pair={local:l&&(l.address||l.ip), remote:r&&(r.address||r.ip), type:l&&l.candidateType}; } });
+  return {video: v, audio: a, ice: c.pc.iceConnectionState, pair: pair, remoteW: (document.querySelector('.cl-remote')||{}).videoWidth||0};})()`);
+async function selectPeer(t, id) {
+  await t.click(`[data-sel="${id}"]`);
+  await until('the peer check', () => t.eval(`(function(){var c=${ROOT}.CALLS.check[${JSON.stringify(id)}]; return c && c.state != 'checking'})()`), 20000);
+}
+async function shot(t, name) { await t.shot(join(OUT, name + '.png')); }
+
+// ---------------------------------------------------------------- runner
+const results = [];
+async function test(name, fn) {
+  if (FILTER && !name.includes(FILTER)) return;
+  const t0 = Date.now();
+  try { await fn(); results.push([name, 'pass', Date.now() - t0]); console.log('ok   ' + name); }
+  catch (e) { results.push([name, 'FAIL', Date.now() - t0, e.message]); console.log('FAIL ' + name + '\n     ' + e.stack.split('\n').slice(0, 3).join('\n     ')); }
+}
+function assert(c, msg) { if (!c) throw new Error(msg); }
+function ip(cmd) { execSync('ip ' + cmd); }
+
+let A, B, ba, bb, ta, tb;
+async function reset() {
+  // Back to the list on both pages, no call left over.
+  for (const t of [ta, tb]) {
+    await t.eval(`(function(){var r=${ROOT}; if(r.CALLS.call){ var b=r.querySelector('[data-act="hangup"],[data-act="closecall"]'); if(b) b.click(); var c=r.querySelector('[data-act="closecall"]'); if(c) c.click(); } if(r.CALLS.incoming){ var d=r.querySelector('[data-act="decline"]'); if(d) d.click(); } })()`);
+  }
+  await sleep(600);
+  await until('no call left', async () => {
+    const x = await api(A, '/calls/active'), y = await api(B, '/calls/active');
+    return x.data.length == 0 && y.data.length == 0;
+  }, 70000);
+}
+
+async function main() {
+  console.log('work ' + WORK + '\nout  ' + OUT);
+  A = await instance('alex-desktop', 34411);
+  B = await instance('marc-laptop', 34412);
+  await know(A, B, ['calls']); await know(B, A, ['calls']);
+  await link(A, B);
+  ba = await Browser.launch({ name: 'a', extra: ['--no-sandbox'] });
+  bb = await Browser.launch({ name: 'b', extra: ['--no-sandbox'] });
+  ta = await page(ba, A); tb = await page(bb, B);
+
+  await test('E01 a video call connects both ways', async () => {
+    await selectPeer(ta, B.id);
+    await shot(ta, 'E01-a-peer');
+    await ta.click('[data-call="video"]');
+    await until('b to ring', async () => (await st(tb)).incoming, 15000);
+    await sleep(300); await shot(tb, 'E01-b-incoming'); await shot(ta, 'E01-a-calling');
+    await tb.click('[data-act="accept"]');
+    await until('a live', async () => (await st(ta)).phase == 'live', 20000);
+    await until('b live', async () => (await st(tb)).phase == 'live', 20000);
+    await until('video frames both ways', async () => {
+      const ma = await media(ta), mb = await media(tb);
+      return ma && mb && ma.video > 20 && mb.video > 20 && ma.audio > 20 && mb.audio > 20 && ma.remoteW > 0 && mb.remoteW > 0;
+    }, 20000);
+    const ma = await media(ta);
+    console.log('     route a: ' + JSON.stringify(ma.pair));
+    assert(ma.pair && ma.pair.type == 'host', 'a direct host route, no relay: ' + JSON.stringify(ma.pair));
+    await sleep(1200); await shot(ta, 'E01-a-live'); await shot(tb, 'E01-b-live');
+  });
+
+  await test('E02 chat crosses the call', async () => {
+    await ta.click('[data-act="chat"]');
+    await ta.click('.cl-chatin'); await ta.type('Hello from Alex'); await ta.key('Enter');
+    await until('b gets the message', async () => (await st(tb)).msgs == 1, 10000);
+    assert((await st(tb)).unread == 1, 'b sees it as unread');
+    await shot(tb, 'E02-b-unread');
+    await tb.click('[data-act="chat"]');
+    await tb.click('.cl-chatin'); await tb.type('Hi! <b>not bold</b>'); await tb.key('Enter');
+    await until('a gets the reply', async () => (await st(ta)).msgs == 2, 10000);
+    const txt = await ta.eval("Array.from(document.querySelectorAll('.cl-msg-t')).map(e=>e.innerHTML).join('|')");
+    assert(txt.includes('&lt;b&gt;'), 'chat is text, never HTML: ' + txt);
+    await shot(ta, 'E02-a-chat'); await shot(tb, 'E02-b-chat');
+  });
+
+  await test('E03 mute and camera off', async () => {
+    await ta.click('[data-act="mic"]'); await ta.click('[data-act="cam"]');
+    const s = await ta.eval(`(function(){var c=${ROOT}.CALLS.call; return {mic: c.stream.getAudioTracks()[0].enabled, cam: c.stream.getVideoTracks()[0].enabled}})()`);
+    assert(!s.mic && !s.cam, 'tracks off: ' + JSON.stringify(s));
+    await shot(ta, 'E03-a-muted');
+    await ta.click('[data-act="mic"]'); await ta.click('[data-act="cam"]');
+  });
+
+  await test('E04 hang up: both see it end, both histories have it', async () => {
+    await ta.click('[data-act="hangup"]');
+    await until('b ended', async () => (await st(tb)).phase == 'ended', 10000);
+    const sa = await st(ta), sb = await st(tb);
+    assert(sa.reason == 'ended' && sb.reason == 'ended', JSON.stringify([sa, sb]));
+    await shot(ta, 'E04-a-ended'); await shot(tb, 'E04-b-ended');
+    const ha = await api(A, '/calls/history?peer=' + B.id), hb = await api(B, '/calls/history?peer=' + A.id);
+    assert(ha.data[0].result == 'answered' && ha.data[0].dir == 'out', JSON.stringify(ha.data[0]));
+    assert(hb.data[0].result == 'answered' && hb.data[0].dir == 'in', JSON.stringify(hb.data[0]));
+    await ta.click('[data-act="closecall"]'); await tb.click('[data-act="closecall"]');
+    await sleep(500); await shot(ta, 'E04-a-history');
+  });
+
+  await test('E05 decline', async () => {
+    await reset();
+    await selectPeer(tb, A.id);
+    await tb.click('[data-call="audio"]');
+    await until('a rings', async () => (await st(ta)).incoming, 15000);
+    await shot(ta, 'E05-a-incoming-audio');
+    await ta.click('[data-act="decline"]');
+    await until('b sees declined', async () => (await st(tb)).reason == 'declined', 10000);
+    await shot(tb, 'E05-b-declined');
+    await tb.click('[data-act="closecall"]');
+  });
+
+  await test('E06 two tabs ring, the first to answer gets it', async () => {
+    await reset();
+    const tb2 = await page(bb, B, await bb.newTab());
+    await selectPeer(ta, B.id);
+    await ta.click('[data-call="audio"]');
+    await until('both b tabs ring', async () => (await st(tb)).incoming && (await st(tb2)).incoming, 15000);
+    await tb2.click('[data-act="accept"]');
+    await until('tab 1 stops ringing', async () => !(await st(tb)).incoming, 15000);
+    await until('a live', async () => (await st(ta)).phase == 'live', 20000);
+    assert(!(await st(tb)).phase, 'tab 1 has no call');
+    await ta.click('[data-act="hangup"]');
+    await until('tab 2 ended', async () => (await st(tb2)).phase == 'ended', 10000);
+    await tb2.ws.close();
+  });
+
+  await test('E07 no answer', async () => {
+    await reset();
+    // Marc is on his list, not on Alex's page, so the missed call stays unseen.
+    await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+    // A short ring for this test only; the page reads it when it loads.
+    await ta.eval("localStorage.setItem('calls.ring_ms','8000')");
+    ta = await page(ba, A, ta);
+    await selectPeer(ta, B.id);
+    await ta.click('[data-call="video"]');
+    await until('b rings', async () => (await st(tb)).incoming, 15000);
+    await until('a gives up (ring_ms 8 s here)', async () => (await st(ta)).reason == 'no_answer', 20000);
+    await until('b stops ringing', async () => !(await st(tb)).incoming, 10000);
+    await shot(ta, 'E07-a-noanswer');
+    await sleep(500);
+    const row = (await api(B, '/calls/peers')).data.find((p) => p.id == A.id);
+    assert(row.missed >= 1, 'b has a missed call: ' + JSON.stringify(row));
+    await ta.click('[data-act="closecall"]');
+    await sleep(500); await shot(tb, 'E07-b-missed-badge');
+    await ta.eval("localStorage.removeItem('calls.ring_ms')");
+    ta = await page(ba, A, ta);
+  });
+
+  await test('E08 "Can call me" off: the caller is told, nothing rings', async () => {
+    await reset();
+    await selectPeer(tb, A.id);
+    await tb.click('[data-act="allow"]');
+    await until('switch off', async () => !(await api(B, '/calls/peers')).data.find((p) => p.id == A.id).allow, 10000);
+    await shot(tb, 'E08-b-switch-off');
+    await ta.eval(`(function(){var r=${ROOT}; r.CALLS.check={};})()`);
+    await selectPeer(ta, B.id);
+    const s = await ta.eval(`${ROOT}.CALLS.check[${JSON.stringify(B.id)}].state`);
+    assert(s == 'not_allowed', 'a sees not_allowed: ' + s);
+    assert(await ta.eval(`document.querySelector('[data-call="video"]').disabled`), 'buttons disabled');
+    await shot(ta, 'E08-a-not-allowed');
+    await tb.click('[data-act="allow"]');
+    await until('switch on', async () => (await api(B, '/calls/peers')).data.find((p) => p.id == A.id).allow, 10000);
+  });
+
+  await test('E09 audio only answer of a video call', async () => {
+    await reset();
+    await ta.eval(`(function(){var r=${ROOT}; r.CALLS.check={};})()`);
+    await selectPeer(ta, B.id);
+    await ta.click('[data-call="video"]');
+    await until('b rings', async () => (await st(tb)).incoming, 15000);
+    await tb.click('[data-act="accept-audio"]');
+    await until('both live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
+    await until('b sees a; a gets sound', async () => { const mb = await media(tb), ma = await media(ta); return mb.video > 10 && ma.audio > 10; }, 20000);
+    const camOff = await tb.eval("document.querySelector('[data-act=\"cam\"]').disabled");
+    assert(camOff, "b's camera button is off: it answered without the camera");
+    await sleep(800); await shot(tb, 'E09-b-audio-only'); await shot(ta, 'E09-a-no-video');
+  });
+
+  await test('E10 reconnect after the media path drops (Phase 2)', async () => {
+    await reset();
+    await ta.eval(`(function(){var r=${ROOT}; r.CALLS.check={};})()`);
+    await selectPeer(ta, B.id);
+    await ta.click('[data-call="video"]');
+    await until('b rings', async () => (await st(tb)).incoming, 15000);
+    await tb.click('[data-act="accept"]');
+    await until('both live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
+    // Take the media address away, then back.
+    ip(`addr del 10.77.0.1/24 dev ${MEDIA_IF}`);
+    await until('a reconnecting', async () => (await st(ta)).phase == 'reconnecting', 20000);
+    await shot(ta, 'E10-a-reconnecting');
+    await sleep(2000);
+    ip(`addr add 10.77.0.1/24 dev ${MEDIA_IF}`);
+    await until('a live again', async () => (await st(ta)).phase == 'live', 30000);
+    await until('b live again', async () => (await st(tb)).phase == 'live', 30000);
+    const v0 = (await media(tb)).video;
+    await until('frames flow again', async () => (await media(tb)).video > v0 + 10, 15000);
+    await ta.click('[data-act="hangup"]');
+    await until('b ended', async () => (await st(tb)).phase == 'ended', 10000);
+  });
+
+  await test('E11 no route: the call ends with the plain reason (Phase 2)', async () => {
+    await reset();
+    ip(`addr del 10.77.0.1/24 dev ${MEDIA_IF}`); // only loopback left: no candidate pair can work
+    try {
+      await ta.eval(`(function(){var r=${ROOT}; r.CALLS.check={};})()`);
+      await selectPeer(ta, B.id);
+      await ta.click('[data-call="audio"]');
+      await until('b rings', async () => (await st(tb)).incoming, 15000);
+      await tb.click('[data-act="accept"]');
+      try { await until('a gives up: no_route', async () => (await st(ta)).reason == 'no_route', 40000); }
+      catch (e) { throw new Error(e.message + ' a=' + JSON.stringify(await st(ta)) + ' b=' + JSON.stringify(await st(tb)) + ' am=' + JSON.stringify(await media(ta).catch(() => null))); }
+      await shot(ta, 'E11-a-no-route');
+      const txt = await ta.eval("document.querySelector('.cl-endcard').innerText");
+      assert(/Nebula/.test(txt), 'the reason names Nebula: ' + txt);
+      await until('b ends too', async () => (await st(tb)).phase == 'ended', 30000);
+    } finally { ip(`addr add 10.77.0.1/24 dev ${MEDIA_IF}`); }
+  });
+
+  await test('E12 phone width: one pane at a time, call screen fits', async () => {
+    await reset();
+    await ta.size(390, 844, true);
+    await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+    await sleep(400); await shot(ta, 'E12-a-phone-list');
+    await ta.eval(`(function(){var r=${ROOT}; r.CALLS.check={};})()`);
+    await selectPeer(ta, B.id);
+    await shot(ta, 'E12-a-phone-peer');
+    await ta.click('[data-call="video"]');
+    await until('b rings', async () => (await st(tb)).incoming, 15000);
+    await tb.click('[data-act="accept"]');
+    await until('a live', async () => (await st(ta)).phase == 'live', 20000);
+    await sleep(1500); await shot(ta, 'E12-a-phone-call');
+    await ta.click('[data-act="chat"]'); await sleep(300); await shot(ta, 'E12-a-phone-chat');
+    const over = await ta.eval("document.documentElement.scrollWidth > window.innerWidth");
+    assert(!over, 'no sideways scrolling at 390 px');
+    await ta.click('.cl-chat [data-act="chat"]');
+    await ta.click('[data-act="hangup"]');
+    await ta.size(1280, 800);
+  });
+}
+
+try { await main(); }
+catch (e) { console.log('SETUP FAILED: ' + e.stack); results.push(['setup', 'FAIL', 0, e.message]); }
+finally {
+  for (const t of [ta, tb]) if (t) for (const l of t.logs.filter((l) => /EXCEPTION/.test(l))) console.log('page: ' + l);
+  for (const b of [ba, bb]) if (b) await b.close();
+  for (const n of [A, B]) if (n) { try { n.proc.kill('SIGKILL'); } catch (e) {} }
+  await sleep(500);
+  if (!process.env.CALLS_E2E_KEEP) rmSync(WORK, { recursive: true, force: true });
+}
+const failed = results.filter((r) => r[1] != 'pass');
+console.log(`\n${results.length - failed.length}/${results.length} passed` + (failed.length ? '; failed: ' + failed.map((f) => f[0]).join(', ') : ''));
+process.exit(failed.length ? 1 : 0);
