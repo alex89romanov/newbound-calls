@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E17.
+// camera and microphone, real WebRTC calls between them. E01-E18.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -379,6 +379,15 @@ async function main() {
     await tn.goto(u.origin + '/calls/index.html');
     await until('the login page', async () => (await tn.eval('location.pathname')) == '/app/login.html', 15000);
     await tn.ws.close();
+  });
+
+  await test('E18 nothing picked: the right side says "Pick a peer to call."', async () => {
+    const tp = await ba.newTab();
+    await tp.cookie(A.base, 'sessionid', A.sid);
+    await tp.goto(A.base + '/calls/index.html');
+    await until('the page', () => tp.eval(`!!(${ROOT}) && ${ROOT}.CALLS.loaded`), 20000);
+    await until('the hint', async () => (await tp.eval(`(${ROOT}.querySelector('.cl-main .cl-blank') || {}).textContent`)) == 'Pick a peer to call.', 10000);
+    await tp.ws.close();
   });
 }
 

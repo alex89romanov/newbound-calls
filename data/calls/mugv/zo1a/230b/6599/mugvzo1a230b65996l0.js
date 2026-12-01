@@ -75,7 +75,7 @@ function loadPeers(cb){
   send_peers(function(r){
     if (ok(r) && Array.isArray(r.data)) { S.peers = r.data; S.loaded = true; }
     renderList();
-    if (S.sel && !S.call) renderMain();
+    if (!S.call) renderMain(); // also the "Pick a peer" text once the list is in
     if (cb) cb();
   });
 }
