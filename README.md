@@ -94,7 +94,7 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 |---|---|---|
 | `calls/tests/smoke.rs` S01–S08 | one instance: settings, permissions, refusals, tile | `cargo test --release --features=serde_support --test smoke` |
 | `calls/tests/peers.rs` P01–P13 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
-| `tests/e2e/calls.mjs` E01–E16 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside | `tests/e2e/run.sh` |
+| `tests/e2e/calls.mjs` E01–E17 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In | `tests/e2e/run.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
 | `tests/e2e/qa.mjs` | 16 screens at 4 widths with a layout audit | see the file header |
 

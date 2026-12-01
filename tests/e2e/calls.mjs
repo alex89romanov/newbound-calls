@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E16.
+// camera and microphone, real WebRTC calls between them. E01-E17.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -369,6 +369,16 @@ async function main() {
     assert(await tl.eval(`${ROOT}.CALLS.sel == ${JSON.stringify(B.id)}`), 'the peer is open');
     assert((await api(B, '/calls/active')).data.length == 0, 'nothing rang');
     await tl.ws.close();
+  });
+
+  await test('E17 signed out: the page sends you to Log In', async () => {
+    // Cookies are per host name: the tests sign in on 127.0.0.1, so a tab
+    // on "localhost" has no session.
+    const tn = await ba.newTab();
+    const u = new URL(A.base); u.hostname = u.hostname == 'localhost' ? '127.0.0.1' : 'localhost';
+    await tn.goto(u.origin + '/calls/index.html');
+    await until('the login page', async () => (await tn.eval('location.pathname')) == '/app/login.html', 15000);
+    await tn.ws.close();
   });
 }
 
