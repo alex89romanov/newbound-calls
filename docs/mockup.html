@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calls mockup</title>
+<style>
+/* ── app.tokens contract v1 (copied from data/app tokens.css) ── */
+:root {
+  --ground: #171a1e; --panel: #1f242a; --panel-2: #262c33; --panel-3: #2d343c;
+  --line: #333b44; --line-soft: #2a313a;
+  --text: #d8dee6; --text-dim: #8a94a0; --text-faint: #5c6672;
+  --accent: #f0a63c; --accent-dim: #a9762e;
+  --f-css: #56a3d9;
+  --good: #4fae6e; --danger: #c15a5a;
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "DejaVu Sans Mono", monospace;
+  --disp: "Futura", "Avenir Next", "URW Gothic", "Century Gothic", "Trebuchet MS", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: #000; color: var(--text); font: 14px/1.5 var(--sans); overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lbl { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
+.ico { width: 20px; height: 20px; flex: none; display: block; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ── stage: full window, or a phone frame ── */
+.stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+.frame { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--ground); }
+.stage.phone { background: #0b0d10; }
+.stage.phone .frame { width: 390px; height: min(820px, calc(100vh - 32px)); border: 1px solid var(--line); border-radius: 28px; }
+
+/* ═════════ CALLS APP (kit dialect, Peerchat's layout) ═════════ */
+.cl { position: relative; display: flex; height: 100%; background: var(--ground); color: var(--text); }
+.cl-bar { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+.cl-home { color: var(--text-dim); text-decoration: none; font-size: 18px; }
+.cl-home:hover { color: var(--accent); }
+.cl-title { font-family: var(--disp); font-size: 16px; letter-spacing: 0.06em; flex: 1; }
+.cl-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; color: var(--text-dim); }
+.cl-iconbtn:hover { background: var(--panel-2); color: var(--text); }
+
+.cl-side { width: 300px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-width: 0; }
+.cl-list { flex: 1; overflow-y: auto; }
+.cl-row { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+.cl-row:hover { background: var(--panel-2); }
+.cl-row.on { background: var(--panel-3); }
+.cl-row .cl-dot { grid-row: 1 / span 2; }
+.cl-row-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-row-time { font-family: var(--mono); font-size: 10px; color: var(--text-faint); }
+.cl-row-last { display: flex; align-items: center; gap: 4px; color: var(--text-dim); font-size: 13px; white-space: nowrap; overflow: hidden; min-height: 1.2em; }
+.cl-row-last .ico { width: 14px; height: 14px; }
+.cl-row-last.missed { color: var(--danger); }
+.cl-badge { justify-self: end; min-width: 18px; padding: 1px 6px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+.cl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-faint); flex: none; }
+.cl-dot.on { background: var(--good); }
+.cl-foot { padding: 10px 14px; border-top: 1px solid var(--line-soft); color: var(--text-faint); font-size: 12px; line-height: 1.4; }
+
+.cl-main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.cl-blank { margin: auto; color: var(--text-dim); }
+.cl-back { display: none; color: var(--text-dim); font-size: 24px; line-height: 1; padding: 0 6px 2px 0; }
+.cl-name { font-weight: 600; }
+.cl-state { color: var(--text-dim); font-size: 12px; }
+.cl-body { flex: 1; overflow-y: auto; padding: 32px 24px; }
+.cl-card { max-width: 520px; margin: 0 auto; }
+
+/* the peer card */
+.cl-who { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 8px 0 24px; }
+.cl-ava { width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); font-family: var(--disp); font-size: 34px; color: var(--text); flex: none; }
+.cl-who-name { font-size: 20px; font-weight: 600; margin-top: 6px; }
+.cl-who-state { color: var(--text-dim); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.cl-actions { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-weight: 600; }
+.btn:hover:not(:disabled) { background: var(--panel-3); border-color: var(--text-faint); }
+.btn.primary { background: var(--accent-dim); border-color: var(--accent-dim); color: var(--ground); }
+.btn.primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:hover:not(:disabled) { filter: brightness(1.1); }
+.btn.good { background: var(--good); border-color: var(--good); color: #fff; }
+.btn.good:hover:not(:disabled) { filter: brightness(1.1); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.cl-why { margin-top: 12px; padding: 10px 12px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line-soft); color: var(--text-dim); font-size: 13px; line-height: 1.45; text-align: left; display: flex; gap: 8px; }
+.cl-why .ico { width: 16px; height: 16px; margin-top: 2px; color: var(--text-faint); }
+
+/* settings-style rows (switch) */
+.cl-sect { margin-top: 26px; }
+.cl-sect > .lbl { display: block; margin-bottom: 8px; }
+.cl-opt { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 6px; }
+.cl-opt + .cl-opt { margin-top: 8px; }
+.cl-opt-text { flex: 1; min-width: 0; }
+.cl-opt-title { font-weight: 600; }
+.cl-opt-sub { color: var(--text-dim); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+.sw { position: relative; width: 36px; height: 20px; border-radius: 10px; background: var(--panel-3); border: 1px solid var(--line); flex: none; transition: background .15s; }
+.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-dim); transition: transform .15s, background .15s; }
+.sw[aria-checked="true"] { background: var(--accent-dim); border-color: var(--accent-dim); }
+.sw[aria-checked="true"]::after { transform: translateX(16px); background: var(--accent); }
+
+/* history */
+.cl-hist { border: 1px solid var(--line-soft); border-radius: 6px; overflow: hidden; }
+.cl-h { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: center; padding: 9px 12px; background: var(--panel); }
+.cl-h + .cl-h { border-top: 1px solid var(--line-soft); }
+.cl-h .ico { width: 16px; height: 16px; color: var(--text-dim); }
+.cl-h.missed .ico, .cl-h.missed .cl-h-what { color: var(--danger); }
+.cl-h-what { font-size: 13px; }
+.cl-h-when { font-family: var(--mono); font-size: 10px; color: var(--text-faint); }
+.cl-h-chat { grid-column: 2 / span 2; justify-self: start; font-size: 12px; color: var(--accent); }
+.cl-h-chat:hover { text-decoration: underline; }
+.cl-none { padding: 14px 12px; color: var(--text-dim); font-size: 13px; background: var(--panel); }
+
+/* ── call screen ── */
+.call { position: absolute; inset: 0; z-index: 10; display: flex; background: #0e1013; }
+.call-stage { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.call-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: 14px 16px; z-index: 2; background: linear-gradient(#0e1013cc, transparent); }
+.call-name { font-weight: 600; font-size: 15px; }
+.call-time { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+.call-safe { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: 12px; background: #4fae6e22; color: var(--good); font-size: 12px; cursor: help; position: relative; }
+.call-safe .ico { width: 14px; height: 14px; }
+.call-tip { position: absolute; top: 28px; left: 0; width: 280px; padding: 10px 12px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-size: 12px; line-height: 1.45; box-shadow: 0 8px 24px #0008; display: none; z-index: 5; }
+.call-safe:hover .call-tip, .call-safe:focus .call-tip { display: block; }
+.call-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; margin-left: auto; }
+.call-bars i { width: 3px; background: var(--good); border-radius: 1px; }
+.call-video { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+       background: radial-gradient(ellipse at 50% 38%, #3a4652 0%, #232a32 45%, #14181c 100%); }
+.vid .silh { width: 34%; max-width: 260px; aspect-ratio: 1 / 1.15; border-radius: 48% 48% 40% 40%; background: radial-gradient(circle at 50% 30%, #56626e 0 26%, transparent 27%), radial-gradient(ellipse at 50% 100%, #56626e 0 48%, transparent 49%); opacity: .8; }
+.vid .cap { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--text-dim); background: #0008; padding: 2px 8px; border-radius: 4px; }
+.vid.off { background: #14181c; }
+.self { position: absolute; right: 16px; bottom: 96px; width: 200px; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); z-index: 3; box-shadow: 0 6px 20px #0009; }
+.self .vid { background: radial-gradient(ellipse at 50% 40%, #4a3f33 0%, #2a2620 60%, #171a1e 100%); }
+.self .vid .silh { width: 40%; }
+.audio-ava { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.audio-ava .cl-ava { width: 128px; height: 128px; font-size: 48px; position: relative; }
+.audio-ava .cl-ava.talking::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--good); animation: talk 1.2s ease-out infinite; }
+@keyframes talk { from { opacity: .9; transform: scale(.96); } to { opacity: 0; transform: scale(1.18); } }
+.audio-ava .who { font-size: 18px; font-weight: 600; }
+.audio-ava .sub { color: var(--text-dim); font-size: 13px; }
+.ringing .cl-ava::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--accent); animation: talk 1.4s ease-out infinite; }
+
+.call-ctl { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 12px; padding: 18px 16px 22px; background: linear-gradient(transparent, #0e1013ee 40%); z-index: 4; }
+.rb { position: relative; width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); color: var(--text); }
+.rb:hover { background: #3a434d; }
+.rb .ico { width: 22px; height: 22px; }
+.rb.off { background: var(--text); color: var(--ground); border-color: var(--text); }
+.rb.on { background: var(--accent-dim); border-color: var(--accent-dim); color: var(--ground); }
+.rb.end { width: 64px; border-radius: 26px; background: var(--danger); border-color: var(--danger); color: #fff; }
+.rb.end:hover { filter: brightness(1.1); }
+.rb .dotn { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid #0e1013; }
+.rb-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--text-dim); }
+
+/* call chat panel */
+.chat { width: 320px; flex: none; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
+.chat-msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.chat-note { align-self: center; text-align: center; color: var(--text-faint); font-size: 12px; padding: 4px 8px 8px; line-height: 1.4; }
+.msg { max-width: 85%; padding: 6px 10px 4px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-soft); align-self: flex-start; }
+.msg.me { align-self: flex-end; background: var(--panel-3); border-color: var(--accent-dim); }
+.msg-t { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+.msg-m { text-align: right; font-family: var(--mono); font-size: 10px; color: var(--text-faint); }
+.chat-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.chat-in { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); }
+.chat-in:focus { outline: none; border-color: var(--accent-dim); }
+
+/* centred cards: ended / failed */
+.endcard { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; }
+.endcard h2 { font-size: 18px; font-weight: 600; margin-top: 8px; }
+.endcard p { color: var(--text-dim); font-size: 13px; max-width: 340px; }
+.endcard .cl-actions { margin-top: 10px; }
+
+/* ── modals (the kit popup, as in Peers' Add Control) ── */
+.backdrop { position: absolute; inset: 0; background: #000a; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal { width: 420px; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 18px 48px #000b; }
+.modal-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 14px 20px; background: var(--panel-2); border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; font-size: 18px; }
+.modal-b { padding: 16px 20px 20px; overflow-y: auto; }
+.field { margin-top: 14px; }
+.field .lbl { display: block; margin-bottom: 6px; }
+.sel { width: 100%; height: 36px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--ground); }
+.meter { height: 6px; border-radius: 3px; background: var(--panel-3); margin-top: 6px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 40%; background: var(--good); animation: lvl 0.9s ease-in-out infinite alternate; }
+@keyframes lvl { from { width: 12%; } to { width: 62%; } }
+.link { color: var(--accent); }
+.link:hover { text-decoration: underline; }
+
+/* incoming */
+.ring { width: 460px; text-align: center; padding: 28px 24px 24px; }
+.ring .cl-ava { width: 96px; height: 96px; font-size: 38px; margin: 0 auto; position: relative; }
+.ring-who { font-size: 20px; font-weight: 600; margin-top: 14px; }
+.ring-what { color: var(--text-dim); margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ring-what .ico { width: 16px; height: 16px; }
+.ring-btns { display: flex; gap: 10px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+
+/* transcript view */
+.tr .msg { max-width: 80%; }
+
+/* ═════════ PEERS APP (for the dashboard tile) ═════════ */
+.pe { position: absolute; inset: 0; display: flex; background: #000; }
+.pe-left { flex: 1; position: relative; min-width: 0; }
+.pe-home { position: absolute; top: 18px; left: 20px; font-family: var(--disp); font-size: 19px; letter-spacing: .06em; color: var(--text-dim); }
+.pe-node { position: absolute; padding: 1px 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); font-family: Georgia, serif; font-size: 13px; color: var(--text); cursor: pointer; }
+.pe-node.on { border-color: var(--accent); color: var(--accent); }
+.pe-links { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pe-local { position: absolute; left: 20px; bottom: 20px; }
+.pe-local .nm { font-size: 22px; color: #7fa320; }
+.pe-local .sub { color: var(--text-dim); font-size: 12px; font-family: var(--mono); }
+.pe-panel { width: min(680px, 100%); flex: none; background: var(--panel); border-left: 1px solid var(--line); position: relative; display: flex; flex-direction: column; }
+.pe-head { display: flex; align-items: center; gap: 12px; padding: 20px 24px 12px; }
+.pe-head .nm { font-size: 24px; flex: 1; }
+.pe-dots { display: flex; gap: 3px; }
+.pe-dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--good); }
+.pe-tabs { display: flex; margin: 0 24px; border-bottom: 1px solid var(--line-soft); background: var(--panel-2); }
+.pe-tab { flex: 1; text-align: center; padding: 10px; font-size: 15px; letter-spacing: .04em; color: var(--text-dim); border-bottom: 2px solid transparent; }
+.pe-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+.pe-dash { padding: 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; overflow-y: auto; }
+.pe-menu { position: absolute; right: 16px; top: 56px; width: 300px; background: var(--panel); border: 1px solid var(--line); z-index: 6; }
+.pe-menu button { display: block; width: 100%; text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line-soft); color: var(--text-dim); }
+.pe-menu button:hover { background: var(--panel-2); color: var(--text); }
+.ac-list { border: 1px solid var(--line); border-radius: 4px; }
+.ac-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; }
+.ac-row + .ac-row { border-top: 1px solid var(--line-soft); }
+.ac-row.added { color: var(--text-faint); }
+.ac-row.added span:last-child { font-size: 12px; color: var(--text-dim); display: inline-flex; gap: 6px; align-items: center; }
+.ac-row.new { background: #f0a63c14; }
+
+/* the Call tile: 150px icon slot, same as peer:reboot */
+.tile { width: 150px; min-height: 150px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px 10px; }
+.tile-glyph { color: var(--f-css); }
+.tile-glyph .ico { width: 34px; height: 34px; }
+.tile-label { font-size: 13px; font-weight: 600; }
+.tile-btns { display: flex; gap: 16px; }
+.tile-opt { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--text-dim); }
+.tile-btn { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); color: var(--f-css); }
+.tile-btn .ico { width: 20px; height: 20px; }
+.tile-btn:hover:not(:disabled) { border-color: var(--f-css); background: #56a3d91f; }
+.tile-btn:disabled { opacity: .4; cursor: default; }
+.tile-opt:has(:disabled) { opacity: .6; }
+.tile-note { font-size: 11px; color: var(--text-dim); text-align: center; line-height: 1.3; }
+.tile.reboot canvas, .tile.reboot svg.rb-ring { width: 84px; height: 84px; }
+
+/* browser notification (rings on any page while Calls is open in some tab) */
+.notif { position: absolute; top: 14px; right: 14px; width: 330px; z-index: 40; display: flex; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #2b3138; border: 1px solid #444d57; box-shadow: 0 12px 30px #000a; cursor: pointer; }
+.notif img, .notif svg.appic { width: 36px; height: 36px; flex: none; }
+.notif b { display: block; font-size: 13px; }
+.notif span { font-size: 12px; color: var(--text-dim); }
+
+/* ── narrow: one pane at a time (Peerchat's rule), also inside the phone frame ── */
+@media (max-width: 640px) {
+  .cl-side { width: 100%; border-right: 0; }
+  .cl-main { display: none; }
+  .cl.open .cl-side { display: none; }
+  .cl.open .cl-main { display: flex; }
+  .cl-back { display: block; }
+  .chat { position: absolute; inset: 0; width: auto; z-index: 6; border-left: 0; }
+  .self { width: 110px; bottom: 100px; right: 12px; }
+  .pe-left { display: none; }
+}
+.phone .cl-side { width: 100%; border-right: 0; }
+.phone .cl-main { display: none; }
+.phone .cl.open .cl-side { display: none; }
+.phone .cl.open .cl-main { display: flex; }
+.phone .cl-back { display: block; }
+.phone .chat { position: absolute; inset: 0; width: auto; z-index: 6; border-left: 0; }
+.phone .self { width: 110px; bottom: 100px; right: 12px; }
+.phone .pe-left { display: none; }
+.phone .notif { width: auto; left: 10px; right: 10px; }
+
+/* ═════════ mockup-only controls (not part of the app) ═════════ */
+.mk { position: fixed; left: 12px; bottom: 12px; z-index: 100; width: 250px; padding: 10px 12px 12px; border-radius: 8px; background: #fffbe8; color: #2a2620; border: 1px solid #d9d2c4; box-shadow: 0 8px 28px #000a; font: 12px/1.4 var(--sans); }
+.mk h4 { display: flex; justify-content: space-between; align-items: center; font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #7a7264; margin-bottom: 6px; }
+.mk h4 button { color: #7a7264; font-size: 14px; }
+.mk .grp { margin-top: 8px; }
+.mk .grp > span { display: block; font-size: 11px; color: #7a7264; margin-bottom: 4px; }
+.mk .b { display: inline-block; margin: 0 4px 4px 0; padding: 3px 8px; border-radius: 4px; border: 1px solid #c9bfa9; background: #fff; color: #2a2620; font-size: 12px; }
+.mk .b:hover { border-color: #a9762e; }
+.mk .b.on { background: #2a2620; color: #fffbe8; border-color: #2a2620; }
+.mk .b:disabled { opacity: .4; cursor: default; }
+.mk.min .mk-body { display: none; }
+.mk.min { width: auto; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"><div class="frame" id="frame"></div></div>
+
+<div class="mk" id="mk">
+  <h4>Mockup controls <button id="mkMin" title="Fold">–</button></h4>
+  <div class="mk-body">
+    <div class="grp"><span>Screen</span>
+      <button class="b" data-scr="calls">Calls app</button><button class="b" data-scr="peers">Peers dashboard</button>
+    </div>
+    <div class="grp"><span>Size</span>
+      <button class="b" data-size="desk">Desktop</button><button class="b" data-size="phone">Phone width</button>
+    </div>
+    <div class="grp"><span>Simulate (someone else does it)</span>
+      <button class="b" data-sim="incoming-video">Marc calls me (video)</button>
+      <button class="b" data-sim="incoming-audio">Studio Mac calls me (audio)</button>
+      <button class="b" data-sim="answer">They answer</button>
+      <button class="b" data-sim="noanswer">No answer</button>
+      <button class="b" data-sim="busy">They're busy</button>
+      <button class="b" data-sim="decline">They decline</button>
+      <button class="b" data-sim="msg">They send a chat</button>
+      <button class="b" data-sim="hangup">They hang up</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ───────── icons: kit style, 24 grid, 1.75 stroke ───────── */
+var P = {
+  phone: '<path d="M7 3h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2L21 14v3a2.5 2.5 0 0 1-2.5 2.5A15.5 15.5 0 0 1 4.5 5.5 2.5 2.5 0 0 1 7 3Z"/>',
+  hang: '<g transform="rotate(135 12 12)"><path d="M7 3h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2L21 14v3a2.5 2.5 0 0 1-2.5 2.5A15.5 15.5 0 0 1 4.5 5.5 2.5 2.5 0 0 1 7 3Z"/></g>',
+  video: '<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5Z"/>',
+  videooff: '<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5ZM3 3l18 18"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+  micoff: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6M3 3l18 18"/>',
+  chat: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>',
+  gear: '<path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
+  in: '<path d="M17 7 7 17m0-8v8h8"/>',
+  out: '<path d="M7 17 17 7m-8 0h8v8"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  send: '<path d="M4 12 20 4l-4 16-4-7Z"/>',
+  dots: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+  shield: '<path d="M12 3 5 6v5c0 5 3 8.5 7 10 4-1.5 7-5 7-10V6Z"/>'
+};
+function ic(n, cls){ return '<svg class="ico '+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
+/* the Calls app tile: kit app-icon framing (64 tile, rx 15.5, glyph at 1.5×32 grid) */
+var APPICON = '<svg class="appic" viewBox="0 0 64 64"><rect x=".5" y=".5" width="63" height="63" rx="15.5" fill="#1f242a" stroke="#3b4550"/><g transform="translate(8 8) scale(2)" fill="none" stroke="#56a3d9" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'+P.phone+'<path d="M15 3.5a6 6 0 0 1 5.5 5.5M15 7a2.5 2.5 0 0 1 2 2"/></g></svg>';
+
+/* ───────── data ───────── */
+var NOW = Date.now(), MIN = 60000, H = 3600000, D = 86400000;
+var PEERS = [
+  { id:'marc', name:'Marc', online:true, theyAllow:true, iAllow:true, hist:[
+      { dir:'in', kind:'video', dur:754, t:NOW-2*H, chat:[{me:false,t:'Sending the link now',at:NOW-2*H+3*MIN},{me:true,t:'Got it, thanks',at:NOW-2*H+4*MIN}] },
+      { dir:'missed', kind:'audio', t:NOW-D-3*H } ] },
+  { id:'studio', name:'Studio Mac', online:true, theyAllow:true, iAllow:true, hist:[ { dir:'out', kind:'audio', dur:183, t:NOW-3*D } ] },
+  { id:'kitchen', name:'Kitchen Pi', online:true, theyAllow:false, iAllow:false, hist:[] },
+  { id:'lena', name:'Lena', online:false, theyAllow:true, iAllow:true, hist:[ { dir:'out', kind:'video', dur:0, t:NOW-5*D, result:'No answer' } ] }
+];
+function peer(id){ for (var i=0;i<PEERS.length;i++) if (PEERS[i].id==id) return PEERS[i]; return null; }
+
+var S = { scr:'calls', size:'desk', sel:null, call:null, incoming:null, modal:null, saveChat:false, ringSound:true, peSel:'marc', peMenu:false, notif:null, timer:null, mic:'Built-in microphone', cam:'Integrated camera', spk:'Built-in speakers' };
+
+/* ───────── helpers ───────── */
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function pad(n){ return n<10 ? '0'+n : ''+n; }
+function clock(t){ var d=new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function day(t){ var d=new Date(t), n=new Date(); if (d.toDateString()==n.toDateString()) return 'Today'; var y=new Date(n-D); if (d.toDateString()==y.toDateString()) return 'Yesterday'; return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+function stamp(t){ return day(t)=='Today' ? clock(t) : day(t); }
+function dur(s){ var m=Math.floor(s/60), r=s%60; return m>=60 ? Math.floor(m/60)+':'+pad(m%60)+':'+pad(r) : m+':'+pad(r); }
+function durWords(s){ if (s<60) return s+' sec'; var m=Math.round(s/60); return m+' min'; }
+function kindWord(k){ return k=='video' ? 'Video call' : 'Audio call'; }
+function histLine(h){
+  if (h.dir=='missed') return 'Missed '+(h.kind=='video'?'video':'audio')+' call';
+  if (h.result) return (h.dir=='out'?'Outgoing':'Incoming')+' · '+h.result;
+  return (h.dir=='out'?'Outgoing':'Incoming')+' '+(h.kind=='video'?'video':'audio')+' · '+durWords(h.dur);
+}
+function missedCount(p){ var n=0; p.hist.forEach(function(h){ if (h.dir=='missed' && !h.seen) n++; }); return n; }
+function stateLine(p){
+  if (!p.online) return 'Offline';
+  if (!p.theyAllow) return 'Online · hasn’t allowed calls from you';
+  return 'Online';
+}
+
+/* ───────── render: Calls app ───────── */
+function renderCalls(){
+  var sel = S.sel ? peer(S.sel) : null;
+  var list = PEERS.slice().sort(function(a,b){
+    var ta=a.hist[0]?a.hist[0].t:0, tb=b.hist[0]?b.hist[0].t:0;
+    return (tb-ta) || (b.online-a.online) || a.name.localeCompare(b.name);
+  });
+  var h = '<div class="cl'+(sel?' open':'')+'">';
+  /* sidebar */
+  h += '<aside class="cl-side"><header class="cl-bar"><a class="cl-home" href="#" title="All apps" aria-label="All apps">&#8962;</a><span class="cl-title">Calls</span>'
+     + '<button class="cl-iconbtn" data-act="settings" title="Settings" aria-label="Settings">'+ic('gear')+'</button></header><div class="cl-list">';
+  list.forEach(function(p){
+    var last = p.hist[0], miss = missedCount(p);
+    h += '<div class="cl-row'+(S.sel==p.id?' on':'')+'" data-sel="'+p.id+'" role="button" tabindex="0">'
+       + '<span class="cl-dot'+(p.online?' on':'')+'"></span>'
+       + '<span class="cl-row-name">'+esc(p.name)+'</span>'
+       + '<span class="cl-row-time">'+(last?stamp(last.t):'')+'</span>'
+       + '<span class="cl-row-last'+(last&&last.dir=='missed'?' missed':'')+'">'
+       + (last ? ic(last.dir=='out'?'out':'in')+esc(histLine(last)) : '<span style="color:var(--text-faint)">No calls yet</span>')+'</span>'
+       + (miss ? '<span class="cl-badge" title="Missed calls">'+miss+'</span>' : '<span></span>')
+       + '</div>';
+  });
+  h += '</div><div class="cl-foot">Calls ring while Calls is open in a browser tab.</div></aside>';
+
+  /* main */
+  h += '<section class="cl-main">';
+  if (!sel) h += '<div class="cl-blank">Pick a peer to call.</div>';
+  else {
+    h += '<header class="cl-bar"><button class="cl-back" data-act="back" title="Back" aria-label="Back">&#8249;</button>'
+       + '<span class="cl-dot'+(sel.online?' on':'')+'"></span><span class="cl-name">'+esc(sel.name)+'</span><span class="cl-state">'+esc(stateLine(sel))+'</span></header>';
+    var can = sel.online && sel.theyAllow;
+    h += '<div class="cl-body"><div class="cl-card">'
+       + '<div class="cl-who"><div class="cl-ava">'+esc(sel.name[0])+'</div>'
+       + '<div class="cl-who-name">'+esc(sel.name)+'</div>'
+       + '<div class="cl-who-state"><span class="cl-dot'+(sel.online?' on':'')+'"></span>'+(sel.online?'Online':'Offline')+'</div>'
+       + '<div class="cl-actions">'
+       + '<button class="btn" data-call="audio" '+(can?'':'disabled')+'>'+ic('phone')+'Audio call</button>'
+       + '<button class="btn primary" data-call="video" '+(can?'':'disabled')+'>'+ic('video')+'Video call</button></div>';
+    if (!sel.online) h += '<div class="cl-why">'+ic('info')+'<span>'+esc(sel.name)+' is offline. You can call when their device is back online.</span></div>';
+    else if (!sel.theyAllow) h += '<div class="cl-why">'+ic('info')+'<span>'+esc(sel.name)+' hasn’t allowed calls from you yet. They can turn on <b>“Can call me”</b> for you in their Calls app.</span></div>';
+    h += '</div>';
+    /* permission switch */
+    h += '<div class="cl-sect"><span class="lbl">Permission</span>'
+       + '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">'+esc(sel.name)+' can call me</div>'
+       + '<div class="cl-opt-sub">Adds '+esc(sel.name)+' to the Calls group in Security. Turn off to block their calls.</div></div>'
+       + '<button class="sw" role="switch" aria-checked="'+sel.iAllow+'" data-act="allow" aria-label="'+esc(sel.name)+' can call me"></button></div></div>';
+    /* history */
+    h += '<div class="cl-sect"><span class="lbl">Calls with '+esc(sel.name)+'</span><div class="cl-hist">';
+    if (!sel.hist.length) h += '<div class="cl-none">No calls yet.</div>';
+    sel.hist.forEach(function(x, i){
+      h += '<div class="cl-h'+(x.dir=='missed'?' missed':'')+'">'+ic(x.dir=='out'?'out':'in')
+         + '<span class="cl-h-what">'+esc(histLine(x))+'</span><span class="cl-h-when">'+day(x.t)+' '+clock(x.t)+'</span>'
+         + (x.chat && x.chat.length ? '<button class="cl-h-chat" data-chat="'+i+'">View chat ('+x.chat.length+')</button>' : '')
+         + '</div>';
+    });
+    h += '</div></div></div></div>';
+  }
+  h += '</section>';
+  if (S.call) h += renderCall(); /* the call takes the whole window, like Meet */
+  h += '</div>';
+  return h;
+}
+
+/* ───────── render: the call ───────── */
+function renderCall(){
+  var c = S.call, p = peer(c.peer);
+  var h = '<div class="call"><div class="call-stage">';
+  if (c.phase=='live') {
+    var secs = Math.floor((Date.now()-c.start)/1000);
+    h += '<div class="call-top"><span class="call-name">'+esc(p.name)+'</span><span class="call-time" id="ctime">'+dur(secs)+'</span>'
+       + '<span class="call-safe" tabindex="0">'+ic('lock')+'Direct · encrypted'
+       + '<span class="call-tip">Your audio, video and chat go straight between your device and '+esc(p.name)+'’s, encrypted. No server is in the middle. Newbound only set up the call.</span></span>'
+       + '<span class="call-bars" title="Connection: good"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span></div>';
+    h += '<div class="call-video">';
+    if (c.kind=='video') {
+      h += '<div class="vid"><div class="silh"></div></div>';
+      h += '<div class="self">'+(c.cam ? '<div class="vid"><div class="silh"></div><span class="cap">You</span></div>' : '<div class="vid off" style="color:var(--text-faint)">'+ic('videooff')+'<span class="cap">Camera off</span></div>')+'</div>';
+    } else {
+      h += '<div class="audio-ava"><div class="cl-ava talking">'+esc(p.name[0])+'</div><div class="who">'+esc(p.name)+'</div><div class="sub">Audio call</div></div>';
+    }
+    h += '</div>';
+    h += '<div class="call-ctl">'
+       + '<div class="rb-wrap"><button class="rb'+(c.mic?'':' off')+'" data-act="mic" title="'+(c.mic?'Mute':'Unmute')+'">'+ic(c.mic?'mic':'micoff')+'</button>'+(c.mic?'Mute':'Unmute')+'</div>'
+       + '<div class="rb-wrap"><button class="rb'+(c.cam?'':' off')+'" data-act="cam" title="'+(c.cam?'Turn camera off':'Turn camera on')+'">'+ic(c.cam?'video':'videooff')+'</button>'+(c.cam?'Camera':'Camera off')+'</div>'
+       + '<div class="rb-wrap"><button class="rb'+(c.chatOpen?' on':'')+'" data-act="chat" title="Chat">'+ic('chat')+(c.unread&&!c.chatOpen?'<span class="dotn"></span>':'')+'</button>Chat</div>'
+       + '<div class="rb-wrap"><button class="rb" data-act="settings" title="Devices">'+ic('gear')+'</button>Devices</div>'
+       + '<div class="rb-wrap"><button class="rb end" data-act="end" title="Hang up">'+ic('hang')+'</button>Hang up</div>'
+       + '</div>';
+  } else if (c.phase=='calling') {
+    h += '<div class="call-video"><div class="audio-ava ringing"><div class="cl-ava">'+esc(p.name[0])+'</div><div class="who">Calling '+esc(p.name)+'…</div><div class="sub">'+kindWord(c.kind)+' · ringing</div></div></div>'
+       + '<div class="call-ctl"><div class="rb-wrap"><button class="rb end" data-act="end" title="Cancel">'+ic('hang')+'</button>Cancel</div></div>';
+  } else {
+    /* ended or failed */
+    var title, text;
+    if (c.phase=='ended') { title = 'Call ended · '+dur(c.secs); text = S.saveChat ? (c.msgs.length ? 'The chat is saved in your call history.' : '') : (c.msgs.length ? 'The chat wasn’t saved. You can change this in Settings.' : ''); }
+    else if (c.reason=='busy') { title = esc(p.name)+' is on another call'; text = 'Try again in a little while.'; }
+    else if (c.reason=='decline') { title = esc(p.name)+' can’t answer right now'; text = ''; }
+    else { title = 'No answer'; text = esc(p.name)+' didn’t pick up.'; }
+    h += '<div class="endcard"><div class="cl-ava">'+esc(p.name[0])+'</div><h2>'+title+'</h2>'+(text?'<p>'+text+'</p>':'')
+       + '<div class="cl-actions"><button class="btn" data-act="closecall">Close</button><button class="btn primary" data-act="again">'+ic(c.kind=='video'?'video':'phone')+'Call again</button></div></div>';
+  }
+  h += '</div>';
+  if (c.phase=='live' && c.chatOpen) {
+    h += '<aside class="chat"><header class="cl-bar"><span class="cl-title" style="font-family:var(--sans);font-size:14px;letter-spacing:0;font-weight:600">Chat</span>'
+       + '<button class="cl-iconbtn" data-act="chat" title="Close chat" aria-label="Close chat">'+ic('close')+'</button></header>'
+       + '<div class="chat-msgs" id="cmsgs"><div class="chat-note">'+(S.saveChat ? 'Saved with your call history on this device.' : 'Only during this call. Not saved when the call ends.')+'</div>';
+    c.msgs.forEach(function(m){ h += '<div class="msg'+(m.me?' me':'')+'"><div class="msg-t">'+esc(m.t)+'</div><div class="msg-m">'+clock(m.at)+'</div></div>'; });
+    h += '</div><form class="chat-form" data-form="chat"><input class="chat-in" id="chatin" placeholder="Message '+esc(p.name)+'" autocomplete="off"><button class="btn primary" style="padding:0 12px" title="Send">'+ic('send')+'</button></form></aside>';
+  }
+  h += '</div>';
+  return h;
+}
+
+/* ───────── render: modals ───────── */
+function renderModal(){
+  if (S.incoming) {
+    var p = peer(S.incoming.peer), v = S.incoming.kind=='video';
+    if (S.scr!='calls') return ''; /* other pages get the browser notification instead */
+    return '<div class="backdrop"><div class="modal ring" role="dialog" aria-label="Incoming call"><div class="ringing"><div class="cl-ava">'+esc(p.name[0])+'</div></div>'
+      + '<div class="ring-who">'+esc(p.name)+'</div><div class="ring-what">'+ic(v?'video':'phone')+(v?'Video call':'Audio call')+'</div>'
+      + '<div class="ring-btns"><button class="btn danger" data-act="decline">'+ic('hang')+'Decline</button>'
+      + (v ? '<button class="btn" data-act="accept-audio" title="Answer without your camera">'+ic('phone')+'Audio only</button>' : '')
+      + '<button class="btn good" data-act="accept">'+ic(v?'video':'phone')+'Answer</button></div></div></div>';
+  }
+  if (S.modal=='settings') {
+    return '<div class="backdrop" data-act="closemodal"><div class="modal" role="dialog" aria-label="Calls settings" data-stop><div class="modal-h">Calls Settings<button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="modal-b">'
+      + '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Save call chat with call history</div><div class="cl-opt-sub">Kept on this device only. Off: the chat disappears when the call ends.</div></div><button class="sw" role="switch" aria-checked="'+S.saveChat+'" data-act="savechat" aria-label="Save call chat"></button></div>'
+      + '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Ring sound</div><div class="cl-opt-sub">Play a sound for incoming calls.</div></div><button class="sw" role="switch" aria-checked="'+S.ringSound+'" data-act="ringsound" aria-label="Ring sound"></button></div>'
+      + '<div class="field"><span class="lbl">Microphone</span><select class="sel" data-dev="mic"><option>Built-in microphone</option><option>USB headset</option></select><div class="meter" title="Mic level"><i></i></div></div>'
+      + '<div class="field"><span class="lbl">Camera</span><select class="sel" data-dev="cam"><option>Integrated camera</option><option>Sony ZV-1</option></select></div>'
+      + '<div class="field"><span class="lbl">Speaker</span><select class="sel" data-dev="spk"><option>Built-in speakers</option><option>USB headset</option></select></div>'
+      + '<div class="field"><span class="lbl">Who can call me</span><div style="font-size:13px;color:var(--text-dim)">Peers in your <b style="color:var(--text)">Calls</b> group. Change it per peer with “Can call me”, or in <a class="link" href="#">Security</a>.</div></div>'
+      + '<div class="field" style="margin-top:20px"><button class="btn" data-act="clearhist" style="color:var(--danger)">Clear call history</button></div>'
+      + '</div></div></div>';
+  }
+  if (S.modal && S.modal.chat) {
+    var p2 = peer(S.modal.chat.peer), hh = p2.hist[S.modal.chat.i];
+    var b = '<div class="backdrop" data-act="closemodal"><div class="modal tr" role="dialog" aria-label="Call chat" data-stop><div class="modal-h"><span style="font-size:16px">Chat · '+esc(p2.name)+' · '+day(hh.t)+' '+clock(hh.t)+'</span><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="modal-b"><div class="chat-msgs" style="padding:0">';
+    hh.chat.forEach(function(m){ b += '<div class="msg'+(m.me?' me':'')+'"><div class="msg-t">'+esc(m.t)+'</div><div class="msg-m">'+clock(m.at)+'</div></div>'; });
+    return b + '</div></div></div></div>';
+  }
+  if (S.modal=='addcontrol') {
+    return '<div class="backdrop" data-act="closemodal"><div class="modal" role="dialog" aria-label="Add Control" data-stop><div class="modal-h">Add Control<button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="modal-b"><div class="ac-list">'
+      + '<div class="ac-row"><span>Camera/DVR</span><span></span></div>'
+      + '<div class="ac-row added"><span>Reboot Device</span><span>Added '+ic('check')+'</span></div>'
+      + '<div class="ac-row added new"><span>Call</span><span>Added '+ic('check')+'</span></div>'
+      + '</div><p style="margin-top:12px;font-size:12px;color:var(--text-dim)">New: <b style="color:var(--text)">Call</b> shows up here once Calls is installed.</p></div></div></div>';
+  }
+  return '';
+}
+
+/* ───────── render: Peers app with the Call tile ───────── */
+function renderPeers(){
+  var p = peer(S.peSel), can = p.online && p.theyAllow;
+  var nodes = [ {id:'marc',x:38,y:30}, {id:'studio',x:62,y:52}, {id:'kitchen',x:30,y:62}, {id:'lena',x:58,y:20} ];
+  var h = '<div class="pe"><div class="pe-left"><div class="pe-home">&#8962; Peers</div><svg class="pe-links" preserveAspectRatio="none" viewBox="0 0 100 100">';
+  nodes.forEach(function(n){ h += '<line x1="45" y1="45" x2="'+n.x+'" y2="'+n.y+'" stroke="#2a313a" stroke-width=".25"/>'; });
+  h += '</svg>';
+  nodes.forEach(function(n){ h += '<span class="pe-node'+(S.peSel==n.id?' on':'')+'" data-pe="'+n.id+'" style="left:'+n.x+'%;top:'+n.y+'%">'+esc(peer(n.id).name)+'</span>'; });
+  h += '<div class="pe-local"><div class="lbl">Local device</div><div class="nm">alex-desktop</div><div class="sub">P2P Port: 44477</div></div></div>';
+  h += '<div class="pe-panel"><div class="pe-head"><button class="cl-iconbtn">'+ic('close')+'</button><span class="nm">'+esc(p.name)+'</span>'
+     + '<span class="pe-dots">'+(p.online?'<i></i><i></i><i></i>':'<i style="background:var(--text-faint)"></i><i style="background:var(--text-faint)"></i><i style="background:var(--text-faint)"></i>')+'</span>'
+     + '<button class="cl-iconbtn" data-act="pemenu" title="Menu">'+ic('dots')+'</button></div>';
+  if (S.peMenu) h += '<div class="pe-menu"><button>Refresh</button><button data-act="addcontrol">Add Control</button><button>Control Settings</button><button>Restart Services</button></div>';
+  h += '<div class="pe-tabs"><span class="pe-tab">INFO</span><span class="pe-tab on">DASHBOARD</span></div><div class="pe-dash">';
+  /* reboot tile (existing) */
+  h += '<div class="tile reboot"><svg class="rb-ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#333b44" stroke-width="6"/><path d="M42 22v18M30 28a18 18 0 1 0 24 0" fill="none" stroke="#8a94a0" stroke-width="4" stroke-linecap="round"/></svg><span class="tile-label">Reboot</span></div>';
+  /* the new Call tile */
+  h += '<div class="tile"><span class="tile-label">Call '+esc(p.name)+'</span>'
+     + '<div class="tile-btns"><span class="tile-opt"><button class="tile-btn" data-tile="audio" '+(can?'':'disabled')+' aria-label="Audio call">'+ic('phone')+'</button>Audio</span>'
+     + '<span class="tile-opt"><button class="tile-btn" data-tile="video" '+(can?'':'disabled')+' aria-label="Video call">'+ic('video')+'</button>Video</span></div>'
+     + (!p.online ? '<span class="tile-note">Offline</span>' : !p.theyAllow ? '<span class="tile-note">'+esc(p.name)+' hasn’t allowed calls from you yet</span>' : '')
+     + '</div>';
+  h += '</div></div></div>';
+  return h;
+}
+
+/* ───────── paint ───────── */
+function paint(){
+  var f = document.getElementById('frame');
+  var keepChat = document.getElementById('chatin'), draft = keepChat ? keepChat.value : '', focused = keepChat && document.activeElement==keepChat;
+  var h = S.scr=='calls' ? renderCalls() : renderPeers();
+  h += renderModal();
+  if (S.notif) h += '<div class="notif" data-act="notif">'+APPICON+'<div><b>Calls</b><span>'+esc(peer(S.notif.peer).name)+' is calling ('+(S.notif.kind=='video'?'video':'audio')+'). Click to answer.</span></div></div>';
+  f.innerHTML = h;
+  document.getElementById('stage').className = 'stage'+(S.size=='phone'?' phone':'');
+  var ci = document.getElementById('chatin'); if (ci){ ci.value = draft; if (focused) ci.focus(); }
+  var cm = document.getElementById('cmsgs'); if (cm) cm.scrollTop = cm.scrollHeight;
+  document.querySelectorAll('.mk [data-scr]').forEach(function(b){ b.classList.toggle('on', b.dataset.scr==S.scr); });
+  document.querySelectorAll('.mk [data-size]').forEach(function(b){ b.classList.toggle('on', b.dataset.size==S.size); });
+  var live = S.call && S.call.phase=='live', calling = S.call && S.call.phase=='calling';
+  document.querySelectorAll('.mk [data-sim]').forEach(function(b){
+    var s = b.dataset.sim, en = true;
+    if (s=='answer'||s=='noanswer'||s=='busy'||s=='decline') en = !!calling;
+    if (s=='msg'||s=='hangup') en = !!live;
+    if (s.indexOf('incoming')==0) en = !S.call && !S.incoming;
+    b.disabled = !en;
+  });
+}
+
+/* ───────── actions ───────── */
+function startCall(id, kind){
+  S.call = { peer:id, kind:kind, phase:'calling', mic:true, cam:kind=='video', chatOpen:false, msgs:[], unread:0 };
+  S.sel = id; S.scr = 'calls'; paint();
+}
+function goLive(){
+  S.call.phase = 'live'; S.call.start = Date.now();
+  clearInterval(S.timer);
+  S.timer = setInterval(function(){ var t=document.getElementById('ctime'); if (t && S.call && S.call.phase=='live') t.textContent = dur(Math.floor((Date.now()-S.call.start)/1000)); }, 1000);
+  paint();
+}
+function endCall(byThem){
+  var c = S.call; if (!c) return;
+  clearInterval(S.timer);
+  var p = peer(c.peer);
+  if (c.phase=='live') {
+    c.secs = Math.max(1, Math.floor((Date.now()-c.start)/1000));
+    var rec = { dir:c.dir||'out', kind:c.kind, dur:c.secs, t:Date.now() };
+    if (S.saveChat && c.msgs.length) rec.chat = c.msgs.slice();
+    p.hist.unshift(rec);
+    c.phase = 'ended';
+  } else if (c.phase=='calling') {
+    p.hist.unshift({ dir:'out', kind:c.kind, dur:0, t:Date.now(), result:'Cancelled' });
+    S.call = null;
+  }
+  paint();
+}
+function fail(reason){
+  var c = S.call, p = peer(c.peer);
+  p.hist.unshift({ dir:'out', kind:c.kind, dur:0, t:Date.now(), result: reason=='busy'?'Busy':reason=='decline'?'Declined':'No answer' });
+  c.phase = 'failed'; c.reason = reason; paint();
+}
+function incoming(id, kind){
+  S.incoming = { peer:id, kind:kind };
+  if (S.scr!='calls') S.notif = { peer:id, kind:kind };
+  paint();
+}
+function accept(withVideo){
+  var inc = S.incoming; S.incoming = null; S.notif = null;
+  S.call = { peer:inc.peer, kind:inc.kind, dir:'in', phase:'live', mic:true, cam: inc.kind=='video' && withVideo, chatOpen:false, msgs:[], unread:0 };
+  S.sel = inc.peer; S.scr = 'calls'; goLive();
+}
+
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-sel],[data-call],[data-act],[data-chat],[data-pe],[data-tile],[data-scr],[data-size],[data-sim]');
+  if (!t) return;
+  if (t.closest('[data-stop]') && t.dataset.act=='closemodal' && t.classList.contains('backdrop')) {}
+  var d = t.dataset;
+  if (d.act=='closemodal' && t.classList.contains('backdrop') && e.target!==t) return; /* click inside modal */
+  if (d.sel) { S.sel = d.sel; peer(d.sel).hist.forEach(function(h){ h.seen = true; }); paint(); }
+  else if (d.call) startCall(S.sel, d.call);
+  else if (d.chat) { S.modal = { chat:{ peer:S.sel, i:+d.chat } }; paint(); }
+  else if (d.pe) { S.peSel = d.pe; S.peMenu = false; paint(); }
+  else if (d.tile) startCall(S.peSel, d.tile);
+  else if (d.scr) { S.scr = d.scr; S.peMenu = false; S.modal = null; if (d.scr=='calls') S.notif = null; paint(); }
+  else if (d.size) { S.size = d.size; paint(); }
+  else if (d.sim) {
+    var s = d.sim;
+    if (s=='incoming-video') incoming('marc','video');
+    else if (s=='incoming-audio') incoming('studio','audio');
+    else if (s=='answer') goLive();
+    else if (s=='noanswer'||s=='busy'||s=='decline') fail(s);
+    else if (s=='hangup') endCall(true);
+    else if (s=='msg') {
+      var c = S.call; var lines = ['Can you hear me ok?','Here’s the address: 12 Harbour St','👍','One sec, someone at the door'];
+      c.msgs.push({ me:false, t:lines[c.msgs.filter(function(m){return !m.me;}).length % lines.length], at:Date.now() });
+      if (!c.chatOpen) c.unread++;
+      paint();
+    }
+  }
+  else switch (d.act) {
+    case 'back': S.sel = null; paint(); break;
+    case 'settings': S.modal = 'settings'; paint(); break;
+    case 'closemodal': S.modal = null; paint(); break;
+    case 'allow': var p = peer(S.sel); p.iAllow = !p.iAllow; paint(); break;
+    case 'savechat': S.saveChat = !S.saveChat; paint(); break;
+    case 'ringsound': S.ringSound = !S.ringSound; paint(); break;
+    case 'clearhist': if (!confirm('Clear all call history on this device? This can\u2019t be undone.')) break; PEERS.forEach(function(p){ p.hist = []; }); S.modal = null; paint(); break;
+    case 'mic': S.call.mic = !S.call.mic; paint(); break;
+    case 'cam': S.call.cam = !S.call.cam; paint(); break;
+    case 'chat': S.call.chatOpen = !S.call.chatOpen; S.call.unread = 0; paint(); if (S.call.chatOpen){ var ci=document.getElementById('chatin'); if (ci) ci.focus(); } break;
+    case 'end': endCall(false); break;
+    case 'closecall': S.call = null; paint(); break;
+    case 'again': var k = S.call.kind, id = S.call.peer; startCall(id, k); break;
+    case 'decline': var inc = S.incoming; peer(inc.peer).hist.unshift({ dir:'missed', kind:inc.kind, t:Date.now(), seen:true }); S.incoming = null; S.notif = null; paint(); break;
+    case 'accept': accept(true); break;
+    case 'accept-audio': accept(false); break;
+    case 'notif': S.scr = 'calls'; S.notif = null; paint(); break;
+    case 'pemenu': S.peMenu = !S.peMenu; paint(); break;
+    case 'addcontrol': S.peMenu = false; S.modal = 'addcontrol'; paint(); break;
+  }
+});
+document.addEventListener('submit', function(e){
+  if (e.target.dataset.form!='chat') return;
+  e.preventDefault();
+  var ci = document.getElementById('chatin'), v = ci.value.trim(); if (!v) return;
+  S.call.msgs.push({ me:true, t:v, at:Date.now() }); ci.value = ''; paint();
+  document.getElementById('chatin').focus();
+});
+document.addEventListener('keydown', function(e){
+  if (e.key=='Enter' && e.target.matches('.cl-row')) e.target.click();
+  if (e.key=='Escape' && S.modal) { S.modal = null; paint(); }
+});
+document.getElementById('mkMin').addEventListener('click', function(){ var m=document.getElementById('mk'); m.classList.toggle('min'); this.textContent = m.classList.contains('min') ? '+' : '–'; });
+
+paint();
+/* review helper: #run=sel:marc,call:video,sim:answer clicks those in order */
+(function(){
+  var m = location.hash.match(/run=([^&]+)/); if (!m) return;
+  decodeURIComponent(m[1]).split(',').forEach(function(s){
+    var k = s.split(':')[0], v = s.slice(k.length+1);
+    var el = document.querySelector('[data-'+k+'="'+v+'"]'); if (el) el.click();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"data":{"attachmentkeynames":["rs"],"desc":"Declines an incoming call that is still ringing. It ends on every open page here and the caller is told.","import":"use crate::calls::calls::about::*;\n","params":[{"name":"id","type":"String"}],"returntype":"FLAT","type":"rust"},"id":"zsxwtr1a230bcad57v2e","readers":[],"time":1796114004887,"username":"system","writers":[]}

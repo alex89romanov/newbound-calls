@@ -1,0 +1,1 @@
+{"data":{"attachmentkeynames":["rs"],"desc":"Deletes this device's whole call history (saved call chats included).","import":"use crate::calls::calls::about::*;\n","params":[],"returntype":"FLAT","type":"rust"},"id":"iikwos1a230be2d57u56","readers":[],"time":1796114103319,"username":"system","writers":[]}

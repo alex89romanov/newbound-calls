@@ -1,0 +1,1 @@
+{"data":{"attachmentkeynames":["rs"],"desc":"This device's Calls settings: {save_chat (default false), ring_sound (default true)}.","import":"use crate::calls::calls::about::*;\n","params":[],"returntype":"FLAT","type":"rust"},"id":"rpwxqw1a230bdb997k4a","readers":[],"time":1796114073623,"username":"system","writers":[]}

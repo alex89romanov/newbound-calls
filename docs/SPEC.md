@@ -1,0 +1,134 @@
+# Calls: spec for Phases 1 + 2
+
+**TL;DR.** Calls is a Newbound app for audio and video calls between peers.
+Newbound only carries the call set-up ("ringing") over the peer network it already has;
+the sound, picture and chat go straight from one browser to the other (WebRTC),
+encrypted, with no server in the middle. Phase 1 = calls on the same network.
+Phase 2 = calls over the internet through Nebula, plus reconnecting and clear failures.
+The approved mockup is `docs/mockup.html`.
+
+## Decisions (Alex, 2026-11-24 → 2026-12-01)
+
+| Topic | Decision |
+|---|---|
+| Name | **Calls** (library `calls`, page `/calls/`) |
+| Where | Its own repo, `alex89romanov/newbound-calls`; installs like Peerchat (`dev.github.import`) |
+| Media | WebRTC in the browser. Never over peer streams (reliable + ordered = lag builds up) |
+| Set-up messages | `peer.service.exec` to the other instance's Calls "doors" (Peerchat's pattern) |
+| Outside servers | None in Phases 1–2 (`iceServers: []`). The "use public servers" switch is Phase 3 |
+| Who can call me | The **calls** Security group, one switch per peer ("Marc can call me"). Admins always can |
+| What rings | Every Calls tab open on that Newbound, plus a browser notification. First tab to answer wins |
+| In-call chat | Through the call itself (a WebRTC data channel). **No link to Peerchat at all** |
+| Saving chat | Setting "Save call chat with call history", **off by default**, this device only |
+| Dashboard | One **Call** tile (Audio + Video buttons) in the Peers dashboard, `calls:tile` |
+| Not in 1–2 | Public servers, screen share, groups, AI transcripts (own later phase), recording, phone numbers |
+
+## How a call works
+
+```
+ my page ── calls.call ──▶ my Newbound ══ peer.service.exec ══▶ their Newbound ── RING event ──▶ their tabs
+ (offer SDP)                              calls/ring (door)                         (all ring)
+ their tab ── calls.answer ─▶ their Newbound ══ exec ══▶ my Newbound calls/answered ── CALL event ─▶ my page
+ my browser ◀════════════ WebRTC: audio, video, chat (DTLS-SRTP, direct) ════════════▶ their browser
+```
+
+- **Non-trickle ICE.** A page waits for ICE gathering to finish (capped at 3 s) and sends one
+  SDP holding all its candidates. Without STUN/TURN only host candidates exist, so gathering is
+  quick and one message each way is enough.
+- **The key fingerprints** in the SDP travel over the authenticated, encrypted peer link, so
+  nobody can sit in the middle of the WebRTC encryption.
+- **Chat** is a negotiated data channel (`id 0`, both sides), so it needs no extra signalling.
+- **Phase 2, reconnect.** When the connection drops (ICE `disconnected` > 3 s or `failed`), the
+  **caller** restarts ICE: a new offer goes through the `signal` door, the other page answers
+  through the same door. "Reconnecting…" shows; after 30 s without success the call ends as
+  "Connection lost".
+- **Phase 2, internet.** Two devices in the same Nebula network see each other's Nebula address
+  as a host candidate, so a Nebula call is a direct call. When no candidate pair works the call
+  ends with a plain reason ("Couldn't reach Marc's device directly. Calls over the internet need
+  you both in the same Nebula network.").
+
+## Security
+
+- `meta.json` `readers: ["calls"]`. Every command is admin-only (empty groups) **except the
+  five doors**, whose readers are `["calls"]`.
+- A door refuses any caller that is not a peer connection (`nn_session.username` must be a peer
+  uuid) and any call id that belongs to another peer. The caller is always the connection,
+  never a field in the message.
+- Events (`calls` `CALL`) carry only `{id, state}`; a page reads the details (SDP included)
+  through the admin-only `state` command.
+- "Can call me" adds or removes `calls` in that peer's user record (`security.setuser`, keeping
+  name, password and everything else). A peer in `admin` can always call; the switch shows that.
+- A page served from a non-secure origin (not localhost, not HTTPS) can't use the camera or
+  mic; Calls says so instead of failing.
+
+## Commands (control `calls.calls`)
+
+Page-facing, admin-only:
+
+| Command | Does |
+|---|---|
+| `peers` | Every known peer: `{id, name, connected, allow, admin, last, missed}` |
+| `check(peer)` | Asks the peer's `hello` door: `{state: ok/offline/not_allowed/not_installed/busy}` |
+| `call(peer, kind, offer, tab)` | Starts an outgoing call, rings the peer; `{id, state}` (`ringing`/`busy`/…) |
+| `answer(id, sdp, tab)` | Answers an incoming call (first tab wins), sends the answer to the caller |
+| `decline(id)` | Declines an incoming call |
+| `hangup(id, reason)` | Ends a call (cancel, hang up, no answer, connection lost) |
+| `signal(id, type, sdp)` | Sends a renegotiation offer/answer (ICE restart) to the other side |
+| `state(id)` | One call: `{id, peer, name, dir, kind, state, offer, answer, signal, tab, reason}` |
+| `active` | The calls in progress on this device (a freshly opened tab shows a ringing call) |
+| `history(peer)` | Call history, newest first (all peers when `peer` is empty); marks missed as seen |
+| `save_chat(id, chat)` | Stores the call's chat in its history row (only when the setting is on) |
+| `settings` / `set_setting(key, value)` | `save_chat` (false), `ring_sound` (true) |
+| `set_allow(peer, allow)` | The "Can call me" switch |
+| `clear_history` | Empties the history |
+| `init` | Boot timer: registers the `calls:tile` dashboard control |
+
+Peer-facing doors, readers `["calls"]`:
+
+| Door | Does |
+|---|---|
+| `hello` | `{calls: <version>, busy}` |
+| `ring(id, kind, offer)` | An incoming call: `RINGING`, or `BUSY` when a call is already going |
+| `answered(id, answer)` | The other side answered my call |
+| `remote_hangup(id, reason)` | The other side ended, cancelled or declined |
+| `remote_signal(id, type, sdp)` | A renegotiation offer/answer |
+
+Unanswered calls end after 45 s (the caller's page) or 60 s (either server, if a page vanished).
+
+## Storage
+
+- `runtime/calls/history.json`: newest first, at most 500 rows
+  `{id, peer, dir, kind, start, dur, result, seen, chat?}`. `result`: `answered`, `missed`,
+  `declined`, `busy`, `no_answer`, `cancelled`, `failed`, `lost`.
+- `runtime/calls/settings.json`: `{save_chat: false, ring_sound: true}`.
+- Device choices (mic, camera, speaker) are per browser, in `localStorage`.
+
+## The page
+
+Built in the kit dialect like Peerchat (tokens contract v1, `.cl-*` classes): chat-list
+sidebar of peers, peer card with Audio/Video and the "Can call me" switch, history, settings
+popup, full-window call screen with Mute / Camera / Chat / Devices / Hang up, the
+"Direct · encrypted" badge, incoming-call popup (Decline / Audio only / Answer), result
+cards, one pane at a time under 640 px. The `calls:tile` control is a 150 px icon tile.
+
+## Build phases (stop and check after each)
+
+| Phase | Work | Done when |
+|---|---|---|
+| 0 | Repo, library, crate, tools, test instances | an instance loads `calls` |
+| 1 | Backend: state, doors, permissions, history, settings, tile registration | Rust peer tests pass |
+| 2 | The page and the tile, per the mockup | two headless browsers complete a video call |
+| 3 | Phase 2 features: reconnect, failure reasons, Nebula-style separate networks | E2E reconnect + no-route tests pass |
+| 4 | QA: every screen at 1440, 1024, 768, 390 px; alignment; accessibility | report + shots |
+| 5 | README, CI, push | repo pushed, CI green |
+
+## Tests
+
+- **Rust, one instance:** settings, history, permission switch, refusals (doors refuse a web
+  session; admin-only commands refuse an anonymous one).
+- **Rust, two linked instances** (in `unshare -rn`, discovery stays private): hello, ring,
+  busy, answer, decline, hang up, timeouts, not allowed, wrong peer id, history on both sides.
+- **E2E** (`tests/e2e/calls.mjs`, Node 22 + headless Chrome with fake camera/mic, no npm
+  packages): two browsers on two instances place a real video call; frames arrive both ways;
+  chat crosses the data channel; hang-up lands in both histories; reconnect after the network
+  path is cut and restored; a call with no route ends with the plain reason.

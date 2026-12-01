@@ -1,0 +1,48 @@
+// This file is auto-generated and managed by the flowlang build script.
+use flowlang::rustcmd::Transform;
+pub mod init;
+pub mod clear_history;
+pub mod set_allow;
+pub mod set_setting;
+pub mod settings;
+pub mod save_chat;
+pub mod history;
+pub mod active;
+pub mod state;
+pub mod signal;
+pub mod hangup;
+pub mod decline;
+pub mod answer;
+pub mod call;
+pub mod check;
+pub mod peers;
+pub mod remote_signal;
+pub mod remote_hangup;
+pub mod answered;
+pub mod ring;
+pub mod hello;
+pub mod about;
+pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
+    cmds.push(("luhrtr1a230b81f57l5".to_string(), about::execute, "".to_string()));
+    cmds.push(("wurmpz1a230bb5617oa".to_string(), hello::execute, "".to_string()));
+    cmds.push(("gjumqj1a230bb7c17ke".to_string(), ring::execute, "".to_string()));
+    cmds.push(("gkriwt1a230bba217g12".to_string(), answered::execute, "".to_string()));
+    cmds.push(("txxntm1a230bbc817n16".to_string(), remote_hangup::execute, "".to_string()));
+    cmds.push(("noohkt1a230bbee17k1a".to_string(), remote_signal::execute, "".to_string()));
+    cmds.push(("ukkjju1a230bc1457g1e".to_string(), peers::execute, "".to_string()));
+    cmds.push(("qnzwtz1a230bc3a97j22".to_string(), check::execute, "".to_string()));
+    cmds.push(("tzpzgh1a230bc60d7q26".to_string(), call::execute, "".to_string()));
+    cmds.push(("nzgliu1a230bc8717l2a".to_string(), answer::execute, "".to_string()));
+    cmds.push(("zsxwtr1a230bcad57v2e".to_string(), decline::execute, "".to_string()));
+    cmds.push(("gzoxzn1a230bcd397p32".to_string(), hangup::execute, "".to_string()));
+    cmds.push(("qyisox1a230bcf9d7k36".to_string(), signal::execute, "".to_string()));
+    cmds.push(("xwplzy1a230bd2017v3a".to_string(), state::execute, "".to_string()));
+    cmds.push(("zpzipu1a230bd4657l3e".to_string(), active::execute, "".to_string()));
+    cmds.push(("tkogxq1a230bd6c97s42".to_string(), history::execute, "".to_string()));
+    cmds.push(("xztqph1a230bd9317n46".to_string(), save_chat::execute, "".to_string()));
+    cmds.push(("rpwxqw1a230bdb997k4a".to_string(), settings::execute, "".to_string()));
+    cmds.push(("loutgw1a230bde017g4e".to_string(), set_setting::execute, "".to_string()));
+    cmds.push(("illrsi1a230be0697u52".to_string(), set_allow::execute, "".to_string()));
+    cmds.push(("iikwos1a230be2d57u56".to_string(), clear_history::execute, "".to_string()));
+    cmds.push(("vhyzpt1a230be5417i5a".to_string(), init::execute, "".to_string()));
+}

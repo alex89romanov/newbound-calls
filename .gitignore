@@ -1,0 +1,9 @@
+# Build output
+target/
+calls/Cargo.lock
+__pycache__/
+
+# Server runtime state, if an instance is ever run from inside this repo
+/config.properties
+/users/
+/runtime/qa/

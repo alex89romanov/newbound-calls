@@ -1,0 +1,425 @@
+// ---- Shared by every calls command: call state, history, settings, replies ----
+//
+// Calls in progress live in memory only (a call does not survive a restart).
+// History and settings are small JSON files in runtime/calls/.
+
+pub use ndata::dataobject::DataObject;
+pub use ndata::dataarray::DataArray;
+pub use ndata::data::Data;
+pub use flowlang::datastore::DataStore;
+pub use flowlang::appserver::fire_event;
+pub use flowlang::flowlang::system::time::time;
+use std::sync::Mutex;
+use std::sync::Once;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::path::PathBuf;
+
+pub const VERSION: &str = "1";
+/// An unanswered call ends after this long, on both servers, even if no page is left to end it.
+pub const RING_MS: i64 = 60_000;
+/// Ended calls stay readable this long, so a page can show how a call ended.
+pub const KEEP_ENDED_MS: i64 = 120_000;
+pub const MAX_SDP: usize = 128_000;
+pub const MAX_HISTORY: usize = 500;
+pub const MAX_CHAT: usize = 500;
+pub const MAX_CHAT_TEXT: usize = 4000;
+
+#[derive(Clone, Debug)]
+pub struct Call {
+  pub id: String,
+  pub peer: String,
+  /// "in" or "out"
+  pub dir: String,
+  /// "audio" or "video"
+  pub kind: String,
+  /// "ringing", "live" or "ended"
+  pub state: String,
+  pub offer: String,
+  pub answer: String,
+  /// The latest renegotiation message (ICE restart): its type, SDP and a counter.
+  pub sig_type: String,
+  pub sig_sdp: String,
+  pub sig_n: i64,
+  /// The page (tab) that placed or answered the call.
+  pub tab: String,
+  /// How it ended: see `result_of`.
+  pub reason: String,
+  pub created: i64,
+  pub started: i64,
+  pub ended: i64,
+}
+
+static CALLS: Mutex<Vec<Call>> = Mutex::new(Vec::new());
+static FILES: Mutex<()> = Mutex::new(());
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+static REAPER: Once = Once::new();
+
+/// A peer id is a uuid. This also keeps it safe in file names and paths.
+pub fn valid_peer(id: &str) -> bool {
+  id.len() == 36 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+}
+
+/// Call ids are made by the calling instance: short, letters, digits and dashes.
+pub fn valid_id(id: &str) -> bool {
+  !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
+pub fn valid_kind(k: &str) -> bool { k == "audio" || k == "video" }
+
+pub fn new_id() -> String {
+  format!("c{:x}-{:x}-{:x}", time(), std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst))
+}
+
+/// The authenticated peer behind a door call; refuses anything that is not a peer connection.
+pub fn caller(nn_session: &DataObject) -> String {
+  let peer = nn_session.try_get_string("username").unwrap_or_default();
+  if !valid_peer(&peer) { panic!("calls doors are for peer connections only"); }
+  peer
+}
+
+// ---- replies (FLAT) ----
+
+pub fn reply_ok(data: Data) -> DataObject {
+  let mut o = DataObject::new();
+  o.put_string("status", "ok");
+  o.set_property("data", data);
+  o
+}
+pub fn reply_obj(d: DataObject) -> DataObject { reply_ok(Data::DObject(d.data_ref)) }
+pub fn reply_list(a: DataArray) -> DataObject { reply_ok(Data::DArray(a.data_ref)) }
+pub fn reply_err(msg: &str) -> DataObject {
+  let mut o = DataObject::new();
+  o.put_string("status", "err");
+  o.put_string("msg", msg);
+  o
+}
+
+// ---- calls in memory ----
+
+pub fn with_calls<T>(f: impl FnOnce(&mut Vec<Call>) -> T) -> T {
+  let mut v = CALLS.lock().unwrap_or_else(|e| e.into_inner());
+  let now = time();
+  v.retain(|c| c.state != "ended" || now - c.ended < KEEP_ENDED_MS);
+  f(&mut v)
+}
+
+pub fn find(id: &str) -> Option<Call> { with_calls(|v| v.iter().find(|c| c.id == id).cloned()) }
+
+/// Is a call already ringing or going on this device (other than `except`)?
+pub fn busy(except: &str) -> bool {
+  with_calls(|v| v.iter().any(|c| c.id != except && c.state != "ended"))
+}
+
+pub fn update(id: &str, f: impl FnOnce(&mut Call)) -> Option<Call> {
+  with_calls(|v| {
+    let c = v.iter_mut().find(|c| c.id == id)?;
+    f(c);
+    Some(c.clone())
+  })
+}
+
+/// Tell the open pages that a call changed. The event names the call and its state only;
+/// a page reads the rest through the admin-only `state` command.
+pub fn nudge(c: &Call) {
+  let mut d = DataObject::new();
+  d.put_string("id", &c.id);
+  d.put_string("state", &c.state);
+  d.put_string("dir", &c.dir);
+  d.put_string("reason", &c.reason);
+  d.put_int("signal", c.sig_n);
+  fire_event("calls", "CALL", d);
+}
+
+pub fn call_object(c: &Call, detail: bool) -> DataObject {
+  let mut o = DataObject::new();
+  o.put_string("id", &c.id);
+  o.put_string("peer", &c.peer);
+  o.put_string("name", &peer_name(&c.peer));
+  o.put_string("dir", &c.dir);
+  o.put_string("kind", &c.kind);
+  o.put_string("state", &c.state);
+  o.put_string("tab", &c.tab);
+  o.put_string("reason", &c.reason);
+  o.put_int("created", c.created);
+  o.put_int("started", c.started);
+  o.put_int("ended", c.ended);
+  o.put_int("signal", c.sig_n);
+  if detail {
+    o.put_string("offer", &c.offer);
+    o.put_string("answer", &c.answer);
+    o.put_string("signal_type", &c.sig_type);
+    o.put_string("signal_sdp", &c.sig_sdp);
+  }
+  o
+}
+
+/// What a call's history row says, from its direction, how far it got and why it ended.
+pub fn result_of(c: &Call, reason: &str) -> String {
+  let was_live = c.started > 0;
+  if was_live { return if reason == "lost" { "lost".into() } else { "answered".into() }; }
+  match (c.dir.as_str(), reason) {
+    ("in", "declined") => "declined".into(),
+    ("in", "answered_elsewhere") => "answered".into(),
+    ("in", _) => "missed".into(),
+    ("out", "busy") => "busy".into(),
+    ("out", "declined") => "declined".into(),
+    ("out", "no_answer") => "no_answer".into(),
+    ("out", "failed") => "failed".into(),
+    ("out", "lost") => "failed".into(),
+    _ => "cancelled".into(),
+  }
+}
+
+/// End a call once: state, history row, event. Returns false when it had already ended.
+pub fn finish(id: &str, reason: &str) -> bool {
+  let now = time();
+  let done = with_calls(|v| {
+    let c = match v.iter_mut().find(|c| c.id == id) { Some(c) => c, None => return None };
+    if c.state == "ended" { return None; }
+    c.state = "ended".into();
+    c.reason = reason.into();
+    c.ended = now;
+    Some(c.clone())
+  });
+  match done {
+    Some(c) => {
+      let result = result_of(&c, reason);
+      let dur = if c.started > 0 { (now - c.started) / 1000 } else { 0 };
+      let mut row = DataObject::new();
+      row.put_string("id", &c.id);
+      row.put_string("peer", &c.peer);
+      row.put_string("dir", &c.dir);
+      row.put_string("kind", &c.kind);
+      row.put_int("start", if c.started > 0 { c.started } else { c.created });
+      row.put_int("dur", dur);
+      row.put_string("result", &result);
+      // A call you missed counts as unseen until you open that peer.
+      row.put_boolean("seen", result != "missed");
+      add_history(row);
+      nudge(&c);
+      true
+    }
+    None => false,
+  }
+}
+
+/// Ask the other instance's Calls door; Ok(answer text) or Err(reason word).
+pub fn remote(peer: &str, cmd: &str, params: DataObject) -> Result<String, String> {
+  let (p, c) = (peer.to_string(), cmd.to_string());
+  let r = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+    crate::api::peer::service::exec(p, "calls".to_string(), c, params)
+  })) {
+    Ok(r) => r,
+    Err(e) => {
+      let m = if let Some(s) = e.downcast_ref::<&str>() { s.to_string() }
+        else if let Some(s) = e.downcast_ref::<String>() { s.clone() } else { "peer call failed".to_string() };
+      return Err(classify(&m));
+    }
+  };
+  let status = r.try_get_string("status").unwrap_or_default();
+  let msg = r.try_get_string("msg").unwrap_or_default();
+  if status == "ok" { return Ok(msg); }
+  Err(classify(&msg))
+}
+
+/// The words a page shows for a failed door call.
+pub fn classify(msg: &str) -> String {
+  let m = msg.to_lowercase();
+  if m.contains("unauthorized") { "not_allowed".into() }
+  else if m.contains("no route") || m.contains("no such peer") || m.contains("timeout") || m.contains("timed out") { "offline".into() }
+  else if m.contains("unknown command") || m.contains("not found") || m.contains("no such command") || m.contains("404") { "not_installed".into() }
+  else { format!("error: {}", msg.chars().take(200).collect::<String>()) }
+}
+
+/// End the other side too, without making the page wait for it.
+pub fn tell_hangup(peer: &str, id: &str, reason: &str) {
+  let (p, i, r) = (peer.to_string(), id.to_string(), reason.to_string());
+  std::thread::spawn(move || {
+    let mut d = DataObject::new();
+    d.put_string("id", &i);
+    d.put_string("reason", &r);
+    let _ = remote(&p, "remote_hangup", d);
+  });
+}
+
+/// Ends calls nobody answered, also when the page that placed them has gone.
+pub fn start_reaper() {
+  REAPER.call_once(|| {
+    std::thread::spawn(|| {
+      loop {
+        std::thread::sleep(std::time::Duration::from_millis(2000));
+        let now = time();
+        let stale: Vec<Call> = with_calls(|v| v.iter().filter(|c| c.state == "ringing" && now - c.created > RING_MS).cloned().collect());
+        for c in stale {
+          if finish(&c.id, "no_answer") { tell_hangup(&c.peer, &c.id, "no_answer"); }
+        }
+        let running = DataStore::globals().get_object("system").try_get_boolean("running").unwrap_or(true);
+        if !running { break; }
+      }
+    });
+  });
+}
+
+// ---- peers ----
+
+pub fn peer_list() -> Vec<DataObject> {
+  let mut out = Vec::new();
+  for p in crate::api::peer::peer::peers().objects() { out.push(p.object()); }
+  out
+}
+
+pub fn peer_name(id: &str) -> String {
+  for p in peer_list() {
+    if p.try_get_string("id").unwrap_or_default() == id {
+      return p.try_get_string("name").unwrap_or(id.to_string());
+    }
+  }
+  id.to_string()
+}
+
+/// The peer's groups on this device.
+pub fn peer_groups(id: &str) -> Vec<String> {
+  let users = crate::api::security::security::users();
+  let mut out = Vec::new();
+  if users.has(id) {
+    let u = users.get_object(id);
+    if let Ok(g) = u.try_get_array("groups") {
+      for x in g.objects() { out.push(x.string()); }
+    } else if let Ok(s) = u.try_get_string("groups") {
+      for x in s.split(',') { let t = x.trim(); if !t.is_empty() { out.push(t.to_string()); } }
+    }
+  }
+  out
+}
+
+// ---- files: runtime/calls/{history,settings}.json ----
+
+pub fn root() -> PathBuf {
+  let root = DataStore::new().root.parent().unwrap().to_path_buf();
+  let dir = root.join("runtime").join("calls");
+  let _ = std::fs::create_dir_all(&dir);
+  dir
+}
+
+fn read_obj(name: &str) -> DataObject {
+  match std::fs::read_to_string(root().join(name)) {
+    Ok(s) => DataObject::try_from_string(&s).unwrap_or(DataObject::new()),
+    Err(_) => DataObject::new(),
+  }
+}
+
+fn write_obj(name: &str, o: &DataObject) {
+  let dir = root();
+  let tmp = dir.join(format!("{}.tmp", name));
+  if std::fs::write(&tmp, o.to_string()).is_ok() {
+    let _ = std::fs::rename(&tmp, dir.join(name));
+  }
+}
+
+pub fn history_rows() -> Vec<DataObject> {
+  let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+  let h = read_obj("history.json");
+  let mut out = Vec::new();
+  if let Ok(a) = h.try_get_array("rows") {
+    for r in a.objects() { if r.is_object() { out.push(r.object()); } }
+  }
+  out
+}
+
+/// Rewrite the history with `f` applied (newest first, capped).
+pub fn edit_history(f: impl FnOnce(&mut Vec<DataObject>)) {
+  let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+  let h = read_obj("history.json");
+  let mut rows = Vec::new();
+  if let Ok(a) = h.try_get_array("rows") {
+    for r in a.objects() { if r.is_object() { rows.push(r.object()); } }
+  }
+  f(&mut rows);
+  rows.truncate(MAX_HISTORY);
+  let mut a = DataArray::new();
+  for r in rows { a.push_object(r); }
+  let mut o = DataObject::new();
+  o.put_array("rows", a);
+  write_obj("history.json", &o);
+}
+
+/// A history row without its chat, for lists.
+pub fn brief(r: &DataObject) -> DataObject {
+  let mut o = DataObject::new();
+  for k in ["id", "peer", "dir", "kind", "result"] { o.put_string(k, &r.try_get_string(k).unwrap_or_default()); }
+  for k in ["start", "dur"] { o.put_int(k, r.try_get_int(k).unwrap_or(0)); }
+  o.put_boolean("seen", r.try_get_boolean("seen").unwrap_or(true));
+  o
+}
+
+pub fn add_history(row: DataObject) {
+  edit_history(|rows| rows.insert(0, row));
+}
+
+pub fn settings_obj() -> DataObject {
+  let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+  let s = read_obj("settings.json");
+  let mut o = DataObject::new();
+  o.put_boolean("save_chat", s.try_get_boolean("save_chat").unwrap_or(false));
+  o.put_boolean("ring_sound", s.try_get_boolean("ring_sound").unwrap_or(true));
+  o
+}
+
+pub fn put_setting(key: &str, value: bool) -> DataObject {
+  let mut s = settings_obj();
+  s.put_boolean(key, value);
+  let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+  write_obj("settings.json", &s);
+  s
+}
+
+/// Any truthy-looking value: true, "true", 1.
+pub fn flag(d: &Data) -> bool {
+  match d {
+    Data::DBoolean(b) => *b,
+    Data::DInt(i) => *i != 0,
+    _ => { let s = Data::as_string(d.clone()).to_lowercase(); s == "true" || s == "1" || s == "on" }
+  }
+}
+
+pub fn execute(_: DataObject) -> DataObject {
+    use std::panic;
+    let ax = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+        about()
+    }));
+    match ax {
+        Ok(ax) => {
+            let mut result_obj = DataObject::new();
+    result_obj.put_object("a", ax);
+            result_obj
+        }
+        Err(err) => {
+            let mut err_obj = DataObject::new();
+            err_obj.put_string("status", "err");
+
+            let msg = if let Some(s) = err.downcast_ref::<&str>() {
+                s.to_string()
+            } else if let Some(s) = err.downcast_ref::<String>() {
+                s.clone()
+            } else {
+                "Unknown panic occurred".to_string()
+            };
+
+            err_obj.put_string("msg", &msg);
+            // Wrapped in the same `a` envelope a successful return uses.
+            // Unwrapped, callers that unpack the envelope (newbound's
+            // format_result, for one) report an opaque 500 — "Not an object:
+            // DString(\"err\")" — instead of this message.
+            let mut result_obj = DataObject::new();
+            result_obj.put_object("a", err_obj);
+            result_obj
+        }
+    }
+}
+
+pub fn about() -> DataObject {
+let mut o = DataObject::new();
+o.put_string("version", VERSION);
+reply_obj(o)
+
+}
