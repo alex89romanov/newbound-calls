@@ -6314,6 +6314,14 @@ pub mod peer {
             ::flowlang::rustcmd::RustCmd::new("xsjxyj1a1f8e3c8bej1").execute(d).expect("Rust command execution failed").get_object("a")
         }
 
+        pub fn connect_back(addresses: DataArray, port: i64, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_array("addresses", addresses);
+            d.put_int("port", port);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::new("ihhmto1a23bf18a31j3f").execute(d).expect("Rust command execution failed").get_object("a")
+        }
+
     }
     pub mod peer_model {
         use ::ndata::dataobject::DataObject;
@@ -10917,6 +10925,10 @@ impl old_peer_peer {
     #[deprecated(note = "use api::peer::peer::peer_key instead")]
     pub fn peer_key(&self, uuid: String, action: String, publickey: String) -> DataObject {
         self::peer::peer::peer_key(uuid, action, publickey)
+    }
+    #[deprecated(note = "use api::peer::peer::connect_back instead")]
+    pub fn connect_back(&self, addresses: DataArray, port: i64, nn_session: DataObject) -> DataObject {
+        self::peer::peer::connect_back(addresses, port, nn_session)
     }
 }
 impl old_peer_reboot {
