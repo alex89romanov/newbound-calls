@@ -2584,6 +2584,19 @@ pub mod dev {
             ::flowlang::rustcmd::RustCmd::new("ztrojz1a1fa186c0ex1").execute(d).expect("Rust command execution failed").get_object("a")
         }
 
+        pub fn fetch_lib(uuid: String, lib: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("uuid", &uuid);
+            d.put_string("lib", &lib);
+            ::flowlang::rustcmd::RustCmd::new("upgtwj1a24327c7c7n1").execute(d).expect("Rust command execution failed").get_object("a")
+        }
+
+        pub fn activate_libs(libs: DataArray) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_array("libs", libs);
+            ::flowlang::rustcmd::RustCmd::new("ovuvtu1a24328d6c0w5").execute(d).expect("Rust command execution failed").get_object("a")
+        }
+
     }
     pub mod editcommand {
         use ::ndata::dataobject::DataObject;
@@ -9189,6 +9202,14 @@ impl old_dev_dev {
     #[deprecated(note = "use api::dev::dev::refresh_apps instead")]
     pub fn refresh_apps(&self, lib: String, apps: DataArray, removed: DataArray) -> DataObject {
         self::dev::dev::refresh_apps(lib, apps, removed)
+    }
+    #[deprecated(note = "use api::dev::dev::fetch_lib instead")]
+    pub fn fetch_lib(&self, uuid: String, lib: String) -> DataObject {
+        self::dev::dev::fetch_lib(uuid, lib)
+    }
+    #[deprecated(note = "use api::dev::dev::activate_libs instead")]
+    pub fn activate_libs(&self, libs: DataArray) -> DataObject {
+        self::dev::dev::activate_libs(libs)
     }
 }
 impl old_dev_editcommand {
