@@ -22,32 +22,32 @@ pub mod agent {
             let mut d = DataObject::new();
             d.put_string("prompt", &prompt);
             d.set_property("system_prompt", system_prompt);
-            ::flowlang::rustcmd::RustCmd::new("rjuoqv19e8fc5c83ft4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("rjuoqv19e8fc5c83ft4", d).get_string("a")
         }
 
         pub fn tool_loop(prompt: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("prompt", &prompt);
-            ::flowlang::rustcmd::RustCmd::new("lnmvtl19edbeb72a7tc3a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lnmvtl19edbeb72a7tc3a", d).get_object("a")
         }
 
         pub fn chat_llm(messages: DataArray, tools: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_array("messages", messages);
             d.put_array("tools", tools);
-            ::flowlang::rustcmd::RustCmd::new("ytohmk19f70b2c09ck7ce2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ytohmk19f70b2c09ck7ce2", d).get_object("a")
         }
 
         pub fn claude_code(messages: DataArray, tools: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_array("messages", messages);
             d.put_array("tools", tools);
-            ::flowlang::rustcmd::RustCmd::new("mqghlt1a00a71c647q1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mqghlt1a00a71c647q1", d).get_object("a")
         }
 
         pub fn llm_common() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yjtwjo1a0f76c075aw168").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yjtwjo1a0f76c075aw168", d).get_object("a")
         }
 
         pub fn llm_openai(messages: DataArray, tools: DataArray, model: String, temperature: f64, max_tokens: i64, arm: String) -> DataObject {
@@ -58,17 +58,17 @@ pub mod agent {
             d.put_float("temperature", temperature);
             d.put_int("max_tokens", max_tokens);
             d.put_string("arm", &arm);
-            ::flowlang::rustcmd::RustCmd::new("kyrpov1a0f76c0e7cj16a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kyrpov1a0f76c0e7cj16a", d).get_object("a")
         }
 
         pub fn llm_anthropic() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ltmonk1a0f76c15dag16c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ltmonk1a0f76c15dag16c", d).get_object("a")
         }
 
         pub fn llm_gemini() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rosqph1a0f76c1d5fp16f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rosqph1a0f76c1d5fp16f", d).get_object("a")
         }
 
         pub fn llm_ollama(messages: DataArray, tools: DataArray, model: String, temperature: f64, max_tokens: i64, keep_alive: String) -> DataObject {
@@ -79,7 +79,7 @@ pub mod agent {
             d.put_float("temperature", temperature);
             d.put_int("max_tokens", max_tokens);
             d.put_string("keep_alive", &keep_alive);
-            ::flowlang::rustcmd::RustCmd::new("gmjnvy1a0f76c2535s171").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gmjnvy1a0f76c2535s171", d).get_object("a")
         }
 
         pub fn llm_local(messages: DataArray, tools: DataArray, meta: DataObject) -> DataObject {
@@ -87,7 +87,7 @@ pub mod agent {
             d.put_array("messages", messages);
             d.put_array("tools", tools);
             d.put_object("meta", meta);
-            ::flowlang::rustcmd::RustCmd::new("prnmjj1a0f76c2d46r173").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("prnmjj1a0f76c2d46r173", d).get_object("a")
         }
 
         pub fn llm_remote(messages: DataArray, tools: DataArray, meta: DataObject) -> DataObject {
@@ -95,12 +95,12 @@ pub mod agent {
             d.put_array("messages", messages);
             d.put_array("tools", tools);
             d.put_object("meta", meta);
-            ::flowlang::rustcmd::RustCmd::new("pktyxy1a0f76c2dddj175").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pktyxy1a0f76c2dddj175", d).get_object("a")
         }
 
         pub fn last_request() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hnnxvh1a0f8ea39d3g117").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hnnxvh1a0f8ea39d3g117", d).get_object("a")
         }
 
     }
@@ -114,12 +114,12 @@ pub mod agent {
             let mut d = DataObject::new();
             d.put_string("message", &message);
             d.put_object("context", context);
-            ::flowlang::rustcmd::RustCmd::new("innxiu19ebbb8efe6yfdf").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("innxiu19ebbb8efe6yfdf", d).get_string("a")
         }
 
         pub fn list_tools() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("sroyxx19ebde8708fk14aa").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("sroyxx19ebde8708fk14aa", d).get_object("a")
         }
 
         pub fn describe_command(command_name: String, lang: String, returntype: String, groups: String, params: DataArray, imports: String, code: String, current_description: String) -> String {
@@ -132,7 +132,7 @@ pub mod agent {
             d.put_string("imports", &imports);
             d.put_string("code", &code);
             d.put_string("current_description", &current_description);
-            ::flowlang::rustcmd::RustCmd::new("ktoprh19ec10b7907k1b87").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ktoprh19ec10b7907k1b87", d).get_string("a")
         }
 
     }
@@ -144,12 +144,12 @@ pub mod agent {
 
         pub fn get_auto_approve() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ygtyyt1a0b6a79f48i2d7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ygtyyt1a0b6a79f48i2d7", d).get_object("a")
         }
 
         pub fn get_tool_budget() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vpiuwl1a0b6b267c5p2fd").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vpiuwl1a0b6b267c5p2fd", d).get_object("a")
         }
 
     }
@@ -180,17 +180,17 @@ pub mod agent {
             d.put_string("reply", &reply);
             d.put_string("tools", &tools);
             d.put_string("author", &author);
-            ::flowlang::rustcmd::RustCmd::new("zktsrl19fb904ad42r2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zktsrl19fb904ad42r2", d).get_object("a")
         }
 
         pub fn consolidate() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lwzzvz19fb904b9f0m4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lwzzvz19fb904b9f0m4", d).get_object("a")
         }
 
         pub fn queue_status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("grkhrm19fb91df28dj1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("grkhrm19fb91df28dj1", d).get_object("a")
         }
 
         pub fn remember(lib: String, domain: String, entry: DataObject, author: String) -> DataObject {
@@ -199,26 +199,26 @@ pub mod agent {
             d.put_string("domain", &domain);
             d.put_object("entry", entry);
             d.put_string("author", &author);
-            ::flowlang::rustcmd::RustCmd::new("kkjzwq19fec41bc01j1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kkjzwq19fec41bc01j1", d).get_object("a")
         }
 
         pub fn promote(lib: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("ovppsz1a001b4abacu1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ovppsz1a001b4abacu1", d).get_object("a")
         }
 
         pub fn seed_export(domains: String, path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("domains", &domains);
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("wjrzko1a001b4c938j3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wjrzko1a001b4c938j3", d).get_object("a")
         }
 
         pub fn bootstrap(path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("qxinhl1a001b4d45ei5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qxinhl1a001b4d45ei5", d).get_object("a")
         }
 
         pub fn recall(query: String, domains: String, limit: i64) -> DataObject {
@@ -226,7 +226,7 @@ pub mod agent {
             d.put_string("query", &query);
             d.put_string("domains", &domains);
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("jwluwr1a0063833d7g1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jwluwr1a0063833d7g1", d).get_object("a")
         }
 
         pub fn adjudicate(lib: String, domain: String, entry: DataObject, author: String) -> DataObject {
@@ -235,12 +235,12 @@ pub mod agent {
             d.put_string("domain", &domain);
             d.put_object("entry", entry);
             d.put_string("author", &author);
-            ::flowlang::rustcmd::RustCmd::new("ytjnql1a006791e27h1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ytjnql1a006791e27h1", d).get_object("a")
         }
 
         pub fn epistemic_work() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ixhqrg1a0068b1a0cx1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ixhqrg1a0068b1a0cx1", d).get_object("a")
         }
 
         pub fn decay(lib: String, domain: String, claim: String, author: String) -> DataObject {
@@ -249,29 +249,29 @@ pub mod agent {
             d.put_string("domain", &domain);
             d.put_string("claim", &claim);
             d.put_string("author", &author);
-            ::flowlang::rustcmd::RustCmd::new("mttpgg1a0068b31e0u3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mttpgg1a0068b31e0u3", d).get_object("a")
         }
 
         pub fn reverify(limit: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("xknmpg1a01a30b0bdw1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xknmpg1a01a30b0bdw1", d).get_object("a")
         }
 
         pub fn connect(subject: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("subject", &subject);
-            ::flowlang::rustcmd::RustCmd::new("slxnyn1a01a32718ar1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("slxnyn1a01a32718ar1", d).get_object("a")
         }
 
         pub fn wonder() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("thpngr1a01a328e34q1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("thpngr1a01a328e34q1", d).get_object("a")
         }
 
         pub fn atlas_provide() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("unkxul1a2343c4cf7k1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("unkxul1a2343c4cf7k1", d).get_object("a")
         }
 
     }
@@ -285,7 +285,7 @@ pub mod agent {
             let mut d = DataObject::new();
             d.put_string("filename", &filename);
             d.put_string("data_b64", &data_b64);
-            ::flowlang::rustcmd::RustCmd::new("sspmvm1a039233859t28").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("sspmvm1a039233859t28", d).get_object("a")
         }
 
         pub fn session_index(op: String, id: String, arg: String, nn_sessionid: String) -> DataObject {
@@ -294,28 +294,28 @@ pub mod agent {
             d.put_string("id", &id);
             d.put_string("arg", &arg);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("kjntuo1a0f6c2de8br7e4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kjntuo1a0f6c2de8br7e4", d).get_object("a")
         }
 
         pub fn session_open(id: String, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("rznplq1a0f6c40cb5j7e9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rznplq1a0f6c40cb5j7e9", d).get_object("a")
         }
 
         pub fn session_touch(id: String, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("sgkymg1a0f6cc40cfx82b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("sgkymg1a0f6cc40cfx82b", d).get_object("a")
         }
 
         pub fn session_search(query: String, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("query", &query);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("zxsimq1a2179e500bq1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zxsimq1a2179e500bq1", d).get_object("a")
         }
 
     }
@@ -348,34 +348,34 @@ pub mod agent {
 
         pub fn start() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qosmvt1a005283299g2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qosmvt1a005283299g2", d).get_object("a")
         }
 
         pub fn stop() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ivhzuq1a005289448q4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ivhzuq1a005289448q4", d).get_object("a")
         }
 
         pub fn status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("posxgg1a005289fd4u6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("posxgg1a005289fd4u6", d).get_object("a")
         }
 
         pub fn perceive(perception: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("perception", perception);
-            ::flowlang::rustcmd::RustCmd::new("rstxhp1a00528ab29h8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rstxhp1a00528ab29h8", d).get_object("a")
         }
 
         pub fn set_drive(acts_per_hour: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_int("acts_per_hour", acts_per_hour);
-            ::flowlang::rustcmd::RustCmd::new("yhmiqo1a0068b5d24m5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yhmiqo1a0068b5d24m5", d).get_object("a")
         }
 
         pub fn salience_log() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pqphsl1a0069ec4b0j1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pqphsl1a0069ec4b0j1", d).get_object("a")
         }
 
         pub fn consolidate_room(min_quiet_s: i64, window: i64, budget: i64) -> DataObject {
@@ -383,7 +383,7 @@ pub mod agent {
             d.put_int("min_quiet_s", min_quiet_s);
             d.put_int("window", window);
             d.put_int("budget", budget);
-            ::flowlang::rustcmd::RustCmd::new("qimijq1a01a19edbdl1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qimijq1a01a19edbdl1", d).get_object("a")
         }
 
     }
@@ -395,27 +395,27 @@ pub mod agent {
 
         pub fn start() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("spjnyl1a00643ca37w2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("spjnyl1a00643ca37w2", d).get_object("a")
         }
 
         pub fn stop() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mlmloh1a00643d901g4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mlmloh1a00643d901g4", d).get_object("a")
         }
 
         pub fn status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("shvpqu1a00643e6b2p6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("shvpqu1a00643e6b2p6", d).get_object("a")
         }
 
         pub fn system_sense() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("huqsxm1a01a171a3fv1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("huqsxm1a01a171a3fv1", d).get_object("a")
         }
 
         pub fn git_sense() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tlurvg1a0245e69c0t1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tlurvg1a0245e69c0t1", d).get_object("a")
         }
 
     }
@@ -429,81 +429,81 @@ pub mod agent {
             let mut d = DataObject::new();
             d.put_object("perception", perception);
             d.put_object("context", context);
-            ::flowlang::rustcmd::RustCmd::new("gkrolu1a007e29aaeq2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gkrolu1a007e29aaeq2", d).get_object("a")
         }
 
         pub fn service_status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("smkzti1a007e309a2z4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("smkzti1a007e309a2z4", d).get_object("a")
         }
 
         pub fn curriculum_export(path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("uvwngs1a007e317dfx6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uvwngs1a007e317dfx6", d).get_object("a")
         }
 
         pub fn bootstrap() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mmgqil1a007f2ef9dz1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mmgqil1a007f2ef9dz1", d).get_object("a")
         }
 
         pub fn train_status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qmlyql1a00b6e9588w1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qmlyql1a00b6e9588w1", d).get_object("a")
         }
 
         pub fn get_settings() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pvstyk1a00b6edc7fo3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pvstyk1a00b6edc7fo3", d).get_object("a")
         }
 
         pub fn set_setting(key: String, value: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("key", &key);
             d.put_string("value", &value);
-            ::flowlang::rustcmd::RustCmd::new("snntws1a00b6eeefbp5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("snntws1a00b6eeefbp5", d).get_object("a")
         }
 
         pub fn promote_pointer() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rvkipx1a00b6f02c0y7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rvkipx1a00b6f02c0y7", d).get_object("a")
         }
 
         pub fn metrics() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("xwjiht1a00b8b4d59o1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xwjiht1a00b8b4d59o1", d).get_object("a")
         }
 
         pub fn service_stop() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tqqiiv1a00f530e92n1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tqqiiv1a00f530e92n1", d).get_object("a")
         }
 
         pub fn user_promote() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pigtxk1a01099f7fby1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pigtxk1a01099f7fby1", d).get_object("a")
         }
 
         pub fn user_rollback() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hjuwvn1a0109a1288u3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hjuwvn1a0109a1288u3", d).get_object("a")
         }
 
         pub fn persona_rederive() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wwhrxv1a01124a788x1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wwhrxv1a01124a788x1", d).get_object("a")
         }
 
         pub fn persona_read() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uwlztr1a0113e5c0fn1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uwlztr1a0113e5c0fn1", d).get_object("a")
         }
 
         pub fn persona_write(content: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("content", &content);
-            ::flowlang::rustcmd::RustCmd::new("pyxiiz1a0113e7d1eu3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pyxiiz1a0113e7d1eu3", d).get_object("a")
         }
 
         pub fn import(name: String, source: String, backend: String, anchor: String) -> DataObject {
@@ -512,24 +512,24 @@ pub mod agent {
             d.put_string("source", &source);
             d.put_string("backend", &backend);
             d.put_string("anchor", &anchor);
-            ::flowlang::rustcmd::RustCmd::new("zszomo1a017741685j1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zszomo1a017741685j1", d).get_object("a")
         }
 
         pub fn models() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yjmwrj1a0177498a8v1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yjmwrj1a0177498a8v1", d).get_object("a")
         }
 
         pub fn model_remove(name: String, purge: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("name", &name);
             d.put_boolean("purge", purge);
-            ::flowlang::rustcmd::RustCmd::new("ggojst1a01774ad4dg1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ggojst1a01774ad4dg1", d).get_object("a")
         }
 
         pub fn resources() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qzikks1a01776d049o1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qzikks1a01776d049o1", d).get_object("a")
         }
 
         pub fn dataset_add(name: String, source: String, kind: String, format: String, holdout_every: i64, mode: String) -> DataObject {
@@ -540,12 +540,12 @@ pub mod agent {
             d.put_string("format", &format);
             d.put_int("holdout_every", holdout_every);
             d.put_string("mode", &mode);
-            ::flowlang::rustcmd::RustCmd::new("srzlok1a0178434d1k1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("srzlok1a0178434d1k1", d).get_object("a")
         }
 
         pub fn dataset_list() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("iklvto1a017845e1ar1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("iklvto1a017845e1ar1", d).get_object("a")
         }
 
         pub fn dataset_inspect(name: String, peek: i64, verify: bool) -> DataObject {
@@ -553,14 +553,14 @@ pub mod agent {
             d.put_string("name", &name);
             d.put_int("peek", peek);
             d.put_boolean("verify", verify);
-            ::flowlang::rustcmd::RustCmd::new("uvqhnt1a0178473cbm1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uvqhnt1a0178473cbm1", d).get_object("a")
         }
 
         pub fn dataset_snapshot(name: String, snapshot_name: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("name", &name);
             d.put_string("snapshot_name", &snapshot_name);
-            ::flowlang::rustcmd::RustCmd::new("jimxoz1a0178489a2h1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jimxoz1a0178489a2h1", d).get_object("a")
         }
 
         pub fn dataset_derive(name: String, out_name: String, transform: String, limit: i64) -> DataObject {
@@ -569,14 +569,14 @@ pub mod agent {
             d.put_string("out_name", &out_name);
             d.put_string("transform", &transform);
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("oopiwl1a01784a023z1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("oopiwl1a01784a023z1", d).get_object("a")
         }
 
         pub fn dataset_remove(name: String, purge: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("name", &name);
             d.put_boolean("purge", purge);
-            ::flowlang::rustcmd::RustCmd::new("rvjoug1a01787534du1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rvjoug1a01787534du1", d).get_object("a")
         }
 
         pub fn adapter_derive(name: String, dataset: String, base: String, targets: String, rank: i64, steps: i64) -> DataObject {
@@ -587,25 +587,25 @@ pub mod agent {
             d.put_string("targets", &targets);
             d.put_int("rank", rank);
             d.put_int("steps", steps);
-            ::flowlang::rustcmd::RustCmd::new("uglrzs1a017b4932dm1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uglrzs1a017b4932dm1", d).get_object("a")
         }
 
         pub fn adapter_apply(name: String, on: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("name", &name);
             d.put_boolean("on", on);
-            ::flowlang::rustcmd::RustCmd::new("rzrtvh1a017b4aa9ez1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rzrtvh1a017b4aa9ez1", d).get_object("a")
         }
 
         pub fn adapters() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zwhrqp1a017b4c175s1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zwhrqp1a017b4c175s1", d).get_object("a")
         }
 
         pub fn adapter_delete(name: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("name", &name);
-            ::flowlang::rustcmd::RustCmd::new("rpszoz1a017b4d8cez1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rpszoz1a017b4d8cez1", d).get_object("a")
         }
 
         pub fn recipe_author(name: String, base: String, mix: String, posture: String, steps: i64, lr: String, evals: String, notes: String) -> DataObject {
@@ -618,7 +618,7 @@ pub mod agent {
             d.put_string("lr", &lr);
             d.put_string("evals", &evals);
             d.put_string("notes", &notes);
-            ::flowlang::rustcmd::RustCmd::new("goumpq1a01926744cg1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("goumpq1a01926744cg1", d).get_object("a")
         }
 
         pub fn recipe_clone(name: String, from: String, edits: DataObject) -> DataObject {
@@ -626,18 +626,18 @@ pub mod agent {
             d.put_string("name", &name);
             d.put_string("from", &from);
             d.put_object("edits", edits);
-            ::flowlang::rustcmd::RustCmd::new("jnhhkw1a01926c03eu1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jnhhkw1a01926c03eu1", d).get_object("a")
         }
 
         pub fn recipes() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("nonruq1a01926d805k1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nonruq1a01926d805k1", d).get_object("a")
         }
 
         pub fn recipe_remove(name: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("name", &name);
-            ::flowlang::rustcmd::RustCmd::new("wyhpqs1a01926eea0z1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wyhpqs1a01926eea0z1", d).get_object("a")
         }
 
         pub fn experiment(name: String, control: String, variant: String, budget_steps: i64) -> DataObject {
@@ -646,12 +646,12 @@ pub mod agent {
             d.put_string("control", &control);
             d.put_string("variant", &variant);
             d.put_int("budget_steps", budget_steps);
-            ::flowlang::rustcmd::RustCmd::new("rzkmjv1a01927050dt1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rzkmjv1a01927050dt1", d).get_object("a")
         }
 
         pub fn experiments() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("jypzzo1a019271a79o1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jypzzo1a019271a79o1", d).get_object("a")
         }
 
         pub fn sft_run(name: String, dataset: String, base: String, rank: i64, steps: i64) -> DataObject {
@@ -661,13 +661,13 @@ pub mod agent {
             d.put_string("base", &base);
             d.put_int("rank", rank);
             d.put_int("steps", steps);
-            ::flowlang::rustcmd::RustCmd::new("uoioiv1a01938479ci1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uoioiv1a01938479ci1", d).get_object("a")
         }
 
         pub fn sft_promote(checkpoint: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("checkpoint", &checkpoint);
-            ::flowlang::rustcmd::RustCmd::new("zzzosn1a019385f6fn1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zzzosn1a019385f6fn1", d).get_object("a")
         }
 
         pub fn dataset_feed(name: String, kind: String, lines: String, lineage: String, provenance: String, holdout_every: i64) -> DataObject {
@@ -678,7 +678,7 @@ pub mod agent {
             d.put_string("lineage", &lineage);
             d.put_string("provenance", &provenance);
             d.put_int("holdout_every", holdout_every);
-            ::flowlang::rustcmd::RustCmd::new("vvhumz1a019d18b18t1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vvhumz1a019d18b18t1", d).get_object("a")
         }
 
         pub fn why_harvest(source: String, repo_path: String, limit: i64) -> DataObject {
@@ -686,18 +686,18 @@ pub mod agent {
             d.put_string("source", &source);
             d.put_string("repo_path", &repo_path);
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("gnvkzr1a01a0b0e05g1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gnvkzr1a01a0b0e05g1", d).get_object("a")
         }
 
         pub fn harvest_report(window_days: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_int("window_days", window_days);
-            ::flowlang::rustcmd::RustCmd::new("hgkzok1a01a3db91ck1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hgkzok1a01a3db91ck1", d).get_object("a")
         }
 
         pub fn export_tick() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("kwjqsj1a0f7e1d22cq394").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kwjqsj1a0f7e1d22cq394", d).get_object("a")
         }
 
     }
@@ -715,26 +715,26 @@ pub mod agent {
             d.put_string("entity", &entity);
             d.put_string("provenance", &provenance);
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("mhtnxo1a019c47805n1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mhtnxo1a019c47805n1", d).get_object("a")
         }
 
         pub fn get(id: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("qhtrpu1a019c59f5ep1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qhtrpu1a019c59f5ep1", d).get_object("a")
         }
 
         pub fn recent(venue: String, limit: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("venue", &venue);
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("qvoxjm1a019c5b988h1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qvoxjm1a019c5b988h1", d).get_object("a")
         }
 
         pub fn expand_clipped(fragment: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("fragment", &fragment);
-            ::flowlang::rustcmd::RustCmd::new("pzrpnp1a0b6e1cc06q9d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pzrpnp1a0b6e1cc06q9d", d).get_object("a")
         }
 
         pub fn capture(venue: String, messages: DataArray, entity: String, provenance: String) -> DataObject {
@@ -743,7 +743,7 @@ pub mod agent {
             d.put_array("messages", messages);
             d.put_string("entity", &entity);
             d.put_string("provenance", &provenance);
-            ::flowlang::rustcmd::RustCmd::new("tvoqtn1a0f70d35bes95f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tvoqtn1a0f70d35bes95f", d).get_object("a")
         }
 
     }
@@ -758,7 +758,7 @@ pub mod agent {
             d.put_string("purpose", &purpose);
             d.put_string("subject", &subject);
             d.put_int("budget", budget);
-            ::flowlang::rustcmd::RustCmd::new("qszxrr1a019d94db9r1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qszxrr1a019d94db9r1", d).get_object("a")
         }
 
     }
@@ -773,7 +773,7 @@ pub mod agent {
             d.put_string("host", &host);
             d.put_string("cmd", &cmd);
             d.put_int("timeout_secs", timeout_secs);
-            ::flowlang::rustcmd::RustCmd::new("lqmggg1a038e57681y2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lqmggg1a038e57681y2", d).get_object("a")
         }
 
         pub fn rsync_push(host: String, src: String, dst: String) -> DataObject {
@@ -781,50 +781,50 @@ pub mod agent {
             d.put_string("host", &host);
             d.put_string("src", &src);
             d.put_string("dst", &dst);
-            ::flowlang::rustcmd::RustCmd::new("mwqqpm1a038e5b92dn4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mwqqpm1a038e5b92dn4", d).get_object("a")
         }
 
         pub fn get_time() -> i64 {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yjtzkw1a0ed711c7eq1").execute(d).expect("Rust command execution failed").get_int("a")
+            ::flowlang::rustcmd::RustCmd::call("yjtzkw1a0ed711c7eq1", d).get_int("a")
         }
 
         pub fn read_file(path: String) -> String {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("zimtvy1a0ed7164adw1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("zimtvy1a0ed7164adw1", d).get_string("a")
         }
 
         pub fn list_dir(path: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("oxpnry1a0ed7192e6u1").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("oxpnry1a0ed7192e6u1", d).get_array("a")
         }
 
         pub fn read_properties(path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("ymgzvi1a0ed71c361w1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ymgzvi1a0ed71c361w1", d).get_object("a")
         }
 
         pub fn write_properties(path: String, data: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_string("path", &path);
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("lwviqs1a0ed71cd59j1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("lwviqs1a0ed71cd59j1", d).get_string("a")
         }
 
         pub fn get_path_info(path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("nqojhg1a0ed71d6e3r1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nqojhg1a0ed71d6e3r1", d).get_object("a")
         }
 
         pub fn run_local(argv: DataArray, timeout_secs: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_array("argv", argv);
             d.put_int("timeout_secs", timeout_secs);
-            ::flowlang::rustcmd::RustCmd::new("nsuqxx1a0ed71e06bk1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nsuqxx1a0ed71e06bk1", d).get_object("a")
         }
 
     }
@@ -836,7 +836,7 @@ pub mod agent {
 
         pub fn board() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hgqxqv1a03a50c89cw8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hgqxqv1a03a50c89cw8", d).get_object("a")
         }
 
         pub fn move_item(claim: String, lifecycle: String, base: String, nn_sessionid: String) -> DataObject {
@@ -845,7 +845,7 @@ pub mod agent {
             d.put_string("lifecycle", &lifecycle);
             d.put_string("base", &base);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ijyjoz1a03a510268ta").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ijyjoz1a03a510268ta", d).get_object("a")
         }
 
         pub fn add_item(claim: String, detail: String, parent: String, nn_sessionid: String) -> DataObject {
@@ -854,7 +854,7 @@ pub mod agent {
             d.put_string("detail", &detail);
             d.put_string("parent", &parent);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("uyunpg1a03a5137c3yc").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uyunpg1a03a5137c3yc", d).get_object("a")
         }
 
         pub fn step_item(claim: String, base: String, nn_sessionid: String) -> DataObject {
@@ -862,22 +862,22 @@ pub mod agent {
             d.put_string("claim", &claim);
             d.put_string("base", &base);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("opjijl1a158e0142bq1bd6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("opjijl1a158e0142bq1bd6", d).get_object("a")
         }
 
         pub fn worker_start() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("houmzl1a164f67b76ncc0").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("houmzl1a164f67b76ncc0", d).get_object("a")
         }
 
         pub fn worker_status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lnvhiz1a164f6bd27wcc2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lnvhiz1a164f6bd27wcc2", d).get_object("a")
         }
 
         pub fn board_hash() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ivuywy1a16526c37aoe1f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ivuywy1a16526c37aoe1f", d).get_object("a")
         }
 
         pub fn add_note(claim: String, note: String, nn_sessionid: String) -> DataObject {
@@ -885,32 +885,32 @@ pub mod agent {
             d.put_string("claim", &claim);
             d.put_string("note", &note);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("sgxusm1a1689003c3wf4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("sgxusm1a1689003c3wf4", d).get_object("a")
         }
 
         pub fn test_parent_coordination_eligibility() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lijoqw1a16fde422eg104").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lijoqw1a16fde422eg104", d).get_object("a")
         }
 
         pub fn set_autonomy(enabled: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_boolean("enabled", enabled);
-            ::flowlang::rustcmd::RustCmd::new("wulhwh1a1706f7abap180").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wulhwh1a1706f7abap180", d).get_object("a")
         }
 
         pub fn activity_status(after: i64, limit: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_int("after", after);
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("jtjtqi1a170a9c443ye3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jtjtqi1a170a9c443ye3", d).get_object("a")
         }
 
         pub fn activity_emit(run_id: String, event: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("run_id", &run_id);
             d.put_object("event", event);
-            ::flowlang::rustcmd::RustCmd::new("hqiyvu1a170ab764eje8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hqiyvu1a170ab764eje8", d).get_object("a")
         }
 
         pub fn activity_history(run_id: String, after: i64, limit: i64) -> DataObject {
@@ -918,37 +918,37 @@ pub mod agent {
             d.put_string("run_id", &run_id);
             d.put_int("after", after);
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("nziuhh1a170b568f7m103").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nziuhh1a170b568f7m103", d).get_object("a")
         }
 
         pub fn continuity_context(entry: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("entry", entry);
-            ::flowlang::rustcmd::RustCmd::new("xmpmpm1a170c21e04s155").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xmpmpm1a170c21e04s155", d).get_object("a")
         }
 
         pub fn checkpoint(input: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("input", input);
-            ::flowlang::rustcmd::RustCmd::new("gzvvxz1a170edb05ck227").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gzvvxz1a170edb05ck227", d).get_object("a")
         }
 
         pub fn checkpoint_read(checkpoint: DataObject, fallback_text: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("checkpoint", checkpoint);
             d.put_string("fallback_text", &fallback_text);
-            ::flowlang::rustcmd::RustCmd::new("jtqzuq1a170f0650ag22f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jtqzuq1a170f0650ag22f", d).get_object("a")
         }
 
         pub fn test_continuity_contract() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zjzrxh1a1710a67b0o2ca").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zjzrxh1a1710a67b0o2ca", d).get_object("a")
         }
 
         pub fn continuity_status(claim: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("claim", &claim);
-            ::flowlang::rustcmd::RustCmd::new("mgnmgi1a1710d320ck2d8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mgnmgi1a1710d320ck2d8", d).get_object("a")
         }
 
         pub fn run_control(run_id: String, claim: String, action: String, note: String, base: String, nn_sessionid: String) -> DataObject {
@@ -959,17 +959,17 @@ pub mod agent {
             d.put_string("note", &note);
             d.put_string("base", &base);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("syhhtm1a172795455j611").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("syhhtm1a172795455j611", d).get_object("a")
         }
 
         pub fn run_state() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qyjgkh1a1727aa651z616").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qyjgkh1a1727aa651z616", d).get_object("a")
         }
 
         pub fn test_run_control_contract() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wpiwht1a17287e0f5n647").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wpiwht1a17287e0f5n647", d).get_object("a")
         }
 
         pub fn add_subtask(parent: String, claim: String, detail: String, lifecycle: String, nn_sessionid: String) -> DataObject {
@@ -979,12 +979,12 @@ pub mod agent {
             d.put_string("detail", &detail);
             d.put_string("lifecycle", &lifecycle);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("qizorr1a1acc07097r3fb").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qizorr1a1acc07097r3fb", d).get_object("a")
         }
 
         pub fn step_lock() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("trzxxv1a1ad30b084u58c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("trzxxv1a1ad30b084u58c", d).get_object("a")
         }
 
         pub fn store(op: String, lib: String, ns: String, dry_run: bool) -> DataObject {
@@ -993,29 +993,29 @@ pub mod agent {
             d.put_string("lib", &lib);
             d.put_string("ns", &ns);
             d.put_boolean("dry_run", dry_run);
-            ::flowlang::rustcmd::RustCmd::new("ivqkkl1a1c6960811q5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ivqkkl1a1c6960811q5", d).get_object("a")
         }
 
         pub fn test_store_contract() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("jyvhjx1a1c696ef2an7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jyvhjx1a1c696ef2an7", d).get_object("a")
         }
 
         pub fn compat() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yznqrh1a1c69f128ds1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yznqrh1a1c69f128ds1", d).get_object("a")
         }
 
         pub fn test_cutover_contract() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("otksyr1a1c6a2dc1aib").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("otksyr1a1c6a2dc1aib", d).get_object("a")
         }
 
         pub fn remove_item(claim: String, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("claim", &claim);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("plztpw1a1c6a92b21hb").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("plztpw1a1c6a92b21hb", d).get_object("a")
         }
 
     }
@@ -1029,50 +1029,50 @@ pub mod agent {
             let mut d = DataObject::new();
             d.put_string("js", &js);
             d.put_int("timeout_ms", timeout_ms);
-            ::flowlang::rustcmd::RustCmd::new("xhuqpr1a03b7fe957i8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xhuqpr1a03b7fe957i8", d).get_object("a")
         }
 
         pub fn open(url: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("url", &url);
-            ::flowlang::rustcmd::RustCmd::new("jqgspz1a03b805a1bja").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jqgspz1a03b805a1bja", d).get_object("a")
         }
 
         pub fn goto(url: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("url", &url);
-            ::flowlang::rustcmd::RustCmd::new("tzwzqk1a03b80b9a5zc").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tzwzqk1a03b80b9a5zc", d).get_object("a")
         }
 
         pub fn text(selector: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("selector", &selector);
-            ::flowlang::rustcmd::RustCmd::new("lxgqyp1a03b80e4c0te").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lxgqyp1a03b80e4c0te", d).get_object("a")
         }
 
         pub fn click(selector: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("selector", &selector);
-            ::flowlang::rustcmd::RustCmd::new("igmtmw1a03b810adfk10").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("igmtmw1a03b810adfk10", d).get_object("a")
         }
 
         pub fn fill(selector: String, value: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("selector", &selector);
             d.put_string("value", &value);
-            ::flowlang::rustcmd::RustCmd::new("nhvyyr1a03b817969g14").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nhvyyr1a03b817969g14", d).get_object("a")
         }
 
         pub fn wait_for(selector: String, timeout_ms: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("selector", &selector);
             d.put_int("timeout_ms", timeout_ms);
-            ::flowlang::rustcmd::RustCmd::new("xkiujg1a03b821c3fu16").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xkiujg1a03b821c3fu16", d).get_object("a")
         }
 
         pub fn close() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ykmzmg1a03b82db11g1e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ykmzmg1a03b82db11g1e", d).get_object("a")
         }
 
         pub fn screenshot(url: String, path: String, width: i64, height: i64) -> DataObject {
@@ -1081,7 +1081,7 @@ pub mod agent {
             d.put_string("path", &path);
             d.put_int("width", width);
             d.put_int("height", height);
-            ::flowlang::rustcmd::RustCmd::new("rvuzgy1a03fb16529n1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rvuzgy1a03fb16529n1", d).get_object("a")
         }
 
         pub fn act(action: String, selector: String, arg: String, timeout_ms: i64) -> DataObject {
@@ -1090,13 +1090,13 @@ pub mod agent {
             d.put_string("selector", &selector);
             d.put_string("arg", &arg);
             d.put_int("timeout_ms", timeout_ms);
-            ::flowlang::rustcmd::RustCmd::new("mqgnnp1a10bcf38a1j18d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mqgnnp1a10bcf38a1j18d", d).get_object("a")
         }
 
         pub fn find_text(query: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("query", &query);
-            ::flowlang::rustcmd::RustCmd::new("pkupwt1a10c9da63bv3a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pkupwt1a10c9da63bv3a", d).get_object("a")
         }
 
     }
@@ -1108,52 +1108,52 @@ pub mod agent {
 
         pub fn builder_status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("gvozsx1a03ddbd726n20").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gvozsx1a03ddbd726n20", d).get_object("a")
         }
 
         pub fn set_config(key: String, value: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("key", &key);
             d.put_string("value", &value);
-            ::flowlang::rustcmd::RustCmd::new("utnyms1a03ddc23f4y22").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("utnyms1a03ddc23f4y22", d).get_object("a")
         }
 
         pub fn materialize_kit() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wtuxuj1a03ddc855aq24").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wtuxuj1a03ddc855aq24", d).get_object("a")
         }
 
         pub fn apply_patch() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("kzmmqr1a03ddce867n26").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kzmmqr1a03ddce867n26", d).get_object("a")
         }
 
         pub fn run_stage(stage: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("stage", &stage);
-            ::flowlang::rustcmd::RustCmd::new("qquzjv1a03ddd9cc1y28").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qquzjv1a03ddd9cc1y28", d).get_object("a")
         }
 
         pub fn stage_log(tail_lines: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_int("tail_lines", tail_lines);
-            ::flowlang::rustcmd::RustCmd::new("wkttsj1a03dddee5ek2a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wkttsj1a03dddee5ek2a", d).get_object("a")
         }
 
         pub fn stop_build() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tggjti1a03dde0bb4i2c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tggjti1a03dde0bb4i2c", d).get_object("a")
         }
 
         pub fn install(mode: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("mode", &mode);
-            ::flowlang::rustcmd::RustCmd::new("jnuoor1a03dde99c1l2e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jnuoor1a03dde99c1l2e", d).get_object("a")
         }
 
         pub fn repatch() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uxxoxp1a073004790n1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uxxoxp1a073004790n1", d).get_object("a")
         }
 
     }
@@ -1167,7 +1167,7 @@ pub mod agent {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
             d.put_boolean("enabled", enabled);
-            ::flowlang::rustcmd::RustCmd::new("mvpptg1a1018f7572k1a79").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mvpptg1a1018f7572k1a79", d).get_object("a")
         }
 
         pub fn compose_message(repo: String, unit: String, siblings: String, changes: DataArray) -> DataObject {
@@ -1176,23 +1176,23 @@ pub mod agent {
             d.put_string("unit", &unit);
             d.put_string("siblings", &siblings);
             d.put_array("changes", changes);
-            ::flowlang::rustcmd::RustCmd::new("stxkgw1a101903675m1a7c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("stxkgw1a101903675m1a7c", d).get_object("a")
         }
 
         pub fn sweep() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qjqlvj1a101918b6fx1a81").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qjqlvj1a101918b6fx1a81", d).get_object("a")
         }
 
         pub fn status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zwullg1a10191fcd8p1a84").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zwullg1a10191fcd8p1a84", d).get_object("a")
         }
 
         pub fn sweep_repo(repo: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
-            ::flowlang::rustcmd::RustCmd::new("jhktss1a1c65be826v3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jhktss1a1c65be826v3", d).get_object("a")
         }
 
     }
@@ -1213,7 +1213,7 @@ pub mod agent {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
-            ::flowlang::rustcmd::RustCmd::new("qxtkkr1a1e0aaadc6t5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qxtkkr1a1e0aaadc6t5", d).get_object("a")
         }
 
     }
@@ -1235,19 +1235,19 @@ pub mod app {
 
         pub fn apps() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ynjjnl182f0c30c2ej26bb").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("ynjjnl182f0c30c2ej26bb", d).get_array("a")
         }
 
         pub fn asset(nn_path: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_path", &nn_path);
-            ::flowlang::rustcmd::RustCmd::new("hxusrn182ebab0fc8o1102").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("hxusrn182ebab0fc8o1102", d).get_string("a")
         }
 
         pub fn assets(lib: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("uirppm183059f5a37z1b0c").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("uirppm183059f5a37z1b0c", d).get_array("a")
         }
 
         pub fn delete(lib: String, id: String, nn_sessionid: String) -> String {
@@ -1255,24 +1255,24 @@ pub mod app {
             d.put_string("lib", &lib);
             d.put_string("id", &id);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("mhnrjq18347bcd5f7t27").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("mhnrjq18347bcd5f7t27", d).get_string("a")
         }
 
         pub fn deletelib(lib: String) -> String {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("hkgorn1834268eb07k1406").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("hkgorn1834268eb07k1406", d).get_string("a")
         }
 
         pub fn deviceid() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("jypyqw1836795f8fbn2").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jypyqw1836795f8fbn2", d).get_string("a")
         }
 
         pub fn eventoff(id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("xrysgt18350cb35cet3").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("xrysgt18350cb35cet3", d).get_string("a")
         }
 
         pub fn eventon(id: String, app: String, event: String, cmdlib: String, cmdid: String) -> String {
@@ -1282,13 +1282,13 @@ pub mod app {
             d.put_string("event", &event);
             d.put_string("cmdlib", &cmdlib);
             d.put_string("cmdid", &cmdid);
-            ::flowlang::rustcmd::RustCmd::new("wlnoru18350ecc36cr4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("wlnoru18350ecc36cr4", d).get_string("a")
         }
 
         pub fn events(app: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("app", &app);
-            ::flowlang::rustcmd::RustCmd::new("spumvi1834c2cf1e6t2").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("spumvi1834c2cf1e6t2", d).get_array("a")
         }
 
         pub fn exec(lib: String, id: String, args: DataObject, nn_sessionid: String) -> DataObject {
@@ -1297,18 +1297,18 @@ pub mod app {
             d.put_string("id", &id);
             d.put_object("args", args);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("thoxjp182ee8eaebdt225").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("thoxjp182ee8eaebdt225", d).get_object("a")
         }
 
         pub fn jsapi(nn_path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("nn_path", &nn_path);
-            ::flowlang::rustcmd::RustCmd::new("zmzwjn182ee9c7f0ar314").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zmzwjn182ee9c7f0ar314", d).get_object("a")
         }
 
         pub fn libs() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vtnluk1834262fb3fl137e").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("vtnluk1834262fb3fl137e", d).get_array("a")
         }
 
         pub fn login(user: String, pass: String, nn_sessionid: String) -> DataObject {
@@ -1316,7 +1316,7 @@ pub mod app {
             d.put_string("user", &user);
             d.put_string("pass", &pass);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ztizvj182ee99186cp2d2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ztizvj182ee99186cp2d2", d).get_object("a")
         }
 
         pub fn newlib(lib: String, readers: DataArray, writers: DataArray) -> String {
@@ -1324,7 +1324,7 @@ pub mod app {
             d.put_string("lib", &lib);
             d.put_array("readers", readers);
             d.put_array("writers", writers);
-            ::flowlang::rustcmd::RustCmd::new("stskpj183421d8115xd3f").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("stskpj183421d8115xd3f", d).get_string("a")
         }
 
         pub fn read(lib: String, id: String, nn_sessionid: String) -> DataObject {
@@ -1332,13 +1332,13 @@ pub mod app {
             d.put_string("lib", &lib);
             d.put_string("id", &id);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("nyzimq182eabf7339p7c5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nyzimq182eabf7339p7c5", d).get_object("a")
         }
 
         pub fn settings(settings: Data) -> DataObject {
             let mut d = DataObject::new();
             d.set_property("settings", settings);
-            ::flowlang::rustcmd::RustCmd::new("knhvsn182f9997b1dxd04").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("knhvsn182f9997b1dxd04", d).get_object("a")
         }
 
         pub fn spawn(lib: String, ctl: String, cmd: String, args: DataObject) -> DataObject {
@@ -1347,31 +1347,31 @@ pub mod app {
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
             d.put_object("args", args);
-            ::flowlang::rustcmd::RustCmd::new("tvigvw19268109f0fg2a60").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tvigvw19268109f0fg2a60", d).get_object("a")
         }
 
         pub fn timeroff(id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("hompli1835678a4efz2").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("hompli1835678a4efz2", d).get_string("a")
         }
 
         pub fn timeron(id: String, data: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("spjvvp183568021f1o2").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("spjvvp183568021f1o2", d).get_string("a")
         }
 
         pub fn uninstall(app: String) -> String {
             let mut d = DataObject::new();
             d.put_string("app", &app);
-            ::flowlang::rustcmd::RustCmd::new("gttrqg18303bc96c9w898").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("gttrqg18303bc96c9w898", d).get_string("a")
         }
 
         pub fn unique_session_id() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ynpmir183479da2b9r25f8").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ynpmir183479da2b9r25f8", d).get_string("a")
         }
 
         pub fn write(lib: String, id: Data, data: DataObject, readers: Data, writers: Data, nn_sessionid: String) -> DataObject {
@@ -1382,7 +1382,7 @@ pub mod app {
             d.set_property("readers", readers);
             d.set_property("writers", writers);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("yjjxqk18303e75f8atb5a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yjjxqk18303e75f8atb5a", d).get_object("a")
         }
 
     }
@@ -1443,12 +1443,12 @@ pub mod app {
 
         pub fn init() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mjkrmm183e1fdb2d2r8").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("mjkrmm183e1fdb2d2r8", d).get_string("a")
         }
 
         pub fn test_path_traversal() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ixvtqm1a1ee719698y4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ixvtqm1a1ee719698y4", d).get_object("a")
         }
 
     }
@@ -1482,19 +1482,19 @@ pub mod app {
         pub fn hash(file: String) -> String {
             let mut d = DataObject::new();
             d.put_string("file", &file);
-            ::flowlang::rustcmd::RustCmd::new("kgkxpw183664f5554q4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kgkxpw183664f5554q4", d).get_string("a")
         }
 
         pub fn init() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("thtpku18366290644p4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("thtpku18366290644p4", d).get_string("a")
         }
 
         pub fn zip(srcdir: String, destfile: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("srcdir", &srcdir);
             d.put_string("destfile", &destfile);
-            ::flowlang::rustcmd::RustCmd::new("guuqrj1836147b650zd").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("guuqrj1836147b650zd", d).get_boolean("a")
         }
 
     }
@@ -1566,7 +1566,7 @@ pub mod atlas {
         pub fn index(lib: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("hlqomw1a234151865s9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hlqomw1a234151865s9", d).get_object("a")
         }
 
         pub fn graph(focus: String, depth: i64, kinds: String) -> DataObject {
@@ -1574,18 +1574,18 @@ pub mod atlas {
             d.put_string("focus", &focus);
             d.put_int("depth", depth);
             d.put_string("kinds", &kinds);
-            ::flowlang::rustcmd::RustCmd::new("okutts1a23416f341l10").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("okutts1a23416f341l10", d).get_object("a")
         }
 
         pub fn node(addr: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("addr", &addr);
-            ::flowlang::rustcmd::RustCmd::new("iijthp1a234172f28o13").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("iijthp1a234172f28o13", d).get_object("a")
         }
 
         pub fn runtime() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hphlrn1a234587a9ei4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hphlrn1a234587a9ei4", d).get_object("a")
         }
 
         pub fn history(lib: String, since: i64, limit: i64) -> DataObject {
@@ -1593,7 +1593,7 @@ pub mod atlas {
             d.put_string("lib", &lib);
             d.put_int("since", since);
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("uhwlng1a2346778b7q1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uhwlng1a2346778b7q1", d).get_object("a")
         }
 
         pub fn view(op: String, name: String, view: DataObject) -> DataObject {
@@ -1601,12 +1601,12 @@ pub mod atlas {
             d.put_string("op", &op);
             d.put_string("name", &name);
             d.put_object("view", view);
-            ::flowlang::rustcmd::RustCmd::new("pkwyzh1a23470c197p1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pkwyzh1a23470c197p1", d).get_object("a")
         }
 
         pub fn peers() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hwurkj1a234796d06k1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hwurkj1a234796d06k1", d).get_object("a")
         }
 
         pub fn peer_graph(uuid: String, focus: String, depth: i64, kinds: String) -> DataObject {
@@ -1615,7 +1615,7 @@ pub mod atlas {
             d.put_string("focus", &focus);
             d.put_int("depth", depth);
             d.put_string("kinds", &kinds);
-            ::flowlang::rustcmd::RustCmd::new("suiznp1a23479f007i4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("suiznp1a23479f007i4", d).get_object("a")
         }
 
     }
@@ -1624,558 +1624,6 @@ pub mod atlas {
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
-
-    }
-}
-
-pub mod automations {
-    pub mod automations {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn save(automation: Data, regenerate_token: Data, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("automation", automation);
-            d.set_property("regenerate_token", regenerate_token);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ggqsut1a1f009e651o34").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn list() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tirzyi1a1f00bb214r3a").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn get(id: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("yquxrx1a1f00bda4eq3f").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn set_enabled(id: String, enabled: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("id", &id);
-            d.set_property("enabled", enabled);
-            ::flowlang::rustcmd::RustCmd::new("wglljz1a1f00c020eu44").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn duplicate(id: String, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("id", &id);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("oljmph1a1f00c294em49").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn delete(id: String, delete_runs: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("id", &id);
-            d.set_property("delete_runs", delete_runs);
-            ::flowlang::rustcmd::RustCmd::new("vwnlyy1a1f00c510fq4e").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn catalog(nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("kuxvgw1a1f00c78ceg53").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn run_now(id: String, data: Data, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("id", &id);
-            d.set_property("data", data);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("igmwwh1a1f02d994eged").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn webhook(id: Data, token: Data, nn_method: Data, nn_headers: Data, nn_params: Data, nn_body: Data, nn_querystring: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("id", id);
-            d.set_property("token", token);
-            d.set_property("nn_method", nn_method);
-            d.set_property("nn_headers", nn_headers);
-            d.set_property("nn_params", nn_params);
-            d.set_property("nn_body", nn_body);
-            d.set_property("nn_querystring", nn_querystring);
-            ::flowlang::rustcmd::RustCmd::new("yozupg1a1f02dc40etf2").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_records() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wglqhm1a1f03dcdcel4a").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn mcp_oauth_callback(code: Data, state: Data, error: Data, iss: Data, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("code", code);
-            d.set_property("state", state);
-            d.set_property("error", error);
-            d.set_property("iss", iss);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("louvvk1a1f070480ez4").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn preview_schedule(trigger: Data, updated: Data, count: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("trigger", trigger);
-            d.set_property("updated", updated);
-            d.set_property("count", count);
-            ::flowlang::rustcmd::RustCmd::new("zknonw1a1f0afc79as5a").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn descriptions() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rhgpsr1a1f0b3654ew66").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_run(id: String, sample: Data, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("id", &id);
-            d.set_property("sample", sample);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("xltwjy1a1f0b3b00ek6b").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-    }
-    pub mod engine {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn files() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uhmvpu1a1f0081d50p2e").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn check(automation: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("automation", automation);
-            ::flowlang::rustcmd::RustCmd::new("rusohn1a1f01bc00eq6c").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn run(automation: String, trigger_kind: Data, trigger_data: Data, by: Data, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("automation", &automation);
-            d.set_property("trigger_kind", trigger_kind);
-            d.set_property("trigger_data", trigger_data);
-            d.set_property("by", by);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("vzjpov1a1f01fa18ew73").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn cancel(run: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("run", &run);
-            ::flowlang::rustcmd::RustCmd::new("ilolqo1a1f01fdfcek78").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn arm(automation: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("automation", &automation);
-            ::flowlang::rustcmd::RustCmd::new("ltvnjw1a1f02c344egdc").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn disarm(automation: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("automation", &automation);
-            ::flowlang::rustcmd::RustCmd::new("vpqyhn1a1f02e0a0etf7").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn init() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hkstiv1a1f02e344enfc").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn on_timer(automation: String, at: i64) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("automation", &automation);
-            d.put_int("at", at);
-            ::flowlang::rustcmd::RustCmd::new("nmmoph1a1f02e5f4el101").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn on_event(app: String, event: String, data: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("app", &app);
-            d.put_string("event", &event);
-            d.set_property("data", data);
-            ::flowlang::rustcmd::RustCmd::new("jxiwxp1a1f02e898ez106").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_0() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("xzwjwy1a1f02eb3cej10b").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_1() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yuuvwv1a1f02eddcey110").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_2() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lthxix1a1f02f080dk115").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_3() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("xoznym1a1f02f328en11a").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_4() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zikqsl1a1f02f5c8ei11f").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_5() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("oyhzun1a1f02f86ces124").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_6() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qholxp1a1f02fb14ev129").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_7() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uvkotg1a1f02fdb8ek12e").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_8() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tspnzy1a1f03005ceo133").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_9() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("sqmnyu1a1f030320ey138").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_10() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yvkypr1a1f0305ccew13d").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_11() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yyltmr1a1f030870el142").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_12() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yjnhgv1a1f030b14es147").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_13() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qwoljz1a1f030dbcel14c").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_14() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wmuorh1a1f031060es151").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn event_slot_15() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("yvxivh1a1f0312f8ek156").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_templates() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pmjzxt1a1f03d4f4eg3b").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_schedule() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lprqyj1a1f03d7a8em40").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_run() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mzqmui1a1f03da44el45").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-    }
-    pub mod runs {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn list(automation: Data, status: Data, limit: Data, before: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("automation", automation);
-            d.set_property("status", status);
-            d.set_property("limit", limit);
-            d.set_property("before", before);
-            ::flowlang::rustcmd::RustCmd::new("wyvzvn1a1f02008cep7d").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn get(run: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("run", &run);
-            ::flowlang::rustcmd::RustCmd::new("vxgjgk1a1f02031cen82").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn log(run: String, step: String, offset: Data, limit: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("run", &run);
-            d.put_string("step", &step);
-            d.set_property("offset", offset);
-            d.set_property("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("xnuhwo1a1f0205aces87").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn retry(run: String, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("run", &run);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("roujni1a1f020844ek8c").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn delete(run: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("run", &run);
-            ::flowlang::rustcmd::RustCmd::new("hvhzot1a1f020ad8em91").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn prune(automation: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("automation", automation);
-            ::flowlang::rustcmd::RustCmd::new("kthzpl1a1f020d6ceu96").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn settings(keep_runs: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("keep_runs", keep_runs);
-            ::flowlang::rustcmd::RustCmd::new("klylpo1a1f021004en9b").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-    }
-    pub mod scripts {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn run(shell: String, script: Data, argv: Data, cwd: Data, env: Data, stdin: Data, timeout_secs: Data, run_id: Data, step_id: Data, automation_id: Data, redact: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("shell", &shell);
-            d.set_property("script", script);
-            d.set_property("argv", argv);
-            d.set_property("cwd", cwd);
-            d.set_property("env", env);
-            d.set_property("stdin", stdin);
-            d.set_property("timeout_secs", timeout_secs);
-            d.set_property("run_id", run_id);
-            d.set_property("step_id", step_id);
-            d.set_property("automation_id", automation_id);
-            d.set_property("redact", redact);
-            ::flowlang::rustcmd::RustCmd::new("ttzuxq1a1f02aba8et5").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn shells() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("knvpmv1a1f02c968dh11").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn cancel(run_id: String, step_id: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("run_id", &run_id);
-            d.set_property("step_id", step_id);
-            ::flowlang::rustcmd::RustCmd::new("lwxukx1a1f02cbf8eg16").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_scripts() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uugptw1a1f02ce890h1b").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-    }
-    pub mod http {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn request(method: String, url: String, headers: Data, query: Data, json: Data, body: Data, form: Data, timeout_secs: Data, follow_redirects: Data, expect: Data, redact: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("method", &method);
-            d.put_string("url", &url);
-            d.set_property("headers", headers);
-            d.set_property("query", query);
-            d.set_property("json", json);
-            d.set_property("body", body);
-            d.set_property("form", form);
-            d.set_property("timeout_secs", timeout_secs);
-            d.set_property("follow_redirects", follow_redirects);
-            d.set_property("expect", expect);
-            d.set_property("redact", redact);
-            ::flowlang::rustcmd::RustCmd::new("oixvgk1a1f034460eo2b").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_http() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mxnium1a1f0346b4ex30").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-    }
-    pub mod vault {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn core() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zunpun1a1f02b1c0et2").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn list() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pwhtvp1a1f02b554eg7").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn set(name: String, kind: String, value: String, note: Data, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("name", &name);
-            d.put_string("kind", &kind);
-            d.put_string("value", &value);
-            d.set_property("note", note);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("jpqzyh1a1f02b7e8epc").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn delete(name: String, force: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("name", &name);
-            d.set_property("force", force);
-            ::flowlang::rustcmd::RustCmd::new("jhnhjq1a1f02ba74dq11").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn used_by(name: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("name", &name);
-            ::flowlang::rustcmd::RustCmd::new("yuxxsh1a1f02bd04ex16").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_vault() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wnglul1a1f02bf94eq1b").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-    }
-    pub mod mcp {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn client() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qohnvq1a1f0368dcew46").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn servers() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pjkqul1a1f0384ecer4f").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn add_server(server: Data, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("server", server);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("mphhru1a1f038918eu54").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn remove_server(id: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("qwwrlj1a1f038d48el59").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn connect(id: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("yqupqn1a1f039178em5e").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn tools(server: String, refresh: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("server", &server);
-            d.set_property("refresh", refresh);
-            ::flowlang::rustcmd::RustCmd::new("xtmxkn1a1f0393d8er63").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn call(server: String, tool: String, args: Data, fingerprint: Data, timeout_secs: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("server", &server);
-            d.put_string("tool", &tool);
-            d.set_property("args", args);
-            d.set_property("fingerprint", fingerprint);
-            d.set_property("timeout_secs", timeout_secs);
-            ::flowlang::rustcmd::RustCmd::new("mzmptv1a1f03963cem68").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn test_mcp() -> DataObject {
-            let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("gingjl1a1f0398a0eh6d").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn oauth_start(server: String, origin: Data, nn_sessionid: String) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("server", &server);
-            d.set_property("origin", origin);
-            d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("sloqvp1a1f04f500enaa").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-    }
-    pub mod test {
-        use ::ndata::dataobject::DataObject;
-        use ::ndata::dataarray::DataArray;
-        use ::ndata::databytes::DataBytes;
-        use ::ndata::data::Data;
-
-        pub fn echo(value: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("value", value);
-            ::flowlang::rustcmd::RustCmd::new("mzipyw1a1f021258ena0").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn fail(msg: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("msg", msg);
-            ::flowlang::rustcmd::RustCmd::new("ngxkst1a1f0214a8eqa5").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn sleep(ms: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("ms", ms);
-            ::flowlang::rustcmd::RustCmd::new("giwnyl1a1f0216f8dzaa").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn big(bytes: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("bytes", bytes);
-            ::flowlang::rustcmd::RustCmd::new("myoylr1a1f021948eiaf").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn flaky(key: Data, fail_times: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("key", key);
-            d.set_property("fail_times", fail_times);
-            ::flowlang::rustcmd::RustCmd::new("qivrik1a1f021b9cepb4").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn ping(data: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.set_property("data", data);
-            ::flowlang::rustcmd::RustCmd::new("uluxzi1a1f03159cei15b").execute(d).expect("Rust command execution failed").get_object("a")
-        }
 
     }
 }
@@ -2189,13 +1637,13 @@ pub mod calls {
 
         pub fn about() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("luhrtr1a230b81f57l5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("luhrtr1a230b81f57l5", d).get_object("a")
         }
 
         pub fn hello(nn_session: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("nn_session", nn_session);
-            ::flowlang::rustcmd::RustCmd::new("wurmpz1a230bb5617oa").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("wurmpz1a230bb5617oa", d).get_string("a")
         }
 
         pub fn ring(id: String, kind: String, offer: String, nn_session: DataObject) -> String {
@@ -2204,7 +1652,7 @@ pub mod calls {
             d.put_string("kind", &kind);
             d.put_string("offer", &offer);
             d.put_object("nn_session", nn_session);
-            ::flowlang::rustcmd::RustCmd::new("gjumqj1a230bb7c17ke").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("gjumqj1a230bb7c17ke", d).get_string("a")
         }
 
         pub fn answered(id: String, answer: String, nn_session: DataObject) -> String {
@@ -2212,7 +1660,7 @@ pub mod calls {
             d.put_string("id", &id);
             d.put_string("answer", &answer);
             d.put_object("nn_session", nn_session);
-            ::flowlang::rustcmd::RustCmd::new("gkriwt1a230bba217g12").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("gkriwt1a230bba217g12", d).get_string("a")
         }
 
         pub fn remote_hangup(id: String, reason: String, nn_session: DataObject) -> String {
@@ -2220,7 +1668,7 @@ pub mod calls {
             d.put_string("id", &id);
             d.put_string("reason", &reason);
             d.put_object("nn_session", nn_session);
-            ::flowlang::rustcmd::RustCmd::new("txxntm1a230bbc817n16").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("txxntm1a230bbc817n16", d).get_string("a")
         }
 
         pub fn remote_signal(id: String, sigtype: String, sdp: String, nn_session: DataObject) -> String {
@@ -2229,18 +1677,18 @@ pub mod calls {
             d.put_string("sigtype", &sigtype);
             d.put_string("sdp", &sdp);
             d.put_object("nn_session", nn_session);
-            ::flowlang::rustcmd::RustCmd::new("noohkt1a230bbee17k1a").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("noohkt1a230bbee17k1a", d).get_string("a")
         }
 
         pub fn peers() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ukkjju1a230bc1457g1e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ukkjju1a230bc1457g1e", d).get_object("a")
         }
 
         pub fn check(peer: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("peer", &peer);
-            ::flowlang::rustcmd::RustCmd::new("qnzwtz1a230bc3a97j22").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qnzwtz1a230bc3a97j22", d).get_object("a")
         }
 
         pub fn call(peer: String, kind: String, offer: String, tab: String) -> DataObject {
@@ -2249,7 +1697,7 @@ pub mod calls {
             d.put_string("kind", &kind);
             d.put_string("offer", &offer);
             d.put_string("tab", &tab);
-            ::flowlang::rustcmd::RustCmd::new("tzpzgh1a230bc60d7q26").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tzpzgh1a230bc60d7q26", d).get_object("a")
         }
 
         pub fn answer(id: String, sdp: String, tab: String) -> DataObject {
@@ -2257,20 +1705,20 @@ pub mod calls {
             d.put_string("id", &id);
             d.put_string("sdp", &sdp);
             d.put_string("tab", &tab);
-            ::flowlang::rustcmd::RustCmd::new("nzgliu1a230bc8717l2a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nzgliu1a230bc8717l2a", d).get_object("a")
         }
 
         pub fn decline(id: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("zsxwtr1a230bcad57v2e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zsxwtr1a230bcad57v2e", d).get_object("a")
         }
 
         pub fn hangup(id: String, reason: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
             d.put_string("reason", &reason);
-            ::flowlang::rustcmd::RustCmd::new("gzoxzn1a230bcd397p32").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gzoxzn1a230bcd397p32", d).get_object("a")
         }
 
         pub fn signal(id: String, sigtype: String, sdp: String) -> DataObject {
@@ -2278,66 +1726,66 @@ pub mod calls {
             d.put_string("id", &id);
             d.put_string("sigtype", &sigtype);
             d.put_string("sdp", &sdp);
-            ::flowlang::rustcmd::RustCmd::new("qyisox1a230bcf9d7k36").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qyisox1a230bcf9d7k36", d).get_object("a")
         }
 
         pub fn state(id: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("xwplzy1a230bd2017v3a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xwplzy1a230bd2017v3a", d).get_object("a")
         }
 
         pub fn active() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zpzipu1a230bd4657l3e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zpzipu1a230bd4657l3e", d).get_object("a")
         }
 
         pub fn history(peer: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("peer", &peer);
-            ::flowlang::rustcmd::RustCmd::new("tkogxq1a230bd6c97s42").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tkogxq1a230bd6c97s42", d).get_object("a")
         }
 
         pub fn save_chat(id: String, chat: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
             d.put_array("chat", chat);
-            ::flowlang::rustcmd::RustCmd::new("xztqph1a230bd9317n46").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xztqph1a230bd9317n46", d).get_object("a")
         }
 
         pub fn settings() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rpwxqw1a230bdb997k4a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rpwxqw1a230bdb997k4a", d).get_object("a")
         }
 
         pub fn set_setting(key: String, value: Data) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("key", &key);
             d.set_property("value", value);
-            ::flowlang::rustcmd::RustCmd::new("loutgw1a230bde017g4e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("loutgw1a230bde017g4e", d).get_object("a")
         }
 
         pub fn set_allow(peer: String, allow: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("peer", &peer);
             d.put_boolean("allow", allow);
-            ::flowlang::rustcmd::RustCmd::new("illrsi1a230be0697u52").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("illrsi1a230be0697u52", d).get_object("a")
         }
 
         pub fn clear_history() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("iikwos1a230be2d57u56").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("iikwos1a230be2d57u56", d).get_object("a")
         }
 
         pub fn init() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vhyzpt1a230be5417i5a").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("vhyzpt1a230be5417i5a", d).get_string("a")
         }
 
         pub fn media(id: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("iupxhw1a230f70597m35").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("iupxhw1a230f70597m35", d).get_object("a")
         }
 
     }
@@ -2359,34 +1807,34 @@ pub mod camera {
 
         pub fn available() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vjpitv1843dfcd472td7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vjpitv1843dfcd472td7", d).get_object("a")
         }
 
         pub fn events() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vyywsl18495656547m98").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("vyywsl18495656547m98", d).get_array("a")
         }
 
         pub fn init() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lpxgsi18439f44808s89").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("lpxgsi18439f44808s89", d).get_string("a")
         }
 
         pub fn keyframe(timestamp: String) -> String {
             let mut d = DataObject::new();
             d.put_string("timestamp", &timestamp);
-            ::flowlang::rustcmd::RustCmd::new("uypumz184f29704cbs39").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("uypumz184f29704cbs39", d).get_string("a")
         }
 
         pub fn keyframes(nn_path: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_path", &nn_path);
-            ::flowlang::rustcmd::RustCmd::new("zvlkyu184b51974e2qa").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("zvlkyu184b51974e2qa", d).get_string("a")
         }
 
         pub fn last_keyframe() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("kwpmxu1844e0f248am45").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kwpmxu1844e0f248am45", d).get_string("a")
         }
 
         pub fn on_capture(jpg: String, timestamp: i64, mp4: String) -> String {
@@ -2394,24 +1842,24 @@ pub mod camera {
             d.put_string("jpg", &jpg);
             d.put_int("timestamp", timestamp);
             d.put_string("mp4", &mp4);
-            ::flowlang::rustcmd::RustCmd::new("twnymk1844db44f3fve4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("twnymk1844db44f3fve4", d).get_string("a")
         }
 
         pub fn play(nn_path: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_path", &nn_path);
-            ::flowlang::rustcmd::RustCmd::new("guwsgi184b8daca10re").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("guwsgi184b8daca10re", d).get_string("a")
         }
 
         pub fn remove_old() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vgxvrr184f385730fy1da").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("vgxvrr184f385730fy1da", d).get_string("a")
         }
 
         pub fn settings(settings: Data) -> DataObject {
             let mut d = DataObject::new();
             d.set_property("settings", settings);
-            ::flowlang::rustcmd::RustCmd::new("mgyrou18447eaa6c2l78e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mgyrou18447eaa6c2l78e", d).get_object("a")
         }
 
         pub fn snapshot(device: String, format: String, width: String, height: String, rot: String) -> String {
@@ -2421,34 +1869,34 @@ pub mod camera {
             d.put_string("width", &width);
             d.put_string("height", &height);
             d.put_string("rot", &rot);
-            ::flowlang::rustcmd::RustCmd::new("suqirv184446104d3x55").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("suqirv184446104d3x55", d).get_string("a")
         }
 
         pub fn start_recording() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lspkqt18439ff8220ta5").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("lspkqt18439ff8220ta5", d).get_string("a")
         }
 
         pub fn status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("norphu18452a74484p2ed").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("norphu18452a74484p2ed", d).get_object("a")
         }
 
         pub fn stop_recording() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lkiphi1844d32b0f5z24").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("lkiphi1844d32b0f5z24", d).get_string("a")
         }
 
         pub fn live() -> DataBytes {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("sgmxup1869485c680qaa").execute(d).expect("Rust command execution failed").get_bytes("a")
+            ::flowlang::rustcmd::RustCmd::call("sgmxup1869485c680qaa", d).get_bytes("a")
         }
 
         pub fn events_page(since: String, limit: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("since", &since);
             d.put_string("limit", &limit);
-            ::flowlang::rustcmd::RustCmd::new("xuxzml19ff1f4faeau1").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("xuxzml19ff1f4faeau1", d).get_array("a")
         }
 
     }
@@ -2494,7 +1942,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
-            ::flowlang::rustcmd::RustCmd::new("gsxkwg184e3fc96f9s2e1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("gsxkwg184e3fc96f9s2e1", d).get_string("a")
         }
 
         pub fn compile(lib: String, ctl: String, cmd: String) -> DataObject {
@@ -2502,78 +1950,78 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
-            ::flowlang::rustcmd::RustCmd::new("gjssly1834862d5acg37d9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gjssly1834862d5acg37d9", d).get_object("a")
         }
 
         pub fn compile_rust() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mhxogz1858786d9e1scf").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("mhxogz1858786d9e1scf", d).get_string("a")
         }
 
         pub fn install_lib(uuid: String, lib: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("kqgjmx1840a9081cdh172").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("kqgjmx1840a9081cdh172", d).get_boolean("a")
         }
 
         pub fn lib_archive(lib: String, version: i64) -> String {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
             d.put_int("version", version);
-            ::flowlang::rustcmd::RustCmd::new("uykmrm183dbd15cdeu7b").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("uykmrm183dbd15cdeu7b", d).get_string("a")
         }
 
         pub fn lib_info(lib: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("knwozu1840a764abcu135").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("knwozu1840a764abcu135", d).get_object("a")
         }
 
         pub fn rebuild_lib(lib: String) -> String {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("yypums1847731c7fap5").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("yypums1847731c7fap5", d).get_string("a")
         }
 
         pub fn activate_lib(lib: String) -> String {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("lrgoyo19fe9049accu1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("lrgoyo19fe9049accu1", d).get_string("a")
         }
 
         pub fn crate_versions() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wysojo1a052c43c59ha").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wysojo1a052c43c59ha", d).get_object("a")
         }
 
         pub fn update_crates(flowlang: String, ndata: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("flowlang", &flowlang);
             d.put_string("ndata", &ndata);
-            ::flowlang::rustcmd::RustCmd::new("mzhpqp1a052c4c270sc").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mzhpqp1a052c4c270sc", d).get_object("a")
         }
 
         pub fn update_crates_status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("nxnqxj1a052c503b6ke").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nxnqxj1a052c503b6ke", d).get_object("a")
         }
 
         pub fn restart_instance() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zosxwm1a052c55690j10").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("zosxwm1a052c55690j10", d).get_string("a")
         }
 
         pub fn hard_reset(url: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("url", &url);
-            ::flowlang::rustcmd::RustCmd::new("lwnwig1a052f17ecdt4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lwnwig1a052f17ecdt4", d).get_object("a")
         }
 
         pub fn materialize_apps(lib: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("xoxqhg1a1d58553dcz1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xoxqhg1a1d58553dcz1", d).get_object("a")
         }
 
         pub fn refresh_apps(lib: String, apps: DataArray, removed: DataArray) -> DataObject {
@@ -2581,20 +2029,20 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_array("apps", apps);
             d.put_array("removed", removed);
-            ::flowlang::rustcmd::RustCmd::new("ztrojz1a1fa186c0ex1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ztrojz1a1fa186c0ex1", d).get_object("a")
         }
 
         pub fn fetch_lib(uuid: String, lib: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("upgtwj1a24327c7c7n1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("upgtwj1a24327c7c7n1", d).get_object("a")
         }
 
         pub fn activate_libs(libs: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_array("libs", libs);
-            ::flowlang::rustcmd::RustCmd::new("ovuvtu1a24328d6c0w5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ovuvtu1a24328d6c0w5", d).get_object("a")
         }
 
     }
@@ -2609,7 +2057,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("control_name", &control_name);
             d.put_string("cmd_name", &cmd_name);
-            ::flowlang::rustcmd::RustCmd::new("wmjmsm19e30a16655r3439").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wmjmsm19e30a16655r3439", d).get_object("a")
         }
 
         pub fn delete_command(lib: String, control_id: String, cmd_id: String, nn_sessionid: String) -> String {
@@ -2618,7 +2066,7 @@ pub mod dev {
             d.put_string("control_id", &control_id);
             d.put_string("cmd_id", &cmd_id);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("zjkntl19e309a2635o3426").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("zjkntl19e309a2635o3426", d).get_string("a")
         }
 
         pub fn save_command(lib: String, cmd_id: String, lang: String, code: String, imports: String, returntype: String, params: DataArray, desc: String, groups: String, readers: DataArray, nn_sessionid: String) -> String {
@@ -2634,7 +2082,7 @@ pub mod dev {
             d.put_string("groups", &groups);
             d.put_array("readers", readers);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("yqvnwh19e30916b04l3410").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("yqvnwh19e30916b04l3410", d).get_string("a")
         }
 
         pub fn read_command(lib: String, ctl: String, cmd: String) -> DataObject {
@@ -2642,7 +2090,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
-            ::flowlang::rustcmd::RustCmd::new("hkhmnw19e55777c46x41").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hkhmnw19e55777c46x41", d).get_object("a")
         }
 
         pub fn lookup_cmd_id(lib: String, ctl: String, cmd: String) -> String {
@@ -2650,7 +2098,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
-            ::flowlang::rustcmd::RustCmd::new("vpqniv19e558047aeo59").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("vpqniv19e558047aeo59", d).get_string("a")
         }
 
     }
@@ -2667,20 +2115,20 @@ pub mod dev {
             d.put_string("component_type", &component_type);
             d.put_string("name", &name);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ywmyvk19e2d0d215ai2c5b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ywmyvk19e2d0d215ai2c5b", d).get_object("a")
         }
 
         pub fn appdata(data: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("vsxqui18332a86185i159").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vsxqui18332a86185i159", d).get_object("a")
         }
 
         pub fn get_control(lib: String, id: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("ljxttx19e2c502d8bg2ab1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ljxttx19e2c502d8bg2ab1", d).get_object("a")
         }
 
         pub fn get_publish_context(lib: String, control_id: String, nn_sessionid: String) -> DataObject {
@@ -2688,20 +2136,20 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("control_id", &control_id);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("lhknos19e2d258cb6w2c94").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lhknos19e2d258cb6w2c94", d).get_object("a")
         }
 
         pub fn lookup_id(lib: String, name: String) -> String {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
             d.put_string("name", &name);
-            ::flowlang::rustcmd::RustCmd::new("ggkslj19e2c58bb61q2ac8").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ggkslj19e2c58bb61q2ac8", d).get_string("a")
         }
 
         pub fn publishapp(data: DataObject) -> DataArray {
             let mut d = DataObject::new();
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("iwvgmq1835bb194ffo8").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("iwvgmq1835bb194ffo8", d).get_array("a")
         }
 
         pub fn save_control(lib: String, id: String, html: String, css: String, js: String, groups: String, desc: String, readers: DataArray, inline_data: DataObject, nn_sessionid: String) -> String {
@@ -2716,7 +2164,7 @@ pub mod dev {
             d.put_array("readers", readers);
             d.put_object("inline_data", inline_data);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("uwoygr19e2c6bab55r2af6").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("uwoygr19e2c6bab55r2af6", d).get_string("a")
         }
 
     }
@@ -2729,25 +2177,25 @@ pub mod dev {
         pub fn import(url: String) -> String {
             let mut d = DataObject::new();
             d.put_string("url", &url);
-            ::flowlang::rustcmd::RustCmd::new("nnjgwh189dcdca95fq7c").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("nnjgwh189dcdca95fq7c", d).get_string("a")
         }
 
         pub fn list() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lovuhn189dc981ebch2f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lovuhn189dc981ebch2f", d).get_object("a")
         }
 
         pub fn update(lib: String) -> String {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("hioqsq19fe7789bcaj1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("hioqsq19fe7789bcaj1", d).get_string("a")
         }
 
         pub fn remove(lib: String, delete_repository: bool) -> String {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
             d.put_boolean("delete_repository", delete_repository);
-            ::flowlang::rustcmd::RustCmd::new("lumrkn19fe778ea1bu3").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("lumrkn19fe778ea1bu3", d).get_string("a")
         }
 
     }
@@ -2760,13 +2208,13 @@ pub mod dev {
         pub fn get_library_config(id: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("gxysqz19721b331c9r54").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gxysqz19721b331c9r54", d).get_object("a")
         }
 
         pub fn save_library_config(data: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("wjhsqs19720f20d2ct8d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wjhsqs19720f20d2ct8d", d).get_object("a")
         }
 
     }
@@ -2778,12 +2226,12 @@ pub mod dev {
 
         pub fn list_plugins() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zvmhyt19763d3e070i43").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zvmhyt19763d3e070i43", d).get_object("a")
         }
 
         pub fn available() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qhqrkh1a1e0c79732x1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qhqrkh1a1e0c79732x1", d).get_object("a")
         }
 
     }
@@ -2916,24 +2364,24 @@ pub mod dev {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
-            ::flowlang::rustcmd::RustCmd::new("ypmryt19ec1558019m1c2c").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("ypmryt19ec1558019m1c2c", d).get_array("a")
         }
 
         pub fn list_controls(lib: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("nhpgow19e9ddf15a2k6").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("nhpgow19e9ddf15a2k6", d).get_array("a")
         }
 
         pub fn list_libraries() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mtjtsw19e9dd5bcefg1de5").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("mtjtsw19e9dd5bcefg1de5", d).get_array("a")
         }
 
         pub fn add_library(lib: String) -> String {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("kqzknr19ec8a3ea32offa").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kqzknr19ec8a3ea32offa", d).get_string("a")
         }
 
         pub fn upsert_command(lib: String, ctl: String, cmd: String, lang: String, return_type: String, params: DataArray, imports: String, code_body: String, label: String, author: String, nn_sessionid: String) -> DataObject {
@@ -2949,7 +2397,7 @@ pub mod dev {
             d.put_string("label", &label);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ovwolr19ec8c38800z1047").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ovwolr19ec8c38800z1047", d).get_object("a")
         }
 
         pub fn patch_command_body(lib: String, ctl: String, cmd: String, old_snippet: String, new_snippet: String, label: String, author: String, nn_sessionid: String) -> DataObject {
@@ -2962,7 +2410,7 @@ pub mod dev {
             d.put_string("label", &label);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("slvzur19ed5ad5cc7k2c99").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("slvzur19ed5ad5cc7k2c99", d).get_object("a")
         }
 
         pub fn read_command(lib: String, ctl: String, cmd: String) -> DataObject {
@@ -2970,7 +2418,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
-            ::flowlang::rustcmd::RustCmd::new("krpzxz19ed5b4aed9v2cad").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("krpzxz19ed5b4aed9v2cad", d).get_object("a")
         }
 
         pub fn delete_command(lib: String, ctl: String, cmd: String, author: String, nn_sessionid: String) -> DataObject {
@@ -2980,7 +2428,7 @@ pub mod dev {
             d.put_string("cmd", &cmd);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("xqjpyg19ed5c0337dy2cca").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xqjpyg19ed5c0337dy2cca", d).get_object("a")
         }
 
         pub fn search_commands(lib: String, ctl: String, query: String) -> DataArray {
@@ -2988,7 +2436,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("query", &query);
-            ::flowlang::rustcmd::RustCmd::new("shlglp19ed5d11bf9i2cf3").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("shlglp19ed5d11bf9i2cf3", d).get_array("a")
         }
 
         pub fn invoke_command(lib: String, ctl: String, cmd: String, args: DataObject) -> DataObject {
@@ -2997,14 +2445,14 @@ pub mod dev {
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
             d.put_object("args", args);
-            ::flowlang::rustcmd::RustCmd::new("hviwtu19ed5dc7dc5x2d10").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hviwtu19ed5dc7dc5x2d10", d).get_object("a")
         }
 
         pub fn evaluate_rust(imports: String, code: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("imports", &imports);
             d.put_string("code", &code);
-            ::flowlang::rustcmd::RustCmd::new("nwnguj19ee5977c28s1527").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nwnguj19ee5977c28s1527", d).get_object("a")
         }
 
         pub fn read_control_facet(lib: String, ctl: String, facet: String) -> DataObject {
@@ -3012,7 +2460,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("facet", &facet);
-            ::flowlang::rustcmd::RustCmd::new("vwswvs19f95a61d29j3943").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vwswvs19f95a61d29j3943", d).get_object("a")
         }
 
         pub fn patch_control_facet(lib: String, ctl: String, facet: String, old_snippet: String, new_snippet: String, base: String, label: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3026,7 +2474,7 @@ pub mod dev {
             d.put_string("label", &label);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("uyonls19f95a61d2cp3945").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uyonls19f95a61d2cp3945", d).get_object("a")
         }
 
         pub fn list_control_patches(lib: String, ctl: String, limit: i64) -> DataObject {
@@ -3034,7 +2482,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_int("limit", limit);
-            ::flowlang::rustcmd::RustCmd::new("zkjqpy19f95a61d2eu3947").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zkjqpy19f95a61d2eu3947", d).get_object("a")
         }
 
         pub fn set_library_meta(lib: String, desc: String, groups: String) -> DataObject {
@@ -3042,7 +2490,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("desc", &desc);
             d.put_string("groups", &groups);
-            ::flowlang::rustcmd::RustCmd::new("ouqqjw19f95a61d2fu3949").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ouqqjw19f95a61d2fu3949", d).get_object("a")
         }
 
         pub fn set_control_meta(lib: String, ctl: String, desc: String, groups: String) -> DataObject {
@@ -3051,7 +2499,7 @@ pub mod dev {
             d.put_string("ctl", &ctl);
             d.put_string("desc", &desc);
             d.put_string("groups", &groups);
-            ::flowlang::rustcmd::RustCmd::new("trogig19f95a61d30w394b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("trogig19f95a61d30w394b", d).get_object("a")
         }
 
         pub fn set_command_meta(lib: String, ctl: String, cmd: String, desc: String, groups: String, label: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3064,13 +2512,13 @@ pub mod dev {
             d.put_string("label", &label);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("hlsjpo19f95a61d32q394d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hlsjpo19f95a61d32q394d", d).get_object("a")
         }
 
         pub fn list_assets(lib: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("iltsxi19f96bdd724l566d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("iltsxi19f96bdd724l566d", d).get_object("a")
         }
 
         pub fn write_asset(lib: String, name: String, content: String, tempfile: String) -> DataObject {
@@ -3079,7 +2527,7 @@ pub mod dev {
             d.put_string("name", &name);
             d.put_string("content", &content);
             d.put_string("tempfile", &tempfile);
-            ::flowlang::rustcmd::RustCmd::new("vxxmwl19f96bdd725r566f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vxxmwl19f96bdd725r566f", d).get_object("a")
         }
 
         pub fn rename_asset(lib: String, from: String, to: String) -> DataObject {
@@ -3087,14 +2535,14 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("from", &from);
             d.put_string("to", &to);
-            ::flowlang::rustcmd::RustCmd::new("qosxxk19f96bdd725z5671").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qosxxk19f96bdd725z5671", d).get_object("a")
         }
 
         pub fn delete_asset(lib: String, name: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
             d.put_string("name", &name);
-            ::flowlang::rustcmd::RustCmd::new("qvipjk19f96bdd726s5673").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qvipjk19f96bdd726s5673", d).get_object("a")
         }
 
         pub fn read_flow_body(lib: String, ctl: String, cmd: String) -> DataObject {
@@ -3102,7 +2550,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
-            ::flowlang::rustcmd::RustCmd::new("nprqom19f9925517fn789d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nprqom19f9925517fn789d", d).get_object("a")
         }
 
         pub fn write_flow_body(lib: String, ctl: String, cmd: String, body: DataObject, base: String, label: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3115,7 +2563,7 @@ pub mod dev {
             d.put_string("label", &label);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("vksvyz19f99255185j789f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vksvyz19f99255185j789f", d).get_object("a")
         }
 
         pub fn set_timer(lib: String, ctl: String, name: String, cmd: String, start: i64, startunit: String, interval: i64, intervalunit: String, repeat: bool, author: String, nn_sessionid: String) -> DataObject {
@@ -3131,7 +2579,7 @@ pub mod dev {
             d.put_boolean("repeat", repeat);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("kxtnil19f99e8b05bj9cfd").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kxtnil19f99e8b05bj9cfd", d).get_object("a")
         }
 
         pub fn remove_timer(lib: String, ctl: String, name: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3141,7 +2589,7 @@ pub mod dev {
             d.put_string("name", &name);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ppjvhg19f99e8b05fv9cff").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ppjvhg19f99e8b05fv9cff", d).get_object("a")
         }
 
         pub fn set_event_handler(lib: String, ctl: String, name: String, bot: String, event: String, cmd: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3154,7 +2602,7 @@ pub mod dev {
             d.put_string("cmd", &cmd);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("slwolg19f99e8b060l9d01").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("slwolg19f99e8b060l9d01", d).get_object("a")
         }
 
         pub fn remove_event_handler(lib: String, ctl: String, name: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3164,14 +2612,14 @@ pub mod dev {
             d.put_string("name", &name);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("lyqmyx19f99e8b061q9d03").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lyqmyx19f99e8b061q9d03", d).get_object("a")
         }
 
         pub fn read_control_scene(lib: String, ctl: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
-            ::flowlang::rustcmd::RustCmd::new("vtynpg19fa345cd8eyb2ff").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vtynpg19fa345cd8eyb2ff", d).get_object("a")
         }
 
         pub fn write_control_scene(lib: String, ctl: String, scene: DataObject, base: String, label: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3183,7 +2631,7 @@ pub mod dev {
             d.put_string("label", &label);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ltwuws19fa345cd8erb301").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ltwuws19fa345cd8erb301", d).get_object("a")
         }
 
         pub fn delete_library(lib: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3191,7 +2639,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("juhgqn19faf571a9az1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("juhgqn19faf571a9az1", d).get_object("a")
         }
 
         pub fn delete_control(lib: String, ctl: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3200,7 +2648,7 @@ pub mod dev {
             d.put_string("ctl", &ctl);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("tjhhxj19faf577471h1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tjhhxj19faf577471h1", d).get_object("a")
         }
 
         pub fn move_control(lib: String, ctl: String, to_lib: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3210,7 +2658,7 @@ pub mod dev {
             d.put_string("to_lib", &to_lib);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("pyjtgq19fb05aeb0cm1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pyjtgq19fb05aeb0cm1", d).get_object("a")
         }
 
         pub fn set_meta_identity(displayname: String, organization: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3219,12 +2667,12 @@ pub mod dev {
             d.put_string("organization", &organization);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("pxilgw19fb08d4430k1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pxilgw19fb08d4430k1", d).get_object("a")
         }
 
         pub fn get_meta_identity() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lgiozw19fb094fdfau1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lgiozw19fb094fdfau1", d).get_object("a")
         }
 
         pub fn unpublish_app(lib: String, app: String, remove_runtime: bool, author: String, nn_sessionid: String) -> DataObject {
@@ -3234,7 +2682,7 @@ pub mod dev {
             d.put_boolean("remove_runtime", remove_runtime);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ijyuys19fb09ff451g1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ijyuys19fb09ff451g1", d).get_object("a")
         }
 
         pub fn set_plugin(name: String, target_lib: String, target_ctl: String, plugin_lib: String, plugin_ctl: String, selector: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3247,7 +2695,7 @@ pub mod dev {
             d.put_string("selector", &selector);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("owxtlg19fb3b6cfd6v1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("owxtlg19fb3b6cfd6v1", d).get_object("a")
         }
 
         pub fn remove_plugin(name: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3255,7 +2703,7 @@ pub mod dev {
             d.put_string("name", &name);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("znpnwu19fb3b71711u3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("znpnwu19fb3b71711u3", d).get_object("a")
         }
 
         pub fn set_tags(lib: String, ctl: String, cmd: String, tags: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3266,7 +2714,7 @@ pub mod dev {
             d.put_string("tags", &tags);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("vsxqpy19fb84a1ba4m1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vsxqpy19fb84a1ba4m1", d).get_object("a")
         }
 
         pub fn set_groups(lib: String, ctl: String, cmd: String, groups: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3277,7 +2725,7 @@ pub mod dev {
             d.put_string("groups", &groups);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ywwgiq19fb84a4e57h3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ywwgiq19fb84a4e57h3", d).get_object("a")
         }
 
         pub fn set_command_imports(lib: String, ctl: String, cmd: String, imports: String, label: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3289,12 +2737,12 @@ pub mod dev {
             d.put_string("label", &label);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("opoush19fbdfbfefbn1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("opoush19fbdfbfefbn1", d).get_object("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ioyipx19feee23f1bq1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ioyipx19feee23f1bq1", d).get_object("a")
         }
 
         pub fn create_control(lib: String, name: String, desc: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3304,7 +2752,7 @@ pub mod dev {
             d.put_string("desc", &desc);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("isnhix1a108282fe6n3c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("isnhix1a108282fe6n3c", d).get_object("a")
         }
 
         pub fn find(kind: String, lib: String, ctl: String, cmd: String, name: String, id: String, source_kind: String, query: String) -> DataObject {
@@ -3317,7 +2765,7 @@ pub mod dev {
             d.put_string("id", &id);
             d.put_string("source_kind", &source_kind);
             d.put_string("query", &query);
-            ::flowlang::rustcmd::RustCmd::new("zhwgvy1a10c906584k214").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zhwgvy1a10c906584k214", d).get_object("a")
         }
 
         pub fn trace_flow(lib: String, ctl: String, cmd: String, args: DataObject, nn_sessionid: String) -> DataObject {
@@ -3327,7 +2775,7 @@ pub mod dev {
             d.put_string("cmd", &cmd);
             d.put_object("args", args);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("msuuqu1a165e00598r1161").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("msuuqu1a165e00598r1161", d).get_object("a")
         }
 
         pub fn check_python(lib: String, ctl: String, cmd: String) -> DataObject {
@@ -3335,7 +2783,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
-            ::flowlang::rustcmd::RustCmd::new("tgzgxv1a19e04dfe3g1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tgzgxv1a19e04dfe3g1", d).get_object("a")
         }
 
         pub fn check_js(lib: String, ctl: String, cmd: String) -> DataObject {
@@ -3343,7 +2791,7 @@ pub mod dev {
             d.put_string("lib", &lib);
             d.put_string("ctl", &ctl);
             d.put_string("cmd", &cmd);
-            ::flowlang::rustcmd::RustCmd::new("uuowqh1a1a0efa6baj1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uuowqh1a1a0efa6baj1", d).get_object("a")
         }
 
         pub fn patch_journal(op: String, lib: String, ctl: String, to_lib: String, entry: DataObject, limit: i64, dry_run: bool, nn_sessionid: String) -> DataObject {
@@ -3356,7 +2804,7 @@ pub mod dev {
             d.put_int("limit", limit);
             d.put_boolean("dry_run", dry_run);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("klvnjy1a1c17d9880h47").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("klvnjy1a1c17d9880h47", d).get_object("a")
         }
 
         pub fn convert_patch_journals(lib: String, ctl: String, limit: i64, dry_run: bool, nn_sessionid: String) -> DataObject {
@@ -3366,7 +2814,7 @@ pub mod dev {
             d.put_int("limit", limit);
             d.put_boolean("dry_run", dry_run);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("wtturu1a1c1872c7av89").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wtturu1a1c1872c7av89", d).get_object("a")
         }
 
     }
@@ -3389,7 +2837,7 @@ pub mod dev {
             d.put_string("verb", &verb);
             d.put_array("args", args);
             d.put_string("mode", &mode);
-            ::flowlang::rustcmd::RustCmd::new("nqypsj1a02428c568n8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nqypsj1a02428c568n8", d).get_object("a")
         }
 
         pub fn read(repo: String, verb: String, args: DataArray) -> DataObject {
@@ -3397,7 +2845,7 @@ pub mod dev {
             d.put_string("repo", &repo);
             d.put_string("verb", &verb);
             d.put_array("args", args);
-            ::flowlang::rustcmd::RustCmd::new("gnwoym1a02428f099ra").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gnwoym1a02428f099ra", d).get_object("a")
         }
 
         pub fn write(repo: String, verb: String, args: DataArray) -> DataObject {
@@ -3405,7 +2853,7 @@ pub mod dev {
             d.put_string("repo", &repo);
             d.put_string("verb", &verb);
             d.put_array("args", args);
-            ::flowlang::rustcmd::RustCmd::new("qxjlkg1a024290af0wc").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qxjlkg1a024290af0wc", d).get_object("a")
         }
 
         pub fn remote_op(repo: String, verb: String, args: DataArray) -> DataObject {
@@ -3413,7 +2861,7 @@ pub mod dev {
             d.put_string("repo", &repo);
             d.put_string("verb", &verb);
             d.put_array("args", args);
-            ::flowlang::rustcmd::RustCmd::new("kjjhrz1a0242924e2ke").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kjjhrz1a0242924e2ke", d).get_object("a")
         }
 
         pub fn set_repo(name: String, path: String, origin: String, role: String, autocommit: bool, author: String, nn_sessionid: String) -> DataObject {
@@ -3425,7 +2873,7 @@ pub mod dev {
             d.put_boolean("autocommit", autocommit);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ztnxkn1a0242976cdh10").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ztnxkn1a0242976cdh10", d).get_object("a")
         }
 
         pub fn remove_repo(name: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3433,24 +2881,24 @@ pub mod dev {
             d.put_string("name", &name);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ohzpil1a02429afb3x12").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ohzpil1a02429afb3x12", d).get_object("a")
         }
 
         pub fn repos() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qnmlxy1a02429d988k14").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qnmlxy1a02429d988k14", d).get_object("a")
         }
 
         pub fn autocommit_sweep() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("xlqhrg1a02521633dv7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xlqhrg1a02521633dv7", d).get_object("a")
         }
 
         pub fn merge_to_master(repo: String, branch: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
             d.put_string("branch", &branch);
-            ::flowlang::rustcmd::RustCmd::new("rwuprt1a05cfd1d26o118").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rwuprt1a05cfd1d26o118", d).get_object("a")
         }
 
         pub fn abandon_branch(repo: String, branch: String, discard: bool, delete_remote: bool, next_branch: String) -> DataObject {
@@ -3460,20 +2908,20 @@ pub mod dev {
             d.put_boolean("discard", discard);
             d.put_boolean("delete_remote", delete_remote);
             d.put_string("next_branch", &next_branch);
-            ::flowlang::rustcmd::RustCmd::new("hgoiwu1a05cfe25f6g11c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hgoiwu1a05cfe25f6g11c", d).get_object("a")
         }
 
         pub fn set_autocommit(name: String, autocommit: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("name", &name);
             d.put_boolean("autocommit", autocommit);
-            ::flowlang::rustcmd::RustCmd::new("hzykqu1a05d00c1a3r124").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hzykqu1a05d00c1a3r124", d).get_object("a")
         }
 
         pub fn store_status(repo: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
-            ::flowlang::rustcmd::RustCmd::new("olzqvh1a05d34239fp1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("olzqvh1a05d34239fp1", d).get_object("a")
         }
 
         pub fn commit_unit(repo: String, lib: String, ctl: String, message: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3484,42 +2932,42 @@ pub mod dev {
             d.put_string("message", &message);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("rgkipv1a05d34ad79m3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rgkipv1a05d34ad79m3", d).get_object("a")
         }
 
         pub fn repo_state(repo: String, fetch: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
             d.put_boolean("fetch", fetch);
-            ::flowlang::rustcmd::RustCmd::new("uptjzh1a0733cce74r7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uptjzh1a0733cce74r7", d).get_object("a")
         }
 
         pub fn start_branch(repo: String, branch: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
             d.put_string("branch", &branch);
-            ::flowlang::rustcmd::RustCmd::new("ymlwwx1a0733d3513t9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ymlwwx1a0733d3513t9", d).get_object("a")
         }
 
         pub fn update_from_master(repo: String, branch: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
             d.put_string("branch", &branch);
-            ::flowlang::rustcmd::RustCmd::new("wrwzmq1a0733d8548hb").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wrwzmq1a0733d8548hb", d).get_object("a")
         }
 
         pub fn carry_branch(repo: String, branch: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
             d.put_string("branch", &branch);
-            ::flowlang::rustcmd::RustCmd::new("ljkngp1a0740a1c47j1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ljkngp1a0740a1c47j1", d).get_object("a")
         }
 
         pub fn untrack_generated(repo: String, message: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("repo", &repo);
             d.put_string("message", &message);
-            ::flowlang::rustcmd::RustCmd::new("slhoyo1a0740a96d8s3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("slhoyo1a0740a96d8s3", d).get_object("a")
         }
 
         pub fn commit_paths(repo: String, paths: DataArray, message: String, author: String, nn_sessionid: String) -> DataObject {
@@ -3529,7 +2977,7 @@ pub mod dev {
             d.put_string("message", &message);
             d.put_string("author", &author);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("syixmu1a1c65a566fh1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("syixmu1a1c65a566fh1", d).get_object("a")
         }
 
         pub fn after_update(repo: String, old_head: String, new_head: String) -> DataObject {
@@ -3537,7 +2985,7 @@ pub mod dev {
             d.put_string("repo", &repo);
             d.put_string("old_head", &old_head);
             d.put_string("new_head", &new_head);
-            ::flowlang::rustcmd::RustCmd::new("gjymhm1a1fa195533h4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gjymhm1a1fa195533h4", d).get_object("a")
         }
 
         pub fn overlay(op: String, repo: String, lib: String, entry: DataObject) -> DataObject {
@@ -3546,7 +2994,7 @@ pub mod dev {
             d.put_string("repo", &repo);
             d.put_string("lib", &lib);
             d.put_object("entry", entry);
-            ::flowlang::rustcmd::RustCmd::new("ktslky1a1fba9bd72u1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ktslky1a1fba9bd72u1", d).get_object("a")
         }
 
     }
@@ -3595,7 +3043,7 @@ pub mod dev {
             let mut d = DataObject::new();
             d.put_object("state", state);
             d.put_object("pick", pick);
-            ::flowlang::rustcmd::RustCmd::new("kwjhgp1a16a026788s1c8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kwjhgp1a16a026788s1c8", d).get_object("a")
         }
 
         pub fn run(body: DataObject, args: DataObject, policy: String, budget: i64) -> DataObject {
@@ -3604,7 +3052,7 @@ pub mod dev {
             d.put_object("args", args);
             d.put_string("policy", &policy);
             d.put_int("budget", budget);
-            ::flowlang::rustcmd::RustCmd::new("qktspz1a16a0b52e9u214").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qktspz1a16a0b52e9u214", d).get_object("a")
         }
 
         pub fn validate(body: DataObject, args: DataObject, events: DataArray) -> DataObject {
@@ -3612,7 +3060,7 @@ pub mod dev {
             d.put_object("body", body);
             d.put_object("args", args);
             d.put_array("events", events);
-            ::flowlang::rustcmd::RustCmd::new("phmyms1a16a0b6cbfw216").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("phmyms1a16a0b6cbfw216", d).get_object("a")
         }
 
         pub fn parity(lib: String, ctl: String, cmd: String, args: DataObject, presets: DataObject, policy: String) -> DataObject {
@@ -3623,7 +3071,7 @@ pub mod dev {
             d.put_object("args", args);
             d.put_object("presets", presets);
             d.put_string("policy", &policy);
-            ::flowlang::rustcmd::RustCmd::new("uzuhpw1a16a0b877fz218").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uzuhpw1a16a0b877fz218", d).get_object("a")
         }
 
         pub fn drive(state: DataObject, mode: String, pick: DataObject, target: DataObject, budget: i64) -> DataObject {
@@ -3633,25 +3081,25 @@ pub mod dev {
             d.put_object("pick", pick);
             d.put_object("target", target);
             d.put_int("budget", budget);
-            ::flowlang::rustcmd::RustCmd::new("iijpnu1a16a2cc451mc1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("iijpnu1a16a2cc451mc1", d).get_object("a")
         }
 
         pub fn debug_reap() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("xuyiro1a16a466259h99").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xuyiro1a16a466259h99", d).get_object("a")
         }
 
         pub fn debug_stop(session: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("session", &session);
-            ::flowlang::rustcmd::RustCmd::new("lojxro1a16a467d30i9b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lojxro1a16a467d30i9b", d).get_object("a")
         }
 
         pub fn debug_set_breakpoints(session: String, list: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("session", &session);
             d.put_array("list", list);
-            ::flowlang::rustcmd::RustCmd::new("lyxgmp1a16a4698d4x9d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lyxgmp1a16a4698d4x9d", d).get_object("a")
         }
 
         pub fn debug_step(session: String, mode: String, pick: DataObject) -> DataObject {
@@ -3659,13 +3107,13 @@ pub mod dev {
             d.put_string("session", &session);
             d.put_string("mode", &mode);
             d.put_object("pick", pick);
-            ::flowlang::rustcmd::RustCmd::new("wojtzq1a16a46b4bcy9f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wojtzq1a16a46b4bcy9f", d).get_object("a")
         }
 
         pub fn debug_state(session: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("session", &session);
-            ::flowlang::rustcmd::RustCmd::new("tgoxzr1a16a46d1d9ja2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tgoxzr1a16a46d1d9ja2", d).get_object("a")
         }
 
         pub fn debug_start(lib: String, ctl: String, cmd: String, body: DataObject, args: DataObject) -> DataObject {
@@ -3675,7 +3123,7 @@ pub mod dev {
             d.put_string("cmd", &cmd);
             d.put_object("body", body);
             d.put_object("args", args);
-            ::flowlang::rustcmd::RustCmd::new("nmmhrq1a16a46ef33ra4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nmmhrq1a16a46ef33ra4", d).get_object("a")
         }
 
         pub fn run_flow(lib: String, ctl: String, cmd: String, args: DataObject, events: i64, budget: i64, nn_sessionid: String) -> DataObject {
@@ -3687,7 +3135,7 @@ pub mod dev {
             d.put_int("events", events);
             d.put_int("budget", budget);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("zixhvt1a1921dffe4of5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zixhvt1a1921dffe4of5", d).get_object("a")
         }
 
     }
@@ -3707,7 +3155,7 @@ pub mod dev {
         pub fn index(lib: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lib", &lib);
-            ::flowlang::rustcmd::RustCmd::new("liktqq1a1d0627555v2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("liktqq1a1d0627555v2", d).get_object("a")
         }
 
         pub fn query(lib: String, ctl: String, kinds: String, query: String, limit: i64, nn_sessionid: String) -> DataObject {
@@ -3718,12 +3166,180 @@ pub mod dev {
             d.put_string("query", &query);
             d.put_int("limit", limit);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("rmyhtz1a1d062caa1m4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rmyhtz1a1d062caa1m4", d).get_object("a")
         }
 
         pub fn status() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("xxnqrs1a1d063005aq6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xxnqrs1a1d063005aq6", d).get_object("a")
+        }
+
+    }
+}
+
+pub mod dudeapi {
+    pub mod dudeapi {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn character(id: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("id", &id);
+            ::flowlang::rustcmd::RustCmd::call("zxsmqt19938ad344em46", d).get_object("a")
+        }
+
+        pub fn characters() -> DataArray {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ptjuru199383729del2afd", d).get_array("a")
+        }
+
+        pub fn get_all_stats(lora_ids: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lora_ids", &lora_ids);
+            ::flowlang::rustcmd::RustCmd::call("lvkhvi199390758dbj1e", d).get_object("a")
+        }
+
+        pub fn get_media_upload_url(filename: String, filetype: String, filesize: i64, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("filename", &filename);
+            d.put_string("filetype", &filetype);
+            d.put_int("filesize", filesize);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("oysjmo19953ae9eb9u9cb", d).get_object("a")
+        }
+
+        pub fn get_r2_presigned_post(filename: String, filesize: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("filename", &filename);
+            d.put_int("filesize", filesize);
+            ::flowlang::rustcmd::RustCmd::call("xutjtj19954c032a7i259", d).get_object("a")
+        }
+
+        pub fn get_user_votes(nn_headers: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.set_property("nn_headers", nn_headers);
+            ::flowlang::rustcmd::RustCmd::call("zgstnn19938cca6cbx36", d).get_object("a")
+        }
+
+        pub fn is_upload_done(uid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("uid", &uid);
+            ::flowlang::rustcmd::RustCmd::call("igvwsx199451df7can3b", d).get_object("a")
+        }
+
+        pub fn login(username: String, password: String, create: bool, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("username", &username);
+            d.put_string("password", &password);
+            d.put_boolean("create", create);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("moyzyq1993dea2a5dl656", d).get_object("a")
+        }
+
+        pub fn logout(nn_session: DataObject) -> String {
+            let mut d = DataObject::new();
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("qrqzhu1993de924c5s651", d).get_string("a")
+        }
+
+        pub fn r2_complete_multipart_upload(key: String, uploadId: String, parts: DataArray, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("key", &key);
+            d.put_string("uploadId", &uploadId);
+            d.put_array("parts", parts);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("kkpjxz19954108e84vbb", d).get_object("a")
+        }
+
+        pub fn r2_get_multipart_presigned_url(key: String, uploadId: String, partNumber: i64, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("key", &key);
+            d.put_string("uploadId", &uploadId);
+            d.put_int("partNumber", partNumber);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("roqqzs19954b0d9c5k234", d).get_object("a")
+        }
+
+        pub fn r2_start_multipart_upload(filename: String, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("filename", &filename);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("npthvy19953c9d61fg1e", d).get_object("a")
+        }
+
+        pub fn sessioninfo(nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("kqhgkn1993dda2b44t62d", d).get_object("a")
+        }
+
+        pub fn start_upload(filename: String, filesize: i64, nn_session: DataObject) -> String {
+            let mut d = DataObject::new();
+            d.put_string("filename", &filename);
+            d.put_int("filesize", filesize);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("rljzyw19944f461ebjd2", d).get_string("a")
+        }
+
+        pub fn tags(id: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("id", &id);
+            ::flowlang::rustcmd::RustCmd::call("wqgthn19938bb98f5r26", d).get_object("a")
+        }
+
+        pub fn update_character_entity(character_data: DataObject, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("character_data", character_data);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("guvsnj1994355d9e6w64d", d).get_object("a")
+        }
+
+        pub fn update_lora_post(character_id: String, lora_id: String, lora_name: String, base_model: String, trigger_words: String, description: String, media: DataArray, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("character_id", &character_id);
+            d.put_string("lora_id", &lora_id);
+            d.put_string("lora_name", &lora_name);
+            d.put_string("base_model", &base_model);
+            d.put_string("trigger_words", &trigger_words);
+            d.put_string("description", &description);
+            d.put_array("media", media);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("txhwol1993f52e9aew3f", d).get_object("a")
+        }
+
+        pub fn update_media_order(character_id: String, lora_id: String, new_media_order: DataArray) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("character_id", &character_id);
+            d.put_string("lora_id", &lora_id);
+            d.put_array("new_media_order", new_media_order);
+            ::flowlang::rustcmd::RustCmd::call("iwpvmt19924098ab0taaa", d).get_object("a")
+        }
+
+        pub fn upload_chunk(upload_id: String, chunk_index: i64, chunk_data: String) -> String {
+            let mut d = DataObject::new();
+            d.put_string("upload_id", &upload_id);
+            d.put_int("chunk_index", chunk_index);
+            d.put_string("chunk_data", &chunk_data);
+            ::flowlang::rustcmd::RustCmd::call("hgiutm19945125d3fr1f", d).get_string("a")
+        }
+
+        pub fn vote(category: String, nn_headers: Data, lora: String, value: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("category", &category);
+            d.set_property("nn_headers", nn_headers);
+            d.put_string("lora", &lora);
+            d.put_int("value", value);
+            ::flowlang::rustcmd::RustCmd::call("mzyups1991f6de270z1f1", d).get_object("a")
+        }
+
+        pub fn delete_lora(character_id: String, lora_id: String, nn_session: DataObject) -> bool {
+            let mut d = DataObject::new();
+            d.put_string("character_id", &character_id);
+            d.put_string("lora_id", &lora_id);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("iujkhk1998d94bfccn116", d).get_boolean("a")
         }
 
     }
@@ -3739,7 +3355,7 @@ pub mod files {
         pub fn list_dir(path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("ortlrv1a1acf70b79i47").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ortlrv1a1acf70b79i47", d).get_object("a")
         }
 
         pub fn propfind(path: String, href_prefix: String, depth: String, request_xml: String) -> String {
@@ -3748,33 +3364,32 @@ pub mod files {
             d.put_string("href_prefix", &href_prefix);
             d.put_string("depth", &depth);
             d.put_string("request_xml", &request_xml);
-            ::flowlang::rustcmd::RustCmd::new("lkrnty1a1ad082598jc4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("lkrnty1a1ad082598jc4", d).get_string("a")
         }
 
         pub fn get_file(path: String) -> String {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("xoxynz1a1ad08644cwc7").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("xoxynz1a1ad08644cwc7", d).get_string("a")
         }
 
         pub fn make_collection(path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("mxzpit1a1ad1915b1v1ac").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mxzpit1a1ad1915b1v1ac", d).get_object("a")
         }
 
         pub fn delete_path(path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("mlkrim1a1ad195821n1af").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mlkrim1a1ad195821n1af", d).get_object("a")
         }
 
-        pub fn put_file(path: String, content: Data, nn_session: DataObject) -> DataObject {
+        pub fn put_file(path: String, content: Data) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
             d.set_property("content", content);
-            d.put_object("nn_session", nn_session);
-            ::flowlang::rustcmd::RustCmd::new("hhyigz1a1ad1c6753s1d7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hhyigz1a1ad1c6753s1d7", d).get_object("a")
         }
 
         pub fn dav(nn_method: String, nn_path: String, nn_headers: DataObject, nn_body: Data) -> DataObject {
@@ -3783,13 +3398,13 @@ pub mod files {
             d.put_string("nn_path", &nn_path);
             d.put_object("nn_headers", nn_headers);
             d.set_property("nn_body", nn_body);
-            ::flowlang::rustcmd::RustCmd::new("lsknnh1a1ae3844ebuc9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lsknnh1a1ae3844ebuc9", d).get_object("a")
         }
 
         pub fn resolve_path(path: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("znqlyo1a1ae6442f0g14").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("znqlyo1a1ae6442f0g14", d).get_object("a")
         }
 
         pub fn dav_tree(operation: String, source: String, destination: String, overwrite: String) -> DataObject {
@@ -3798,22 +3413,38 @@ pub mod files {
             d.put_string("source", &source);
             d.put_string("destination", &destination);
             d.put_string("overwrite", &overwrite);
-            ::flowlang::rustcmd::RustCmd::new("uzhykj1a1b0eade9fg63f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uzhykj1a1b0eade9fg63f", d).get_object("a")
         }
 
-        pub fn peerdav(nn_method: String, nn_path: String, nn_headers: DataObject, nn_body: Data) -> DataObject {
-            let mut d = DataObject::new();
-            d.put_string("nn_method", &nn_method);
-            d.put_string("nn_path", &nn_path);
-            d.put_object("nn_headers", nn_headers);
-            d.set_property("nn_body", nn_body);
-            ::flowlang::rustcmd::RustCmd::new("jpknvu1a1c8192cb7n1").execute(d).expect("Rust command execution failed").get_object("a")
-        }
-
-        pub fn zip_dir(path: String) -> String {
+        pub fn start_upload(path: String, size: i64, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("mwnzrp1a1c8956395o1").execute(d).expect("Rust command execution failed").get_string("a")
+            d.put_int("size", size);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("uwyhth1a1b356053di5e8", d).get_object("a")
+        }
+
+        pub fn write_upload_chunk(upload_id: String, offset: i64, nn_sessionid: String, nn_body: Data) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("upload_id", &upload_id);
+            d.put_int("offset", offset);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            d.set_property("nn_body", nn_body);
+            ::flowlang::rustcmd::RustCmd::call("rgzlkk1a1b3561000n5ea", d).get_object("a")
+        }
+
+        pub fn finish_upload(upload_id: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("upload_id", &upload_id);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("timmwu1a1b35702bbq5ee", d).get_object("a")
+        }
+
+        pub fn abort_upload(upload_id: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("upload_id", &upload_id);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("povzlx1a1b3570d1ex5f0", d).get_object("a")
         }
 
     }
@@ -3830,31 +3461,31 @@ pub mod fillmore {
             let mut d = DataObject::new();
             d.put_string("pub_key", &pub_key);
             d.put_string("store_id", &store_id);
-            ::flowlang::rustcmd::RustCmd::new("kuirmy19605c4c036j12f").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kuirmy19605c4c036j12f", d).get_string("a")
         }
 
         pub fn authorize_store_upload(pub_key: String) -> String {
             let mut d = DataObject::new();
             d.put_string("pub_key", &pub_key);
-            ::flowlang::rustcmd::RustCmd::new("rjkuxu19605afb230hf0").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("rjkuxu19605afb230hf0", d).get_string("a")
         }
 
         pub fn check_if_paused() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uomxyj1946cb84b28l62").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uomxyj1946cb84b28l62", d).get_object("a")
         }
 
         pub fn check_queue(tasks: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_array("tasks", tasks);
-            ::flowlang::rustcmd::RustCmd::new("jrptzg194ed145660h40").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jrptzg194ed145660h40", d).get_object("a")
         }
 
         pub fn do_synchronous(job: DataObject, parentlog: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
             d.put_array("parentlog", parentlog);
-            ::flowlang::rustcmd::RustCmd::new("wjogzs19534d621eeu17").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wjogzs19534d621eeu17", d).get_object("a")
         }
 
         pub fn gudrun_upload(jobid: String, file: String, fname: String) -> bool {
@@ -3862,29 +3493,29 @@ pub mod fillmore {
             d.put_string("jobid", &jobid);
             d.put_string("file", &file);
             d.put_string("fname", &fname);
-            ::flowlang::rustcmd::RustCmd::new("gknspy18d9a4e9409s92").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("gknspy18d9a4e9409s92", d).get_boolean("a")
         }
 
         pub fn info() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hzgqwg1959c309237k5a5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hzgqwg1959c309237k5a5", d).get_object("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lpptju18d95581943ue3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lpptju18d95581943ue3", d).get_object("a")
         }
 
         pub fn launch_runpod(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("mgrjvr1962ac3bbdepe2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mgrjvr1962ac3bbdepe2", d).get_object("a")
         }
 
         pub fn oneshot_progress(data: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("snvmoi18d956b077at113").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("snvmoi18d956b077at113", d).get_object("a")
         }
 
         pub fn oneshot_upload(jobid: String, filename: String, uuid: String, streamid: i64) -> bool {
@@ -3893,29 +3524,29 @@ pub mod fillmore {
             d.put_string("filename", &filename);
             d.put_string("uuid", &uuid);
             d.put_int("streamid", streamid);
-            ::flowlang::rustcmd::RustCmd::new("jxsmjg18d956ce475g11a").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("jxsmjg18d956ce475g11a", d).get_boolean("a")
         }
 
         pub fn pause(pause: bool, allowone: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_boolean("pause", pause);
             d.put_boolean("allowone", allowone);
-            ::flowlang::rustcmd::RustCmd::new("vupxsh1946c67ba79o5b4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vupxsh1946c67ba79o5b4", d).get_object("a")
         }
 
         pub fn raw() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("woxywl196365f8af1n5f1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("woxywl196365f8af1n5f1", d).get_object("a")
         }
 
         pub fn rip() -> i64 {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("holvlp19119c26565le").execute(d).expect("Rust command execution failed").get_int("a")
+            ::flowlang::rustcmd::RustCmd::call("holvlp19119c26565le", d).get_int("a")
         }
 
         pub fn prune() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tyvpty19cee8b425aq208").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tyvpty19cee8b425aq208", d).get_string("a")
         }
 
     }
@@ -3928,27 +3559,27 @@ pub mod fillmore {
         pub fn add_job(job: DataObject) -> bool {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("wlxlps194ebe4accaje8").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("wlxlps194ebe4accaje8", d).get_boolean("a")
         }
 
         pub fn get_next(tasks: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_array("tasks", tasks);
-            ::flowlang::rustcmd::RustCmd::new("jpwmmy194ec4eede0h1d6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jpwmmy194ec4eede0h1d6", d).get_object("a")
         }
 
         pub fn get_queue(name: String, _do_not_use_: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("name", &name);
             d.put_string("_do_not_use_", &_do_not_use_);
-            ::flowlang::rustcmd::RustCmd::new("vyonpg194ebccb895pb0").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("vyonpg194ebccb895pb0", d).get_array("a")
         }
 
         pub fn synchronous_job(job: DataObject, parentlog: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
             d.put_array("parentlog", parentlog);
-            ::flowlang::rustcmd::RustCmd::new("ownzur1953468c7b6w915").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ownzur1953468c7b6w915", d).get_object("a")
         }
 
     }
@@ -3961,68 +3592,78 @@ pub mod fillmore {
         pub fn launch_worker(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("hzxlqh195a008419bk1c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hzxlqh195a008419bk1c", d).get_object("a")
         }
 
         pub fn merge_loras(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("mxotri19773b680ddh2d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mxotri19773b680ddh2d", d).get_object("a")
         }
 
         pub fn video_to_lora(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("iwgkgz1958b602464w1c4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("iwgkgz1958b602464w1c4", d).get_object("a")
         }
 
         pub fn oneshot(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("hpovqp19c92292802o2da").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hpovqp19c92292802o2da", d).get_object("a")
         }
 
         pub fn lora_to_mhm(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("tnppoo1a0a9d501f7j1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tnppoo1a0a9d501f7j1", d).get_object("a")
         }
 
         pub fn test_mhm_retry_policy() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uqyzwj1a1ccf47411v1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uqyzwj1a1ccf47411v1", d).get_object("a")
         }
 
         pub fn test_pose_control_step() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ptgvvv1a1da6e2694v7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ptgvvv1a1da6e2694v7", d).get_object("a")
         }
 
         pub fn route_standalone(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ykgkgg1a1db114d6bp1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ykgkgg1a1db114d6bp1", d).get_string("a")
         }
 
         pub fn test_gpu_choice() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ihwmgi1a1e00073aey13").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ihwmgi1a1e00073aey13", d).get_object("a")
         }
 
         pub fn launcher_poll() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ljipvn1a1e027ae76r3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ljipvn1a1e027ae76r3", d).get_object("a")
         }
 
         pub fn test_launcher_claim() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vtszvn1a1e02826b8w6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vtszvn1a1e02826b8w6", d).get_object("a")
         }
 
         pub fn test_runpod_v2() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rtoyhh1a1e603376em3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rtoyhh1a1e603376em3", d).get_object("a")
         }
+
+    }
+}
+
+pub mod flowfixtures {
+    pub mod callees {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
 
     }
 }
@@ -4038,67 +3679,67 @@ pub mod genmore {
             let mut d = DataObject::new();
             d.put_string("png", &png);
             d.put_object("info", info);
-            ::flowlang::rustcmd::RustCmd::new("lnulwp195e86d5a90q59").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("lnulwp195e86d5a90q59", d).get_boolean("a")
         }
 
         pub fn build_archive(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("hiiqxs195de3ab57bu3b1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hiiqxs195de3ab57bu3b1", d).get_object("a")
         }
 
         pub fn default_bad_tags() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("njnlyo195dd7075f9j1e5").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("njnlyo195dd7075f9j1e5", d).get_array("a")
         }
 
         pub fn download_checkpoint(checkpoint: String) -> String {
             let mut d = DataObject::new();
             d.put_string("checkpoint", &checkpoint);
-            ::flowlang::rustcmd::RustCmd::new("tkviqz195e2ccd7f3u2f6").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tkviqz195e2ccd7f3u2f6", d).get_string("a")
         }
 
         pub fn download_lora(lora_id: String, store_id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("lora_id", &lora_id);
             d.put_string("store_id", &store_id);
-            ::flowlang::rustcmd::RustCmd::new("jlsuui195dd6e3574w1dd").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jlsuui195dd6e3574w1dd", d).get_string("a")
         }
 
         pub fn install_realesrgan() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("oozvmq195dd9d0bd5r253").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("oozvmq195dd9d0bd5r253", d).get_object("a")
         }
 
         pub fn parse_tags(tags: DataObject, bad_tags: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("tags", tags);
             d.put_array("bad_tags", bad_tags);
-            ::flowlang::rustcmd::RustCmd::new("uqiwlg1977adc5af8w2f2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uqiwlg1977adc5af8w2f2", d).get_object("a")
         }
 
         pub fn pg_bad_tags() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wgjxlq195dd715c21w1ea").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("wgjxlq195dd715c21w1ea", d).get_array("a")
         }
 
         pub fn quantize(safetensors_path: String, gguf_path: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("safetensors_path", &safetensors_path);
             d.put_string("gguf_path", &gguf_path);
-            ::flowlang::rustcmd::RustCmd::new("sysplj197abd7bcddtd7").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("sysplj197abd7bcddtd7", d).get_boolean("a")
         }
 
         pub fn read_lora_tags(lora: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lora", &lora);
-            ::flowlang::rustcmd::RustCmd::new("gpqkol195dd73f84ar1f2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gpqkol195dd73f84ar1f2", d).get_object("a")
         }
 
         pub fn sha256sum(path: String) -> String {
             let mut d = DataObject::new();
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("ujkqht195e871daa8x69").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ujkqht195e871daa8x69", d).get_string("a")
         }
 
         pub fn tags_to_prompt(o: DataObject, trigger: String, gender: String, num_tags: i64, random: bool) -> String {
@@ -4108,7 +3749,7 @@ pub mod genmore {
             d.put_string("gender", &gender);
             d.put_int("num_tags", num_tags);
             d.put_boolean("random", random);
-            ::flowlang::rustcmd::RustCmd::new("kulxum1977ad9c4f7x2e9").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kulxum1977ad9c4f7x2e9", d).get_string("a")
         }
 
         pub fn upscale(image: String, width: i64, height: i64) -> DataObject {
@@ -4116,68 +3757,68 @@ pub mod genmore {
             d.put_string("image", &image);
             d.put_int("width", width);
             d.put_int("height", height);
-            ::flowlang::rustcmd::RustCmd::new("okozkm195dec8d39dv126").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("okozkm195dec8d39dv126", d).get_object("a")
         }
 
         pub fn upscale_dir(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("jnzupn195e863fb5ct41").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jnzupn195e863fb5ct41", d).get_object("a")
         }
 
         pub fn upscaler_compact() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("nqwwgn195dee500b7i166").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nqwwgn195dee500b7i166", d).get_object("a")
         }
 
         pub fn upscaler_esrgan() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("jlhnyj195dee5dbebt16b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jlhnyj195dee5dbebt16b", d).get_object("a")
         }
 
         pub fn upscaler_realesrgan() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("gnpvqs195dee6cd9cr170").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gnpvqs195dee6cd9cr170", d).get_object("a")
         }
 
         pub fn write_lora_tags(lora_path: String, tags: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lora_path", &lora_path);
             d.put_object("tags", tags);
-            ::flowlang::rustcmd::RustCmd::new("ouywjj19774a75f04o244").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ouywjj19774a75f04o244", d).get_object("a")
         }
 
         pub fn write_png_info(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("lymkiy195e8702242l62").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lymkiy195e8702242l62", d).get_object("a")
         }
 
         pub fn get_gpu_name() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("jmlmik19d10c92bffx5c").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jmlmik19d10c92bffx5c", d).get_string("a")
         }
 
         pub fn install_spandrel() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tivuqo19e5b8fa5f8pa21").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tivuqo19e5b8fa5f8pa21", d).get_object("a")
         }
 
         pub fn upscaler_spandrel(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("voziuk19e5baffa2axc0c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("voziuk19e5baffa2axc0c", d).get_object("a")
         }
 
         pub fn upscale_dir_spandrel(dir: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("dir", &dir);
-            ::flowlang::rustcmd::RustCmd::new("lwygwn19ee71bec69q585").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lwygwn19ee71bec69q585", d).get_object("a")
         }
 
         pub fn install_aitk() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("sqijpg1a233e9d620vd").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("sqijpg1a233e9d620vd", d).get_object("a")
         }
 
     }
@@ -4189,13 +3830,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qnugzn19db260b817p326").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qnugzn19db260b817p326", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("rukzss19db2639df5p330").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rukzss19db2639df5p330", d).get_object("a")
         }
 
     }
@@ -4208,24 +3849,24 @@ pub mod genmore {
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ygsjvv195e2812487s241").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ygsjvv195e2812487s241", d).get_object("a")
         }
 
         pub fn generate_batch(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("livqzr197b6b9dc9dp36").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("livqzr197b6b9dc9dp36", d).get_object("a")
         }
 
         pub fn generate_clip(jobid: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("glmuxt197b70cfdd1j8d").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("glmuxt197b70cfdd1j8d", d).get_boolean("a")
         }
 
         pub fn generate_flash_attn() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vlyvrp197b74f413do17").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vlyvrp197b74f413do17", d).get_object("a")
         }
 
         pub fn generate_latents(jobid: String, quantized: bool, width: i64, height: i64, cfg: f64, steps: i64, seed: i64) -> bool {
@@ -4237,40 +3878,40 @@ pub mod genmore {
             d.put_float("cfg", cfg);
             d.put_int("steps", steps);
             d.put_int("seed", seed);
-            ::flowlang::rustcmd::RustCmd::new("juivvy197b750cd13g1d").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("juivvy197b750cd13g1d", d).get_boolean("a")
         }
 
         pub fn generate_quantized(job: DataObject) -> bool {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("yxqojp197abb3e1d7u86").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("yxqojp197abb3e1d7u86", d).get_boolean("a")
         }
 
         pub fn generate_t5(jobid: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("zmghum197b6cf94b5g69").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("zmghum197b6cf94b5g69", d).get_boolean("a")
         }
 
         pub fn get_basemodel() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tqqjlj197b6e3cdc5k2e").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tqqjlj197b6e3cdc5k2e", d).get_string("a")
         }
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pwsmkz195e27758fbx228").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pwsmkz195e27758fbx228", d).get_object("a")
         }
 
         pub fn install_klein() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pvkzpn19cecd3b81cx4b5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pvkzpn19cecd3b81cx4b5", d).get_object("a")
         }
 
         pub fn merge(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("xwvpqz1977eafebbfz6c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xwvpqz1977eafebbfz6c", d).get_object("a")
         }
 
         pub fn merge_to_basemodel(jobid: String, lora_ids: DataArray, lora_scales: DataArray) -> String {
@@ -4278,13 +3919,13 @@ pub mod genmore {
             d.put_string("jobid", &jobid);
             d.put_array("lora_ids", lora_ids);
             d.put_array("lora_scales", lora_scales);
-            ::flowlang::rustcmd::RustCmd::new("jnjzhu197b6089976i57").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jnjzhu197b6089976i57", d).get_string("a")
         }
 
         pub fn quantize_basemodel(jobid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("pwvury197b69aabf4t23").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("pwvury197b69aabf4t23", d).get_string("a")
         }
 
         pub fn render_latents(jobid: String, width: i64, height: i64, cfg: f64, steps: i64, seed: i64) -> bool {
@@ -4295,13 +3936,13 @@ pub mod genmore {
             d.put_float("cfg", cfg);
             d.put_int("steps", steps);
             d.put_int("seed", seed);
-            ::flowlang::rustcmd::RustCmd::new("jjukjl197b8888847j31").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("jjukjl197b8888847j31", d).get_boolean("a")
         }
 
         pub fn generate_klein(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("otswkt19cece2768dg5af").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("otswkt19cece2768dg5af", d).get_object("a")
         }
 
     }
@@ -4314,64 +3955,64 @@ pub mod genmore {
         pub fn combine_loras(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("joygtt19773c188b7p48").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("joygtt19773c188b7p48", d).get_object("a")
         }
 
         pub fn dataset_to_nsfw_src_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("rxoqtg19b7f6e5c4bx91").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rxoqtg19b7f6e5c4bx91", d).get_object("a")
         }
 
         pub fn generate_images(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("mnuilr195d92c2c1cj13e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mnuilr195d92c2c1cj13e", d).get_object("a")
         }
 
         pub fn generate_prompts(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("lmzjnt195dd670012i1c3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lmzjnt195dd670012i1c3", d).get_object("a")
         }
 
         pub fn lora_to_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ropgmg1977994100an13").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ropgmg1977994100an13", d).get_object("a")
         }
 
         pub fn install_promptgen() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("umslgn19d348bd3d5t5bd").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("umslgn19d348bd3d5t5bd", d).get_object("a")
         }
 
         pub fn make_dataset_nsfw(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("nsoyyz19fc1f77b52y83d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nsoyyz19fc1f77b52y83d", d).get_object("a")
         }
 
         pub fn install_image_edit() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("shosru19fc2e3d9ffm44").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("shosru19fc2e3d9ffm44", d).get_object("a")
         }
 
         pub fn image_edit(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("qptrls1a10767f55exc33").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qptrls1a10767f55exc33", d).get_object("a")
         }
 
         pub fn dataset_edit(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("tziolu1a1078325f8gc70").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tziolu1a1078325f8gc70", d).get_object("a")
         }
 
         pub fn test_control_job() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("kjlxro1a1da688d79z7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kjlxro1a1da688d79z7", d).get_object("a")
         }
 
     }
@@ -4383,13 +4024,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mjkjlr195dd976eedh244").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mjkjlr195dd976eedh244", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("igullg195dda41a7fp266").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("igullg195dda41a7fp266", d).get_object("a")
         }
 
     }
@@ -4401,13 +4042,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tlhijo19f05e2874dy1024").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tlhijo19f05e2874dy1024", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("nxihwv19f089c88a7n1643").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nxihwv19f089c88a7n1643", d).get_object("a")
         }
 
     }
@@ -4420,28 +4061,28 @@ pub mod genmore {
         pub fn generate_text(prompt: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("prompt", &prompt);
-            ::flowlang::rustcmd::RustCmd::new("pykyim195dd6a8e73j1ce").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pykyim195dd6a8e73j1ce", d).get_object("a")
         }
 
         pub fn generate_text_sync(prompt: String) -> String {
             let mut d = DataObject::new();
             d.put_string("prompt", &prompt);
-            ::flowlang::rustcmd::RustCmd::new("gwmgln195dd6b9374i1d3").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("gwmgln195dd6b9374i1d3", d).get_string("a")
         }
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ozltqq195da1dfa4bib7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ozltqq195da1dfa4bib7", d).get_object("a")
         }
 
         pub fn load() -> bool {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("trprzy195da6f9a5bq16c").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("trprzy195da6f9a5bq16c", d).get_boolean("a")
         }
 
         pub fn unload() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vnhiqy195da736d32h178").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vnhiqy195da736d32h178", d).get_object("a")
         }
 
     }
@@ -4453,13 +4094,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("jxihkq19c42d8e231q64b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jxihkq19c42d8e231q64b", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ztogpx19c43760b11v8a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ztogpx19c43760b11v8a", d).get_object("a")
         }
 
     }
@@ -4471,13 +4112,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("txrnir1996447dfd7u98").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("txrnir1996447dfd7u98", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("snzztu199644d193eiaa").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("snzztu199644d193eiaa", d).get_object("a")
         }
 
     }
@@ -4490,18 +4131,18 @@ pub mod genmore {
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("twrkom195e2c888ffs2e5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("twrkom195e2c888ffs2e5", d).get_object("a")
         }
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("gjtgxy195e28e7ce2x262").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gjtgxy195e28e7ce2x262", d).get_object("a")
         }
 
         pub fn merge(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("iunplh1977402fc0avda").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("iunplh1977402fc0avda", d).get_object("a")
         }
 
     }
@@ -4513,13 +4154,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("giwspj1964973187fh95").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("giwspj1964973187fh95", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("myonlo1964974aaebp9b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("myonlo1964974aaebp9b", d).get_object("a")
         }
 
     }
@@ -4531,13 +4172,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("joulym198f10cb858hcb1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("joulym198f10cb858hcb1", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("gjpurw198f10e2549gcc9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gjpurw198f10e2549gcc9", d).get_object("a")
         }
 
     }
@@ -4550,7 +4191,7 @@ pub mod genmore {
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("xxjsor19af5170586v2f8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xxjsor19af5170586v2f8", d).get_object("a")
         }
 
         pub fn image_replace(src_dir: String, dest_dir: String, work_dir: String, subject: String, to_replace: String, replace_with: String, color_source: String, log: DataArray) -> DataObject {
@@ -4563,17 +4204,17 @@ pub mod genmore {
             d.put_string("replace_with", &replace_with);
             d.put_string("color_source", &color_source);
             d.put_array("log", log);
-            ::flowlang::rustcmd::RustCmd::new("pxjmim19b7ed5f296sc8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pxjmim19b7ed5f296sc8", d).get_object("a")
         }
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("psqmui19af5149445z2f0").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("psqmui19af5149445z2f0", d).get_object("a")
         }
 
         pub fn install_image_replace() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lntrho19b7e700c19j739").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lntrho19b7e700c19j739", d).get_object("a")
         }
 
         pub fn face_swap(src_dir: String, dest_dir: String, work_dir: String, target_person: String, lora_path: String, trigger_word: String, log: DataArray) -> DataObject {
@@ -4585,7 +4226,7 @@ pub mod genmore {
             d.put_string("lora_path", &lora_path);
             d.put_string("trigger_word", &trigger_word);
             d.put_array("log", log);
-            ::flowlang::rustcmd::RustCmd::new("zzpwiz19d0203bc2ai778").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zzpwiz19d0203bc2ai778", d).get_object("a")
         }
 
     }
@@ -4597,18 +4238,18 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tqztjs19f4c1a6b19he4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tqztjs19f4c1a6b19he4", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("onhisw19f4c21d2d9rf8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("onhisw19f4c21d2d9rf8", d).get_object("a")
         }
 
         pub fn install_control() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("zxjoyg1a1da5c445an1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zxjoyg1a1da5c445an1", d).get_object("a")
         }
 
     }
@@ -4620,13 +4261,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("umvuiw1a173a7a1d3k1c6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("umvuiw1a173a7a1d3k1c6", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("xvtmus1a173a82034p1c9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xvtmus1a173a82034p1c9", d).get_object("a")
         }
 
     }
@@ -4638,13 +4279,13 @@ pub mod genmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qtihmg1a233ea5520q10").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qtihmg1a233ea5520q10", d).get_object("a")
         }
 
         pub fn generate(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("qvpmsn1a233eaf590p13").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qvpmsn1a233eaf590p13", d).get_object("a")
         }
 
     }
@@ -4663,14 +4304,14 @@ pub mod grabmore {
             d.put_float("threshold", threshold);
             d.put_int("num_threads", num_threads);
             d.set_property("ref_img", ref_img);
-            ::flowlang::rustcmd::RustCmd::new("kwvvkg1919ea53d88p7ef").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kwvvkg1919ea53d88p7ef", d).get_object("a")
         }
 
         pub fn download_from_store(dir: String, upload_ids: DataArray) -> String {
             let mut d = DataObject::new();
             d.put_string("dir", &dir);
             d.put_array("upload_ids", upload_ids);
-            ::flowlang::rustcmd::RustCmd::new("yvitxp194fb1c0bdaq124").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("yvitxp194fb1c0bdaq124", d).get_string("a")
         }
 
         pub fn download_video(url: String, dir: String, max_downloads: i64, upload_ids: DataArray) -> DataObject {
@@ -4679,7 +4320,7 @@ pub mod grabmore {
             d.put_string("dir", &dir);
             d.put_int("max_downloads", max_downloads);
             d.put_array("upload_ids", upload_ids);
-            ::flowlang::rustcmd::RustCmd::new("jjwngv1916c2a405eu329").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jjwngv1916c2a405eu329", d).get_object("a")
         }
 
         pub fn extract_raw(workdir: String, fps: f64, num_threads: i64, clean: bool, target_count: i64) -> DataObject {
@@ -4689,12 +4330,12 @@ pub mod grabmore {
             d.put_int("num_threads", num_threads);
             d.put_boolean("clean", clean);
             d.put_int("target_count", target_count);
-            ::flowlang::rustcmd::RustCmd::new("pmkpqj1916c3970acy351").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pmkpqj1916c3970acy351", d).get_object("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qxquzu1934fd1e5b3i6ec").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qxquzu1934fd1e5b3i6ec", d).get_object("a")
         }
 
         pub fn instagram_to_dataset(channel: String, count: i64, crop: bool, tag: bool, trigger: String) -> String {
@@ -4704,19 +4345,19 @@ pub mod grabmore {
             d.put_boolean("crop", crop);
             d.put_boolean("tag", tag);
             d.put_string("trigger", &trigger);
-            ::flowlang::rustcmd::RustCmd::new("niwztk193b77c7e32r38").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("niwztk193b77c7e32r38", d).get_string("a")
         }
 
         pub fn media_info(filename: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("filename", &filename);
-            ::flowlang::rustcmd::RustCmd::new("gkpvjo1916c30a7c7w33a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gkpvjo1916c30a7c7w33a", d).get_object("a")
         }
 
         pub fn python_require(requirements: DataArray) -> String {
             let mut d = DataObject::new();
             d.put_array("requirements", requirements);
-            ::flowlang::rustcmd::RustCmd::new("xlvjwl193b2f2499bx9fb").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("xlvjwl193b2f2499bx9fb", d).get_string("a")
         }
 
         pub fn url_to_dataset(url: String, trigger: String, crop: bool, tag: bool, upload_ids: DataArray) -> String {
@@ -4726,13 +4367,13 @@ pub mod grabmore {
             d.put_boolean("crop", crop);
             d.put_boolean("tag", tag);
             d.put_array("upload_ids", upload_ids);
-            ::flowlang::rustcmd::RustCmd::new("jqmozw1916c23d998t318").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jqmozw1916c23d998t318", d).get_string("a")
         }
 
         pub fn oneshot_data(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("yzvsvm19c99cc298aj4c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yzvsvm19c99cc298aj4c", d).get_object("a")
         }
 
     }
@@ -4744,14 +4385,14 @@ pub mod grabmore {
 
         pub fn crop_and_sort() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("xkygrg1919eadb21et806").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xkygrg1919eadb21et806", d).get_object("a")
         }
 
         pub fn prepare_dataset(workdir: String, num_steps: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("workdir", &workdir);
             d.put_int("num_steps", num_steps);
-            ::flowlang::rustcmd::RustCmd::new("pkshih1921b8e6ea5u62").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pkshih1921b8e6ea5u62", d).get_object("a")
         }
 
     }
@@ -4763,7 +4404,7 @@ pub mod grabmore {
 
         pub fn install() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mmxmln193b2ee8a7at9ef").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("mmxmln193b2ee8a7at9ef", d).get_string("a")
         }
 
     }
@@ -4775,20 +4416,20 @@ pub mod grabmore {
 
         pub fn install_tag() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("kothns19c246ba45fi51").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kothns19c246ba45fi51", d).get_object("a")
         }
 
         pub fn tag(dir: String, trigger: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("dir", &dir);
             d.put_string("trigger", &trigger);
-            ::flowlang::rustcmd::RustCmd::new("pmuuwj1924389c1f6g4f88").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pmuuwj1924389c1f6g4f88", d).get_object("a")
         }
 
         pub fn load_dataset_tags(dir: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("dir", &dir);
-            ::flowlang::rustcmd::RustCmd::new("mymphw19c24be520ar71").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mymphw19c24be520ar71", d).get_object("a")
         }
 
     }
@@ -4801,115 +4442,115 @@ pub mod grabmore {
         pub fn build_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("lmrioy1952fddfe3dye2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lmrioy1952fddfe3dye2", d).get_object("a")
         }
 
         pub fn build_src_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ijylrt1952f253939zce").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ijylrt1952f253939zce", d).get_object("a")
         }
 
         pub fn clean(job: DataObject) -> bool {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("plkurx198ab2d56dbo1141").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("plkurx198ab2d56dbo1141", d).get_boolean("a")
         }
 
         pub fn crop(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("yuhtgw1952fa90053p67").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yuhtgw1952fa90053p67", d).get_object("a")
         }
 
         pub fn download(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("kxjzyk19500d55ccen96").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kxjzyk19500d55ccen96", d).get_object("a")
         }
 
         pub fn download_from_instagram(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ryigwv1955827d2b5y2e3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ryigwv1955827d2b5y2e3", d).get_object("a")
         }
 
         pub fn download_from_instagram_with_selenium(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("nroqmg19591a2b69ei46a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nroqmg19591a2b69ei46a", d).get_object("a")
         }
 
         pub fn download_from_store(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("lwpgjy194fb20dda9k131").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lwpgjy194fb20dda9k131", d).get_object("a")
         }
 
         pub fn download_from_url(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("onlrgl194fcc2fff0o76").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("onlrgl194fcc2fff0o76", d).get_object("a")
         }
 
         pub fn extract(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("xiinkx19500df5262z16").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xiinkx19500df5262z16", d).get_object("a")
         }
 
         pub fn instagram_to_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("huvoiz19558529026i344").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("huvoiz19558529026i344", d).get_object("a")
         }
 
         pub fn instagram_to_dataset_with_selenium(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("hrznhz19591b1114eo48c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hrznhz19591b1114eo48c", d).get_object("a")
         }
 
         pub fn instagram_to_src_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ygxlwt1959a712925y1b9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ygxlwt1959a712925y1b9", d).get_object("a")
         }
 
         pub fn instagram_to_src_dataset_with_selenium(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("yyshtv19595216576oc62").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yyshtv19595216576oc62", d).get_object("a")
         }
 
         pub fn media_to_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("vwnkjt1952f69afd9s171").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vwnkjt1952f69afd9s171", d).get_object("a")
         }
 
         pub fn media_to_src_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("gutrst1952fa7476dg61").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gutrst1952fa7476dg61", d).get_object("a")
         }
 
         pub fn src_dataset_to_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("lnnulg195ab5f4f36h97").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lnnulg195ab5f4f36h97", d).get_object("a")
         }
 
         pub fn tag(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("xiujot1952fc1db3ewa1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xiujot1952fc1db3ewa1", d).get_object("a")
         }
 
         pub fn import_lora(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ugwquh1a0ed2d2e4ct3c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ugwquh1a0ed2d2e4ct3c", d).get_object("a")
         }
 
     }
@@ -4924,7 +4565,7 @@ pub mod grabmore {
             d.put_array("video_files", video_files);
             d.put_string("frames_root", &frames_root);
             d.put_float("fps", fps);
-            ::flowlang::rustcmd::RustCmd::new("lnvzjg19c00a3930aq33").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("lnvzjg19c00a3930aq33", d).get_boolean("a")
         }
 
         pub fn extract_raw_frames(video_files: DataArray, frames_dir: String, output_dir: String, fps: f64, target_image_count: i64) -> String {
@@ -4934,7 +4575,7 @@ pub mod grabmore {
             d.put_string("output_dir", &output_dir);
             d.put_float("fps", fps);
             d.put_int("target_image_count", target_image_count);
-            ::flowlang::rustcmd::RustCmd::new("ntxpvr19c203276a4r4a").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ntxpvr19c203276a4r4a", d).get_string("a")
         }
 
         pub fn extract_segments(video_files: DataArray, ref_img_path: String, output_dir: String, frames_dir: String, fps: f64, max_total_duration: f64, max_clip: f64, is_strict: bool) -> DataArray {
@@ -4947,7 +4588,7 @@ pub mod grabmore {
             d.put_float("max_total_duration", max_total_duration);
             d.put_float("max_clip", max_clip);
             d.put_boolean("is_strict", is_strict);
-            ::flowlang::rustcmd::RustCmd::new("xnpmwh19be5b15c38r22f").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("xnpmwh19be5b15c38r22f", d).get_array("a")
         }
 
         pub fn generate_auto_reference(frames_dir: String, root: String, input_ref: Data) -> String {
@@ -4955,13 +4596,13 @@ pub mod grabmore {
             d.put_string("frames_dir", &frames_dir);
             d.put_string("root", &root);
             d.set_property("input_ref", input_ref);
-            ::flowlang::rustcmd::RustCmd::new("tzrljv19c0080c958m62").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tzrljv19c0080c958m62", d).get_string("a")
         }
 
         pub fn prepare_source_video(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("purvvp19bffe75b63n19e1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("purvvp19bffe75b63n19e1", d).get_object("a")
         }
 
     }
@@ -4984,43 +4625,43 @@ pub mod gudrun {
         pub fn list_jobs(include_done: bool) -> DataArray {
             let mut d = DataObject::new();
             d.put_boolean("include_done", include_done);
-            ::flowlang::rustcmd::RustCmd::new("ttprrx19290fbecean997").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("ttprrx19290fbecean997", d).get_array("a")
         }
 
         pub fn make_job_done(jobid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("hguwll1929704f401y2fe").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("hguwll1929704f401y2fe", d).get_string("a")
         }
 
         pub fn read_last_3_days_job_data() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hmxujm1973121cc01p1cc").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("hmxujm1973121cc01p1cc", d).get_array("a")
         }
 
         pub fn refund_job(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("pwmwwy19297bf3f59w19b").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("pwmwwy19297bf3f59w19b", d).get_string("a")
         }
 
         pub fn resubmit(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("tkkwol194dc3ad91cq673").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tkkwol194dc3ad91cq673", d).get_object("a")
         }
 
         pub fn set_job_error(jobid: String, errorcode: String) -> String {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
             d.put_string("errorcode", &errorcode);
-            ::flowlang::rustcmd::RustCmd::new("gisowm19297acb02bm16f").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("gisowm19297acb02bm16f", d).get_string("a")
         }
 
         pub fn update_job(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ijgrkv198c7bfeb1fsa21").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ijgrkv198c7bfeb1fsa21", d).get_object("a")
         }
 
     }
@@ -5055,7 +4696,7 @@ pub mod gudrun {
             let mut d = DataObject::new();
             d.put_object("msg", msg);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("oxjvuw193dc1a28bbl56d").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("oxjvuw193dc1a28bbl56d", d).get_string("a")
         }
 
     }
@@ -5068,7 +4709,7 @@ pub mod gudrun {
         pub fn thumbnails(id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("sxvmtw19dd52c5a04y5e").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("sxvmtw19dd52c5a04y5e", d).get_string("a")
         }
 
     }
@@ -5109,7 +4750,7 @@ pub mod gudrun {
         pub fn is_upload_done(uid: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("uid", &uid);
-            ::flowlang::rustcmd::RustCmd::new("lyuvlh1950bcd58b0sf7").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("lyuvlh1950bcd58b0sf7", d).get_boolean("a")
         }
 
         pub fn start_upload(filename: String, filesize: i64, nn_sessionid: String) -> String {
@@ -5117,7 +4758,7 @@ pub mod gudrun {
             d.put_string("filename", &filename);
             d.put_int("filesize", filesize);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("uwswok1934b73fd5bxbe").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("uwswok1934b73fd5bxbe", d).get_string("a")
         }
 
         pub fn upload_chunk(upload_id: String, chunk_index: i64, chunk_data: String) -> String {
@@ -5125,7 +4766,7 @@ pub mod gudrun {
             d.put_string("upload_id", &upload_id);
             d.put_int("chunk_index", chunk_index);
             d.put_string("chunk_data", &chunk_data);
-            ::flowlang::rustcmd::RustCmd::new("zzvzxl1934b7a4994wcf").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("zzvzxl1934b7a4994wcf", d).get_string("a")
         }
 
     }
@@ -5148,31 +4789,31 @@ pub mod gudrun {
             d.put_string("filename", &filename);
             d.put_string("uuid", &uuid);
             d.put_int("streamid", streamid);
-            ::flowlang::rustcmd::RustCmd::new("jhhjzv18d3c130709s79").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("jhhjzv18d3c130709s79", d).get_boolean("a")
         }
 
         pub fn balance(nn_sessionid: String) -> i64 {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("vqggnm18ce0962f77h41").execute(d).expect("Rust command execution failed").get_int("a")
+            ::flowlang::rustcmd::RustCmd::call("vqggnm18ce0962f77h41", d).get_int("a")
         }
 
         pub fn calculate_price(job: DataObject) -> i64 {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("rwjslg1929792650ey132").execute(d).expect("Rust command execution failed").get_int("a")
+            ::flowlang::rustcmd::RustCmd::call("rwjslg1929792650ey132", d).get_int("a")
         }
 
         pub fn dataset_thumbnails(id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("xstyok19ddabea7c9u138").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("xstyok19ddabea7c9u138", d).get_string("a")
         }
 
         pub fn deletemyaccount(nn_sessionid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("usojnh196681eab3es1ba").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("usojnh196681eab3es1ba", d).get_string("a")
         }
 
         pub fn download(storeid: String, jobid: String, extension: String) -> String {
@@ -5180,7 +4821,7 @@ pub mod gudrun {
             d.put_string("storeid", &storeid);
             d.put_string("jobid", &jobid);
             d.put_string("extension", &extension);
-            ::flowlang::rustcmd::RustCmd::new("tnhvhp18f5dd70d61o17").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tnhvhp18f5dd70d61o17", d).get_string("a")
         }
 
         pub fn finish(id: String, tk: String, data: DataObject) -> String {
@@ -5188,51 +4829,51 @@ pub mod gudrun {
             d.put_string("id", &id);
             d.put_string("tk", &tk);
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("nknijq18ccd24461dqc").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("nknijq18ccd24461dqc", d).get_string("a")
         }
 
         pub fn hold(id: String, nn_sessionid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("hrhgqy18cdff1d4f3j150").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("hrhgqy18cdff1d4f3j150", d).get_string("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uurxvo18ccd09cff1o14d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uurxvo18ccd09cff1o14d", d).get_object("a")
         }
 
         pub fn job(permalink: String, jobid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("permalink", &permalink);
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("ohvjth18cdb5eee1dr62").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ohvjth18cdb5eee1dr62", d).get_object("a")
         }
 
         pub fn jobs(permalink: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("permalink", &permalink);
-            ::flowlang::rustcmd::RustCmd::new("skxphp18cdb5ca51eg5a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("skxphp18cdb5ca51eg5a", d).get_object("a")
         }
 
         pub fn join(nn_sessionid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("nzsywz18cdf79f2f6m44").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("nzsywz18cdf79f2f6m44", d).get_string("a")
         }
 
         pub fn loras(nn_sessionid: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("rgsvtv18cf62e36d7m54").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("rgsvtv18cf62e36d7m54", d).get_array("a")
         }
 
         pub fn permalink(nn_path: String, nn_sessionid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_path", &nn_path);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("juovhm18cdf27b025z4e").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("juovhm18cdf27b025z4e", d).get_string("a")
         }
 
         pub fn progress(id: String, tk: String, data: DataObject) -> String {
@@ -5240,79 +4881,79 @@ pub mod gudrun {
             d.put_string("id", &id);
             d.put_string("tk", &tk);
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("myqswi18cd7a0dc5em55").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("myqswi18cd7a0dc5em55", d).get_string("a")
         }
 
         pub fn rebuild_index() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tgvhhv195905f1806p196").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tgvhhv195905f1806p196", d).get_object("a")
         }
 
         pub fn register(uuid: String, pubkey: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
             d.put_string("pubkey", &pubkey);
-            ::flowlang::rustcmd::RustCmd::new("oiwrol18ccd038193h128").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("oiwrol18ccd038193h128", d).get_object("a")
         }
 
         pub fn resubmit(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("kushyt194dc0b4720t603").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kushyt194dc0b4720t603", d).get_object("a")
         }
 
         pub fn status(nn_sessionid: String, permalink: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
             d.put_string("permalink", &permalink);
-            ::flowlang::rustcmd::RustCmd::new("nswhhx18d12bca315y536").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nswhhx18d12bca315y536", d).get_object("a")
         }
 
         pub fn submit(job: DataObject, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("wwlmgg18ccd07a0e4m140").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wwlmgg18ccd07a0e4m140", d).get_object("a")
         }
 
         pub fn task(id: String, tk: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("id", &id);
             d.put_string("tk", &tk);
-            ::flowlang::rustcmd::RustCmd::new("qshnui18ccd050345u133").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qshnui18ccd050345u133", d).get_object("a")
         }
 
         pub fn withdraw(amt: i64, nn_sessionid: String) -> String {
             let mut d = DataObject::new();
             d.put_int("amt", amt);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("kvxsox191d313ecf4s209").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kvxsox191d313ecf4s209", d).get_string("a")
         }
 
         pub fn dataset_files(id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("jxtjpn19ddabffd93k13e").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jxtjpn19ddabffd93k13e", d).get_string("a")
         }
 
         pub fn dataset_update(payload: DataObject, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("payload", payload);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("lzpspi1a0341ec531v1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lzpspi1a0341ec531v1", d).get_object("a")
         }
 
         pub fn dataset_captions(jobid: String, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("whssht1a03e666a7bh1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("whssht1a03e666a7bh1", d).get_object("a")
         }
 
         pub fn logout(nn_sessionid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("tlzxtg1a12fcc4c35s13d").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tlzxtg1a12fcc4c35s13d", d).get_string("a")
         }
 
         pub fn google_signin(sub: String, email: String, nn_sessionid: String) -> DataObject {
@@ -5320,19 +4961,19 @@ pub mod gudrun {
             d.put_string("sub", &sub);
             d.put_string("email", &email);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("qrhqtg1a13a2b6cb2r161e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qrhqtg1a13a2b6cb2r161e", d).get_object("a")
         }
 
         pub fn google_unlink(nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("nrmklr1a14eebbe4eg10f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nrmklr1a14eebbe4eg10f", d).get_object("a")
         }
 
         pub fn google_login(nn_sessionid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("khvmuq1a1594909fcs222").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("khvmuq1a1594909fcs222", d).get_string("a")
         }
 
         pub fn google_callback(code: Data, state: String, error: Data, nn_sessionid: String) -> String {
@@ -5341,43 +4982,43 @@ pub mod gudrun {
             d.put_string("state", &state);
             d.set_property("error", error);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("gilwkw1a159755187u292").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("gilwkw1a159755187u292", d).get_string("a")
         }
 
         pub fn establish(permalink: String) -> String {
             let mut d = DataObject::new();
             d.put_string("permalink", &permalink);
-            ::flowlang::rustcmd::RustCmd::new("plupvu1a1694f5313q1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("plupvu1a1694f5313q1", d).get_string("a")
         }
 
         pub fn characters(nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("kpssvl1a17f085a87t65a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kpssvl1a17f085a87t65a", d).get_object("a")
         }
 
         pub fn character_save(nn_sessionid: String, character: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
             d.put_object("character", character);
-            ::flowlang::rustcmd::RustCmd::new("kiwrmu1a17f08b7d7s65d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kiwrmu1a17f08b7d7s65d", d).get_object("a")
         }
 
         pub fn character_portrait(nn_sessionid: String, id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("xjxqki1a17f08cc66g65f").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("xjxqki1a17f08cc66g65f", d).get_string("a")
         }
 
         pub fn test_likeness_refund_policy() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rzupxg1a1ccf75132q1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rzupxg1a1ccf75132q1", d).get_object("a")
         }
 
         pub fn test_mhm_source_dataset() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rhomgg1a1d5a366e2q3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rhomgg1a1d5a366e2q3", d).get_object("a")
         }
 
         pub fn character_mhm(nn_sessionid: String, id: String, jobid: String) -> String {
@@ -5385,17 +5026,17 @@ pub mod gudrun {
             d.put_string("nn_sessionid", &nn_sessionid);
             d.put_string("id", &id);
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("jngohs1a1da0cbb1dv4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jngohs1a1da0cbb1dv4", d).get_string("a")
         }
 
         pub fn test_character_mhm() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wuipyv1a1da0d62dai8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wuipyv1a1da0d62dai8", d).get_object("a")
         }
 
         pub fn test_guided_submit() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wntqnp1a1db069a31i3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wntqnp1a1db069a31i3", d).get_object("a")
         }
 
     }
@@ -5437,39 +5078,39 @@ pub mod gudrun {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
             d.put_int("streamid", streamid);
-            ::flowlang::rustcmd::RustCmd::new("qtyytn18d37f397dbn190").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("qtyytn18d37f397dbn190", d).get_string("a")
         }
 
         pub fn delete_job(jobid: String, nn_sessionid: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("uvmkgg197bb9a09c9u3d").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("uvmkgg197bb9a09c9u3d", d).get_boolean("a")
         }
 
         pub fn info(jobid: String, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("nwkiyn18cdc6ccb6eu48").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nwkiyn18cdc6ccb6eu48", d).get_object("a")
         }
 
         pub fn lookup_storeid(jobid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("wuipgt19087ece744p13").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("wuipgt19087ece744p13", d).get_string("a")
         }
 
         pub fn lookup_trigger(jobid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("hrkukv19088c10fbeqa5").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("hrkukv19088c10fbeqa5", d).get_string("a")
         }
 
         pub fn update_job(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("inwuky198c7ad4174x9c2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("inwuky198c7ad4174x9c2", d).get_object("a")
         }
 
     }
@@ -5482,7 +5123,7 @@ pub mod gudrun {
         pub fn list_jobs(nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("zyrton18cdc4f2297s23").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zyrton18cdc4f2297s23", d).get_object("a")
         }
 
     }
@@ -5501,19 +5142,19 @@ pub mod gudrun {
 
         pub fn list_users() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pzwjkg19c53b7b6c2pd1").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("pzwjkg19c53b7b6c2pd1", d).get_array("a")
         }
 
         pub fn unload_users() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("svuwsw19c53b91c05re9").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("svuwsw19c53b91c05re9", d).get_string("a")
         }
 
         pub fn calculate_job_duration_stats(job_type: String, basemodel: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("job_type", &job_type);
             d.put_string("basemodel", &basemodel);
-            ::flowlang::rustcmd::RustCmd::new("sunlzh19c6cc6fc62q286").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("sunlzh19c6cc6fc62q286", d).get_object("a")
         }
 
     }
@@ -5532,7 +5173,7 @@ pub mod gudrun {
             d.put_string("path", &path);
             d.put_string("querystring", &querystring);
             d.put_string("referer", &referer);
-            ::flowlang::rustcmd::RustCmd::new("hlukvq1989eafe26bn1a").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("hlukvq1989eafe26bn1a", d).get_string("a")
         }
 
         pub fn query_http_logs(start_ts: i64, end_ts: i64, group_by: String) -> DataObject {
@@ -5540,7 +5181,7 @@ pub mod gudrun {
             d.put_int("start_ts", start_ts);
             d.put_int("end_ts", end_ts);
             d.put_string("group_by", &group_by);
-            ::flowlang::rustcmd::RustCmd::new("nunrqg1989ed1dff0z37").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nunrqg1989ed1dff0z37", d).get_object("a")
         }
 
     }
@@ -5553,14 +5194,14 @@ pub mod gudrun {
         pub fn load_lora_tags(storeid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("storeid", &storeid);
-            ::flowlang::rustcmd::RustCmd::new("vrjxum1940e9f8563j269").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vrjxum1940e9f8563j269", d).get_object("a")
         }
 
         pub fn submit(job: DataObject, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("zrryxt1941580e310v1e").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zrryxt1941580e310v1e", d).get_object("a")
         }
 
     }
@@ -5579,7 +5220,7 @@ pub mod gudrun {
 
         pub fn get_promo_list() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ojrngo19755be6657z21").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("ojrngo19755be6657z21", d).get_array("a")
         }
 
         pub fn submit_promo(lora_id: String, url: String, displayname: String, nn_sessionid: String) -> String {
@@ -5588,7 +5229,7 @@ pub mod gudrun {
             d.put_string("url", &url);
             d.put_string("displayname", &displayname);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("vmlxyh197555226f2o285").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("vmlxyh197555226f2o285", d).get_string("a")
         }
 
     }
@@ -5602,25 +5243,25 @@ pub mod gudrun {
             let mut d = DataObject::new();
             d.put_string("submission_id", &submission_id);
             d.put_string("img_url", &img_url);
-            ::flowlang::rustcmd::RustCmd::new("twyxiq19756fe8456i82").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("twyxiq19756fe8456i82", d).get_string("a")
         }
 
         pub fn decline_submission(submission_id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("submission_id", &submission_id);
-            ::flowlang::rustcmd::RustCmd::new("vrvpmz19757004d48n89").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("vrvpmz19757004d48n89", d).get_string("a")
         }
 
         pub fn download_promo_images() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pvjvtl19b18e77d34y8d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pvjvtl19b18e77d34y8d", d).get_object("a")
         }
 
         pub fn set_submission_image_url(submission_id: String, img_url: String) -> String {
             let mut d = DataObject::new();
             d.put_string("submission_id", &submission_id);
             d.put_string("img_url", &img_url);
-            ::flowlang::rustcmd::RustCmd::new("kltlng1983771e612s83").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kltlng1983771e612s83", d).get_string("a")
         }
 
     }
@@ -5674,55 +5315,55 @@ pub mod gudrun {
 
         pub fn build_model_csv() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vghwzh19702c0d99du245").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("vghwzh19702c0d99du245", d).get_string("a")
         }
 
         pub fn build_model_index() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vwmthq193564f17b9m5b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vwmthq193564f17b9m5b", d).get_object("a")
         }
 
         pub fn fetch_all_images() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hzsjsz196fa7ba77eh72").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hzsjsz196fa7ba77eh72", d).get_object("a")
         }
 
         pub fn fetch_model_data() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vtuggy197039d4143t429").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("vtuggy197039d4143t429", d).get_array("a")
         }
 
         pub fn list() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("powoit197046ef24br17").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("powoit197046ef24br17", d).get_array("a")
         }
 
         pub fn list_featured() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("otiqos192e3563d01j622").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("otiqos192e3563d01j622", d).get_array("a")
         }
 
         pub fn list_model_images(version_id: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("version_id", &version_id);
-            ::flowlang::rustcmd::RustCmd::new("ksnksn1935537aaeag8aa").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("ksnksn1935537aaeag8aa", d).get_array("a")
         }
 
         pub fn list_models() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tglzss192de1f9f8ar7d2").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("tglzss192de1f9f8ar7d2", d).get_array("a")
         }
 
         pub fn list_models_with_stats() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vtikii19356be59c0r45").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("vtikii19356be59c0r45", d).get_array("a")
         }
 
         pub fn set_featured(modelid: String, featured: bool) -> String {
             let mut d = DataObject::new();
             d.put_string("modelid", &modelid);
             d.put_boolean("featured", featured);
-            ::flowlang::rustcmd::RustCmd::new("nmntmw192e358d918v62b").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("nmntmw192e358d918v62b", d).get_string("a")
         }
 
     }
@@ -5737,7 +5378,7 @@ pub mod gudrun {
             d.put_int("start", start);
             d.put_int("end", end);
             d.put_array("exclude", exclude);
-            ::flowlang::rustcmd::RustCmd::new("rqwlvs1915106f6ebr523").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("rqwlvs1915106f6ebr523", d).get_array("a")
         }
 
         pub fn pageloads(start: i64, end: i64, step: i64) -> DataArray {
@@ -5745,17 +5386,17 @@ pub mod gudrun {
             d.put_int("start", start);
             d.put_int("end", end);
             d.put_int("step", step);
-            ::flowlang::rustcmd::RustCmd::new("yskyrv18e5299d3d4m181").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("yskyrv18e5299d3d4m181", d).get_array("a")
         }
 
         pub fn permalinks() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("onrkhn18dd197da4cl227").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("onrkhn18dd197da4cl227", d).get_array("a")
         }
 
         pub fn safetensors() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lzwnoq18de66d4f88v1bd").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("lzwnoq18de66d4f88v1bd", d).get_array("a")
         }
 
         pub fn sales(start: i64, end: i64, step: i64) -> DataArray {
@@ -5763,14 +5404,14 @@ pub mod gudrun {
             d.put_int("start", start);
             d.put_int("end", end);
             d.put_int("step", step);
-            ::flowlang::rustcmd::RustCmd::new("guuxtt19379355356o632").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("guuxtt19379355356o632", d).get_array("a")
         }
 
         pub fn users(start: i64, end: i64) -> DataArray {
             let mut d = DataObject::new();
             d.put_int("start", start);
             d.put_int("end", end);
-            ::flowlang::rustcmd::RustCmd::new("hoiuql19337556d0ax37a").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("hoiuql19337556d0ax37a", d).get_array("a")
         }
 
     }
@@ -5805,14 +5446,14 @@ pub mod gudrun {
             let mut d = DataObject::new();
             d.put_string("jarid", &jarid);
             d.put_string("tip", &tip);
-            ::flowlang::rustcmd::RustCmd::new("jlvjsw199b5d003ebj117").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jlvjsw199b5d003ebj117", d).get_string("a")
         }
 
         pub fn tip(txcu: String, tipid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("txcu", &txcu);
             d.put_string("tipid", &tipid);
-            ::flowlang::rustcmd::RustCmd::new("khtypp199b0bbc348j31a4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("khtypp199b0bbc348j31a4", d).get_string("a")
         }
 
     }
@@ -5825,7 +5466,7 @@ pub mod gudrun {
         pub fn my_tipjar_id(nn_sessionid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("nxtlyy199b4ca8653t7a3").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("nxtlyy199b4ca8653t7a3", d).get_string("a")
         }
 
     }
@@ -5867,13 +5508,13 @@ pub mod gudrun {
             let mut d = DataObject::new();
             d.put_object("job", job);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("horxtz1a0a9d4f19en1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("horxtz1a0a9d4f19en1", d).get_object("a")
         }
 
         pub fn load_lora_tags(storeid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("storeid", &storeid);
-            ::flowlang::rustcmd::RustCmd::new("simokj1a0a9d4fa42t1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("simokj1a0a9d4fa42t1", d).get_object("a")
         }
 
     }
@@ -5929,60 +5570,640 @@ pub mod gudrun {
             let mut d = DataObject::new();
             d.put_string("root", &root);
             d.put_int("days", days);
-            ::flowlang::rustcmd::RustCmd::new("qngwks1a1cb99ee95v2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qngwks1a1cb99ee95v2", d).get_object("a")
         }
 
     }
 }
 
-pub mod kb {
-    pub mod plan {
+pub mod hagarmap {
+    pub mod hagarmap {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
+        pub fn fetch_layers() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("xuwujq1a057976c2al23", d).get_object("a")
+        }
+
     }
-    pub mod doctrine {
+}
+
+pub mod hollis {
+    pub mod hollis {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
+        pub fn init() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ivzzkv19ac0d239dbj735", d).get_object("a")
+        }
+
     }
-    pub mod workflow {
+    pub mod audio {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
+        pub fn cortex() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("oqygpv19b9daa9ec2g46", d).get_object("a")
+        }
+
+        pub fn data() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("nivmwo19b9d344142x86c", d).get_object("a")
+        }
+
+        pub fn perception() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("nljigt19b9d50299bi16", d).get_object("a")
+        }
+
+        pub fn sensor() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("nuitnj19b9d3f80e4u887", d).get_object("a")
+        }
+
+        pub fn transcribe() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("qoylhr19ba8c31f8dnf7", d).get_object("a")
+        }
+
+        pub fn inject(text: String, entity: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("text", &text);
+            d.put_string("entity", &entity);
+            ::flowlang::rustcmd::RustCmd::call("srpgkg1a0103a67c3x1", d).get_object("a")
+        }
+
+        pub fn status() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("sxspyl1a0103a9670v3", d).get_object("a")
+        }
+
+        pub fn transcripts(limit: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("limit", limit);
+            ::flowlang::rustcmd::RustCmd::call("lolthi1a010424a55p1", d).get_object("a")
+        }
+
     }
-    pub mod camera {
+}
+
+pub mod img2mhm {
+    pub mod img2mhm {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
+        pub fn fit(photo: String, out_path: String, debug_dir: String, mirror_tta: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            d.put_string("out_path", &out_path);
+            d.put_string("debug_dir", &debug_dir);
+            d.put_boolean("mirror_tta", mirror_tta);
+            ::flowlang::rustcmd::RustCmd::call("pxnzll1a08b81d069hb", d).get_object("a")
+        }
+
+        pub fn eval(dir: String, out_dir: String, identity: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("dir", &dir);
+            d.put_string("out_dir", &out_dir);
+            d.put_boolean("identity", identity);
+            ::flowlang::rustcmd::RustCmd::call("gxqiml1a08b8698b9o12", d).get_object("a")
+        }
+
+        pub fn portrait(filename: String, data_b64: String, mirror_tta: bool, extras: DataArray, body_filename: String, body_b64: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("filename", &filename);
+            d.put_string("data_b64", &data_b64);
+            d.put_boolean("mirror_tta", mirror_tta);
+            d.put_array("extras", extras);
+            d.put_string("body_filename", &body_filename);
+            d.put_string("body_b64", &body_b64);
+            ::flowlang::rustcmd::RustCmd::call("gsngow1a08fce651bo7", d).get_object("a")
+        }
+
+        pub fn download(id: String, name: String) -> String {
+            let mut d = DataObject::new();
+            d.put_string("id", &id);
+            d.put_string("name", &name);
+            ::flowlang::rustcmd::RustCmd::call("oulxsj1a08fcf714el9", d).get_string("a")
+        }
+
+        pub fn tune(set_dir: String, max_evals: i64, keys: String, objective: String, dry_run: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("set_dir", &set_dir);
+            d.put_int("max_evals", max_evals);
+            d.put_string("keys", &keys);
+            d.put_string("objective", &objective);
+            d.put_boolean("dry_run", dry_run);
+            ::flowlang::rustcmd::RustCmd::call("jsskjn1a09029ad79l2b", d).get_object("a")
+        }
+
+        pub fn tune_launch(set_dir: String, max_evals: i64, keys: String, objective: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("set_dir", &set_dir);
+            d.put_int("max_evals", max_evals);
+            d.put_string("keys", &keys);
+            d.put_string("objective", &objective);
+            ::flowlang::rustcmd::RustCmd::call("xgrmqk1a09060b7adh10", d).get_object("a")
+        }
+
+        pub fn tune_status(set_name: String, tail_lines: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("set_name", &set_name);
+            d.put_int("tail_lines", tail_lines);
+            ::flowlang::rustcmd::RustCmd::call("iszvis1a090611b01o12", d).get_object("a")
+        }
+
+        pub fn sheet(dir: String, photos: String, out: String, cols: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("dir", &dir);
+            d.put_string("photos", &photos);
+            d.put_string("out", &out);
+            d.put_int("cols", cols);
+            ::flowlang::rustcmd::RustCmd::call("skqsgr1a0912b51e5i1", d).get_object("a")
+        }
+
+        pub fn loopfit(photo: String, photos: String, body_photo: String, out_path: String, rounds: i64, body: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            d.put_string("photos", &photos);
+            d.put_string("body_photo", &body_photo);
+            d.put_string("out_path", &out_path);
+            d.put_int("rounds", rounds);
+            d.put_boolean("body", body);
+            ::flowlang::rustcmd::RustCmd::call("hrpxtr1a096cac46ar1", d).get_object("a")
+        }
+
+        pub fn gen_views(trigger: String, lora_path: String, out_dir: String, seed: i64, per_view: i64, basemodel: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("trigger", &trigger);
+            d.put_string("lora_path", &lora_path);
+            d.put_string("out_dir", &out_dir);
+            d.put_int("seed", seed);
+            d.put_int("per_view", per_view);
+            d.put_string("basemodel", &basemodel);
+            ::flowlang::rustcmd::RustCmd::call("nkiqnv1a09d993deer1", d).get_object("a")
+        }
+
+        pub fn images_to_mhm(dirs: String, out_path: String, max_extras: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("dirs", &dirs);
+            d.put_string("out_path", &out_path);
+            d.put_int("max_extras", max_extras);
+            ::flowlang::rustcmd::RustCmd::call("wzkvsy1a09d994695p1", d).get_object("a")
+        }
+
+        pub fn lora_test(trigger: String, lora_path: String, dataset_dirs: String, out_dir: String, seed: i64, per_view: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("trigger", &trigger);
+            d.put_string("lora_path", &lora_path);
+            d.put_string("dataset_dirs", &dataset_dirs);
+            d.put_string("out_dir", &out_dir);
+            d.put_int("seed", seed);
+            d.put_int("per_view", per_view);
+            ::flowlang::rustcmd::RustCmd::call("trhzos1a09d994b8cj1", d).get_object("a")
+        }
+
+        pub fn task_generate_views(job: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("job", job);
+            ::flowlang::rustcmd::RustCmd::call("roqvnr1a09ff2d304r1", d).get_object("a")
+        }
+
+        pub fn task_images_to_mhm(job: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("job", job);
+            ::flowlang::rustcmd::RustCmd::call("ygnpzr1a09ff2d42am1", d).get_object("a")
+        }
+
+        pub fn inverse_offset(dirs: String, prefix: String, name: String, note: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("dirs", &dirs);
+            d.put_string("prefix", &prefix);
+            d.put_string("name", &name);
+            d.put_string("note", &note);
+            ::flowlang::rustcmd::RustCmd::call("wmnnrs1a1cc6540ffs1", d).get_object("a")
+        }
+
+        pub fn likeness(mhm: String, refs_dir: String, prefix: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm", &mhm);
+            d.put_string("refs_dir", &refs_dir);
+            d.put_string("prefix", &prefix);
+            ::flowlang::rustcmd::RustCmd::call("kupjnm1a1ccc6d412m1", d).get_object("a")
+        }
+
+        pub fn task_fit_local(views_dir: String, out_dir: String, trigger: String, dataset_faces_dir: String, dataset_ref_cache: String, dataset_body_dir: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("views_dir", &views_dir);
+            d.put_string("out_dir", &out_dir);
+            d.put_string("trigger", &trigger);
+            d.put_string("dataset_faces_dir", &dataset_faces_dir);
+            d.put_string("dataset_ref_cache", &dataset_ref_cache);
+            d.put_string("dataset_body_dir", &dataset_body_dir);
+            ::flowlang::rustcmd::RustCmd::call("nszozn1a1ccc84731h3", d).get_object("a")
+        }
+
+        pub fn prod_eval(manifest: String, chars_dir: String, label: String, refit: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("manifest", &manifest);
+            d.put_string("chars_dir", &chars_dir);
+            d.put_string("label", &label);
+            d.put_boolean("refit", refit);
+            ::flowlang::rustcmd::RustCmd::call("hgghlk1a1ccd47667l1", d).get_object("a")
+        }
+
+        pub fn depth_pass(mhm_path: String, views: String, out_path: String, rounds: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm_path", &mhm_path);
+            d.put_string("views", &views);
+            d.put_string("out_path", &out_path);
+            d.put_int("rounds", rounds);
+            ::flowlang::rustcmd::RustCmd::call("wwnpgz1a1cd1b94e5z3", d).get_object("a")
+        }
+
+        pub fn test_depth_synthetic(seeds: i64, rounds: i64, size: i64, settings: String, views: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("seeds", seeds);
+            d.put_int("rounds", rounds);
+            d.put_int("size", size);
+            d.put_string("settings", &settings);
+            d.put_string("views", &views);
+            ::flowlang::rustcmd::RustCmd::call("hthiwk1a1cd1c321bh5", d).get_object("a")
+        }
+
+        pub fn depth_sensitivity(seed: i64, h: f64, size: i64, yaw: f64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("seed", seed);
+            d.put_float("h", h);
+            d.put_int("size", size);
+            d.put_float("yaw", yaw);
+            ::flowlang::rustcmd::RustCmd::call("gkjvqm1a1cf9aa1c9n1", d).get_object("a")
+        }
+
+        pub fn jaw_sensitivity(seed: i64, h: f64, size: i64, yaws: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("seed", seed);
+            d.put_float("h", h);
+            d.put_int("size", size);
+            d.put_string("yaws", &yaws);
+            ::flowlang::rustcmd::RustCmd::call("rnzgxx1a1cfa59b6ek1", d).get_object("a")
+        }
+
+        pub fn t30_signals(manifest: String, chars_dir: String, out_dir: String, size: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("manifest", &manifest);
+            d.put_string("chars_dir", &chars_dir);
+            d.put_string("out_dir", &out_dir);
+            d.put_int("size", size);
+            ::flowlang::rustcmd::RustCmd::call("qwlmhy1a1cfc61f5by1", d).get_object("a")
+        }
+
+        pub fn dataset_ref(dir: String, prefix: String, max_images: i64, max_yaw: f64, min_face_px: i64, views: String, views_prefix: String, views_emb: bool, cache_path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("dir", &dir);
+            d.put_string("prefix", &prefix);
+            d.put_int("max_images", max_images);
+            d.put_float("max_yaw", max_yaw);
+            d.put_int("min_face_px", min_face_px);
+            d.put_string("views", &views);
+            d.put_string("views_prefix", &views_prefix);
+            d.put_boolean("views_emb", views_emb);
+            d.put_string("cache_path", &cache_path);
+            ::flowlang::rustcmd::RustCmd::call("wuzmrz1a1d4c34f74q1", d).get_object("a")
+        }
+
+        pub fn test_identity_gate() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("yxlsmv1a1d4d5e080k7", d).get_object("a")
+        }
+
+        pub fn texture_pick(dir: String, prefix: String, max_images: i64, ref_cache: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("dir", &dir);
+            d.put_string("prefix", &prefix);
+            d.put_int("max_images", max_images);
+            d.put_string("ref_cache", &ref_cache);
+            ::flowlang::rustcmd::RustCmd::call("vwmils1a1d4e4d013h1", d).get_object("a")
+        }
+
+        pub fn body_pick(dir: String, prefix: String, max_images: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("dir", &dir);
+            d.put_string("prefix", &prefix);
+            d.put_int("max_images", max_images);
+            ::flowlang::rustcmd::RustCmd::call("mlmzpk1a1d5244ef2u1", d).get_object("a")
+        }
+
+        pub fn dataset_fetch(job: DataObject, want_faces: bool, want_body: bool, cleanup: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("job", job);
+            d.put_boolean("want_faces", want_faces);
+            d.put_boolean("want_body", want_body);
+            d.put_boolean("cleanup", cleanup);
+            ::flowlang::rustcmd::RustCmd::call("hoiorv1a1d58dc7e7w1", d).get_object("a")
+        }
+
+        pub fn task_fit_job_local(job: DataObject, views_dir: String, out_dir: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("job", job);
+            d.put_string("views_dir", &views_dir);
+            d.put_string("out_dir", &out_dir);
+            ::flowlang::rustcmd::RustCmd::call("itoloj1a1d590c068nc", d).get_object("a")
+        }
+
+        pub fn task_pose_control(job: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("job", job);
+            ::flowlang::rustcmd::RustCmd::call("xmsswr1a1da69fb80u1", d).get_object("a")
+        }
+
+        pub fn pose_eval(manifest: String, out_path: String, label: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("manifest", &manifest);
+            d.put_string("out_path", &out_path);
+            d.put_string("label", &label);
+            ::flowlang::rustcmd::RustCmd::call("uwjvrq1a1da8bf9d8p1", d).get_object("a")
+        }
+
     }
-    pub mod nebula {
+    pub mod assets {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
+        pub fn paths() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("rgjoys1a08b4aafb9r1b", d).get_object("a")
+        }
+
+        pub fn bootstrap() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("rvyxmn1a08b4ae252m1d", d).get_object("a")
+        }
+
+        pub fn status() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("xujgty1a08b4af36fy1f", d).get_object("a")
+        }
+
+        pub fn install() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("zvylql1a09f949a4fj1", d).get_object("a")
+        }
+
     }
-    pub mod frontend {
+    pub mod mh {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
 
+        pub fn core() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("nywpnv1a08b4cc91bh21", d).get_object("a")
+        }
+
+        pub fn info() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("vmvgqm1a08b4d697et23", d).get_object("a")
+        }
+
+        pub fn apply(mhm_path: String, obj_path: String, body_only: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm_path", &mhm_path);
+            d.put_string("obj_path", &obj_path);
+            d.put_boolean("body_only", body_only);
+            ::flowlang::rustcmd::RustCmd::call("uilgqi1a08b4d9721z25", d).get_object("a")
+        }
+
+        pub fn selftest() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("zhxhgw1a08b4e0f17h27", d).get_object("a")
+        }
+
+        pub fn matrices(rebuild: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_boolean("rebuild", rebuild);
+            ::flowlang::rustcmd::RustCmd::call("spqsvl1a08b50ffcfi2f", d).get_object("a")
+        }
+
+        pub fn render(mhm_path: String, out_path: String, size: i64, yaw_deg: f64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm_path", &mhm_path);
+            d.put_string("out_path", &out_path);
+            d.put_int("size", size);
+            d.put_float("yaw_deg", yaw_deg);
+            ::flowlang::rustcmd::RustCmd::call("wtvpwi1a09020c319p1e", d).get_object("a")
+        }
+
+        pub fn parity(mhm_path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm_path", &mhm_path);
+            ::flowlang::rustcmd::RustCmd::call("gwpolh1a090240467t24", d).get_object("a")
+        }
+
+        pub fn mpfb(mhm_path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm_path", &mhm_path);
+            ::flowlang::rustcmd::RustCmd::call("tsorrt1a090247926u26", d).get_object("a")
+        }
+
+        pub fn render_aug(mhm_path: String, out_path: String, size: i64, yaw_deg: f64, pitch_deg: f64, light: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm_path", &mhm_path);
+            d.put_string("out_path", &out_path);
+            d.put_int("size", size);
+            d.put_float("yaw_deg", yaw_deg);
+            d.put_float("pitch_deg", pitch_deg);
+            d.put_string("light", &light);
+            ::flowlang::rustcmd::RustCmd::call("krjqri1a097ed2e0ay1", d).get_object("a")
+        }
+
+        pub fn project_skin(mhm_path: String, photo: String, size: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm_path", &mhm_path);
+            d.put_string("photo", &photo);
+            d.put_int("size", size);
+            ::flowlang::rustcmd::RustCmd::call("rvnhxi1a09bfadf8ew1", d).get_object("a")
+        }
+
+        pub fn export(mhm_path: String, out_dir: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mhm_path", &mhm_path);
+            d.put_string("out_dir", &out_dir);
+            ::flowlang::rustcmd::RustCmd::call("kkvkmn1a1d9ef2c2do1", d).get_object("a")
+        }
+
+        pub fn export_install() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("jzmmyi1a1d9f481edx1", d).get_object("a")
+        }
+
+        pub fn pose_list() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("tuwuim1a1da22794ci1", d).get_object("a")
+        }
+
+        pub fn pose_render(char_path: String, pose: String, camera: String, out_dir: String, width: i64, height: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("char_path", &char_path);
+            d.put_string("pose", &pose);
+            d.put_string("camera", &camera);
+            d.put_string("out_dir", &out_dir);
+            d.put_int("width", width);
+            d.put_int("height", height);
+            ::flowlang::rustcmd::RustCmd::call("iprgly1a1da23446cn4", d).get_object("a")
+        }
+
     }
-    pub mod m2026_07 {
+    pub mod face {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
+
+        pub fn vision(photo: String, debug_dir: String, mirror_tta: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            d.put_string("debug_dir", &debug_dir);
+            d.put_boolean("mirror_tta", mirror_tta);
+            ::flowlang::rustcmd::RustCmd::call("whxwgv1a08b521be0v33", d).get_object("a")
+        }
+
+        pub fn pickle(path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("path", &path);
+            ::flowlang::rustcmd::RustCmd::call("ghoyxi1a08b56d834u3a", d).get_object("a")
+        }
+
+        pub fn flame(obj_path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("obj_path", &obj_path);
+            ::flowlang::rustcmd::RustCmd::call("qqyqot1a08b57ff26i3c", d).get_object("a")
+        }
+
+        pub fn wrap(rebuild: bool, dump_dir: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_boolean("rebuild", rebuild);
+            d.put_string("dump_dir", &dump_dir);
+            ::flowlang::rustcmd::RustCmd::call("ivloqj1a08b719aaep4", d).get_object("a")
+        }
+
+        pub fn appearance(photo: String, gender: f64, age: f64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            d.put_float("gender", gender);
+            d.put_float("age", age);
+            ::flowlang::rustcmd::RustCmd::call("nlxzss1a08b862e7bw10", d).get_object("a")
+        }
+
+        pub fn twin(photo: String, out: String, crop: f64, scale: f64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            d.put_string("out", &out);
+            d.put_float("crop", crop);
+            d.put_float("scale", scale);
+            ::flowlang::rustcmd::RustCmd::call("prwyin1a08b87378cp17", d).get_object("a")
+        }
+
+        pub fn onnx_info(path: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("path", &path);
+            ::flowlang::rustcmd::RustCmd::call("vwiznr1a0901a2872q10", d).get_object("a")
+        }
+
+        pub fn identity(photo: String, other: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            d.put_string("other", &other);
+            ::flowlang::rustcmd::RustCmd::call("qsnnms1a0902194c2p20", d).get_object("a")
+        }
+
+        pub fn dataset(subjects: i64, out_dir: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("subjects", subjects);
+            d.put_string("out_dir", &out_dir);
+            ::flowlang::rustcmd::RustCmd::call("qovxqk1a090225b36u22", d).get_object("a")
+        }
+
+        pub fn landmarks(photo: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            ::flowlang::rustcmd::RustCmd::call("spyigu1a094f26640k1", d).get_object("a")
+        }
+
+        pub fn vl(photo: String, force: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            d.put_boolean("force", force);
+            ::flowlang::rustcmd::RustCmd::call("pxjmru1a095b0b067j1", d).get_object("a")
+        }
+
+        pub fn pose(photo: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            ::flowlang::rustcmd::RustCmd::call("xnlgsy1a096c88cb4n1", d).get_object("a")
+        }
+
+        pub fn matte(photo: String, render_bg: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            d.put_string("render_bg", &render_bg);
+            ::flowlang::rustcmd::RustCmd::call("lzoxlg1a09704c857o1", d).get_object("a")
+        }
+
+        pub fn headpose(photo: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("photo", &photo);
+            ::flowlang::rustcmd::RustCmd::call("jxwxrj1a09b05303bq1", d).get_object("a")
+        }
+
+        pub fn contour(image: String, side: i64, other: String, debug_png: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("image", &image);
+            d.put_int("side", side);
+            d.put_string("other", &other);
+            d.put_string("debug_png", &debug_png);
+            ::flowlang::rustcmd::RustCmd::call("qlrslm1a1cd1a9e13i1", d).get_object("a")
+        }
+
+    }
+    pub mod solve {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn fista() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("uxmgpp1a08b5182dbo31", d).get_object("a")
+        }
+
+        pub fn synthetic(seed: i64, active: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("seed", seed);
+            d.put_int("active", active);
+            ::flowlang::rustcmd::RustCmd::call("omhomn1a08b53c516p35", d).get_object("a")
+        }
+
+        pub fn fit(seed: i64, active: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_int("seed", seed);
+            d.put_int("active", active);
+            ::flowlang::rustcmd::RustCmd::call("wjlrvu1a08b786ebfv6", d).get_object("a")
+        }
 
     }
 }
@@ -5998,71 +6219,71 @@ pub mod minifig {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
             d.put_array("tasks", tasks);
-            ::flowlang::rustcmd::RustCmd::new("yonzix194ed099f12z26").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yonzix194ed099f12z26", d).get_object("a")
         }
 
         pub fn composite_job(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ryrppr19533f642c7t811").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ryrppr19533f642c7t811", d).get_object("a")
         }
 
         pub fn download_from_store(store_id: String, file_path: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("store_id", &store_id);
             d.put_string("file_path", &file_path);
-            ::flowlang::rustcmd::RustCmd::new("oujtox19605fdf4eco1b6").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("oujtox19605fdf4eco1b6", d).get_boolean("a")
         }
 
         pub fn get_stats() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tkrvjo19a9cee338fr32").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tkrvjo19a9cee338fr32", d).get_object("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("gksnol18d84cb94f4ke8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gksnol18d84cb94f4ke8", d).get_object("a")
         }
 
         pub fn job(data: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("data", data);
-            ::flowlang::rustcmd::RustCmd::new("pzpwxo18d864e7315x53").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pzpwxo18d864e7315x53", d).get_object("a")
         }
 
         pub fn unlock() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("uzmitt18d84f6871ah14b").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uzmitt18d84f6871ah14b", d).get_object("a")
         }
 
         pub fn upload_to_store(file_path: String) -> String {
             let mut d = DataObject::new();
             d.put_string("file_path", &file_path);
-            ::flowlang::rustcmd::RustCmd::new("nrqgls19605e79a8bq182").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("nrqgls19605e79a8bq182", d).get_string("a")
         }
 
         pub fn set_polling(polling: bool) -> String {
             let mut d = DataObject::new();
             d.put_boolean("polling", polling);
-            ::flowlang::rustcmd::RustCmd::new("yvpgzh19e756a8c45q14e1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("yvpgzh19e756a8c45q14e1", d).get_string("a")
         }
 
         pub fn get_setup() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ghpihl1a1e0321e2ao1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ghpihl1a1e0321e2ao1", d).get_object("a")
         }
 
         pub fn set_setup(setup: DataObject, dry_run: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("setup", setup);
             d.put_boolean("dry_run", dry_run);
-            ::flowlang::rustcmd::RustCmd::new("nvkqgm1a1e03eea69x1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nvkqgm1a1e03eea69x1", d).get_object("a")
         }
 
         pub fn test_setup(live: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_boolean("live", live);
-            ::flowlang::rustcmd::RustCmd::new("plhjzk1a1e0476242q1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("plhjzk1a1e0476242q1", d).get_object("a")
         }
 
     }
@@ -6088,13 +6309,13 @@ pub mod nebula {
             d.put_string("peer", &peer);
             d.put_string("ipaddress", &ipaddress);
             d.put_string("groups", &groups);
-            ::flowlang::rustcmd::RustCmd::new("sisygw184fc3f0cffp14").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("sisygw184fc3f0cffp14", d).get_object("a")
         }
 
         pub fn build_config(servicename: String) -> String {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("ynjosj184fc757ea6g8c").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ynjosj184fc757ea6g8c", d).get_string("a")
         }
 
         pub fn create_network(name: String, subnet: String, port: String) -> DataObject {
@@ -6102,30 +6323,30 @@ pub mod nebula {
             d.put_string("name", &name);
             d.put_string("subnet", &subnet);
             d.put_string("port", &port);
-            ::flowlang::rustcmd::RustCmd::new("srmvjz184fc93489dscf").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("srmvjz184fc93489dscf", d).get_object("a")
         }
 
         pub fn info() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vonhpn184fcbcae11r12c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vonhpn184fcbcae11r12c", d).get_object("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rvhgkr190c3084286y3de").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rvhgkr190c3084286y3de", d).get_object("a")
         }
 
         pub fn install_release(url: String, version: String) -> String {
             let mut d = DataObject::new();
             d.put_string("url", &url);
             d.put_string("version", &version);
-            ::flowlang::rustcmd::RustCmd::new("ujwsot184fcf29e32j1a2").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ujwsot184fcf29e32j1a2", d).get_string("a")
         }
 
         pub fn install_service(servicename: String) -> String {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("lgnhmm184fe27c57dt3").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("lgnhmm184fe27c57dt3", d).get_string("a")
         }
 
         pub fn join_network(servicename: String, subnet: String, ipaddress: String, port: String, owner: String, ca_crt: String, host_crt: String, host_key: String, lighthouses: DataObject, groups: String) -> DataObject {
@@ -6140,95 +6361,95 @@ pub mod nebula {
             d.put_string("host_key", &host_key);
             d.put_object("lighthouses", lighthouses);
             d.put_string("groups", &groups);
-            ::flowlang::rustcmd::RustCmd::new("omjmup184fe38c98ej2a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("omjmup184fe38c98ej2a", d).get_object("a")
         }
 
         pub fn members(servicename: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("jymqyq184fe430846i41").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jymqyq184fe430846i41", d).get_object("a")
         }
 
         pub fn restart_service(servicename: String) -> String {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("jvqmnp184fe4a3043p52").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jvqmnp184fe4a3043p52", d).get_string("a")
         }
 
         pub fn save_config(servicename: String, config: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
             d.put_object("config", config);
-            ::flowlang::rustcmd::RustCmd::new("qznznz184fca6baaclfb").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qznznz184fca6baaclfb", d).get_object("a")
         }
 
         pub fn start(servicename: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("hpsujs190c1e02ff6o143").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hpsujs190c1e02ff6o143", d).get_object("a")
         }
 
         pub fn start_service(servicename: String) -> String {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("mppkug184fe8f5a97rea").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("mppkug184fe8f5a97rea", d).get_string("a")
         }
 
         pub fn stop_service(servicename: String) -> String {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("jqlvpv184fe9036e4ked").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jqlvpv184fe9036e4ked", d).get_string("a")
         }
 
         pub fn uninstall_service(servicename: String) -> String {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("pvwytp1855e18b651y18").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("pvwytp1855e18b651y18", d).get_string("a")
         }
 
         pub fn remove_member(servicename: String, peer: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
             d.put_string("peer", &peer);
-            ::flowlang::rustcmd::RustCmd::new("lnrqmk19ff0944578v1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lnrqmk19ff0944578v1", d).get_object("a")
         }
 
         pub fn stop(servicename: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
-            ::flowlang::rustcmd::RustCmd::new("kzitxo1a03e29c32bk1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kzitxo1a03e29c32bk1", d).get_object("a")
         }
 
         pub fn set_boot(servicename: String, enabled: bool) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
             d.put_boolean("enabled", enabled);
-            ::flowlang::rustcmd::RustCmd::new("riwrxj1a03e2afc73o1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("riwrxj1a03e2afc73o1", d).get_object("a")
         }
 
         pub fn releases() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ugmpxx1a03e2b03e0p1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ugmpxx1a03e2b03e0p1", d).get_object("a")
         }
 
         pub fn endpoints(servicename: String, observe: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
             d.put_string("observe", &observe);
-            ::flowlang::rustcmd::RustCmd::new("gnnlzm1a03e2ba6c8y1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gnnlzm1a03e2ba6c8y1", d).get_object("a")
         }
 
         pub fn update_hosts(servicename: String, hosts: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
             d.put_object("hosts", hosts);
-            ::flowlang::rustcmd::RustCmd::new("rrpqpp1a03e2baf27y1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rrpqpp1a03e2baf27y1", d).get_object("a")
         }
 
         pub fn port_status(port: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("port", &port);
-            ::flowlang::rustcmd::RustCmd::new("ouiwvt1a212cf9227z1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ouiwvt1a212cf9227z1", d).get_object("a")
         }
 
         pub fn add_phone(servicename: String, device_name: String, groups: String, pubkey: String) -> DataObject {
@@ -6237,21 +6458,21 @@ pub mod nebula {
             d.put_string("device_name", &device_name);
             d.put_string("groups", &groups);
             d.put_string("pubkey", &pubkey);
-            ::flowlang::rustcmd::RustCmd::new("qrxkvt1a2138dd957y1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("qrxkvt1a2138dd957y1", d).get_object("a")
         }
 
         pub fn update_blocklist(servicename: String, blocklist: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
             d.put_object("blocklist", blocklist);
-            ::flowlang::rustcmd::RustCmd::new("lzziyn1a213f02582h1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lzziyn1a213f02582h1", d).get_object("a")
         }
 
         pub fn set_firewall(servicename: String, mode: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("servicename", &servicename);
             d.put_string("mode", &mode);
-            ::flowlang::rustcmd::RustCmd::new("pmwpky1a213f029b0x1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pmwpky1a213f029b0x1", d).get_object("a")
         }
 
     }
@@ -6263,6 +6484,156 @@ pub mod nebula {
 
     }
     pub mod member {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+}
+
+pub mod nio {
+    pub mod api {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod architecture {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod commands {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod commandspython {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod commandsrust {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod controls {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod core_app {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod core_dev {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod core_peer {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod diagram_architecture {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod doc {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod filesystem {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowlang {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod helloworld {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod installation {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod introduction {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod ndata {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod nio {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod nosql {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod services {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod core_security {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
@@ -6287,7 +6658,7 @@ pub mod peer {
 
         pub fn discovery() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mlrhvx183e6eabd19xb4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mlrhvx183e6eabd19xb4", d).get_object("a")
         }
 
         pub fn info(nn_sessionid: String, uuid: Data, salt: Data) -> DataObject {
@@ -6295,7 +6666,7 @@ pub mod peer {
             d.put_string("nn_sessionid", &nn_sessionid);
             d.set_property("uuid", uuid);
             d.set_property("salt", salt);
-            ::flowlang::rustcmd::RustCmd::new("tkwkml18390d46728m8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tkwkml18390d46728m8", d).get_object("a")
         }
 
         pub fn local(request: DataObject, nn_session: DataObject, nn_sessionid: String) -> DataObject {
@@ -6303,12 +6674,12 @@ pub mod peer {
             d.put_object("request", request);
             d.put_object("nn_session", nn_session);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("nylhvq183f6b61e43oc2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nylhvq183f6b61e43oc2", d).get_object("a")
         }
 
         pub fn peers() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ywokvt1838c110d92l8").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("ywokvt1838c110d92l8", d).get_array("a")
         }
 
         pub fn remote(nn_path: String, nn_params: DataObject, nn_headers: DataObject) -> DataBytes {
@@ -6316,7 +6687,7 @@ pub mod peer {
             d.put_string("nn_path", &nn_path);
             d.put_object("nn_params", nn_params);
             d.put_object("nn_headers", nn_headers);
-            ::flowlang::rustcmd::RustCmd::new("txnvil183f6ffdf58w1d").execute(d).expect("Rust command execution failed").get_bytes("a")
+            ::flowlang::rustcmd::RustCmd::call("txnvil183f6ffdf58w1d", d).get_bytes("a")
         }
 
         pub fn peer_key(uuid: String, action: String, publickey: String) -> DataObject {
@@ -6324,7 +6695,7 @@ pub mod peer {
             d.put_string("uuid", &uuid);
             d.put_string("action", &action);
             d.put_string("publickey", &publickey);
-            ::flowlang::rustcmd::RustCmd::new("xsjxyj1a1f8e3c8bej1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("xsjxyj1a1f8e3c8bej1", d).get_object("a")
         }
 
         pub fn connect_back(addresses: DataArray, port: i64, nn_session: DataObject) -> DataObject {
@@ -6332,7 +6703,7 @@ pub mod peer {
             d.put_array("addresses", addresses);
             d.put_int("port", port);
             d.put_object("nn_session", nn_session);
-            ::flowlang::rustcmd::RustCmd::new("ihhmto1a23bf18a31j3f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ihhmto1a23bf18a31j3f", d).get_object("a")
         }
 
     }
@@ -6351,12 +6722,12 @@ pub mod peer {
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hygrki1842eac55a9w2a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hygrki1842eac55a9w2a", d).get_object("a")
         }
 
         pub fn reboot() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("jmhvzv1843439faa0i305").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jmhvzv1843439faa0i305", d).get_object("a")
         }
 
     }
@@ -6371,12 +6742,12 @@ pub mod peer {
             d.put_string("uuid", &uuid);
             d.put_int("streamid", streamid);
             d.put_boolean("write", write);
-            ::flowlang::rustcmd::RustCmd::new("zqxtsm18d3d4ef2b3j101").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("zqxtsm18d3d4ef2b3j101", d).get_object("a")
         }
 
         pub fn discovery() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vtxmqr183e5ff3ef5u82").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("vtxmqr183e5ff3ef5u82", d).get_string("a")
         }
 
         pub fn exec(uuid: String, app: String, cmd: String, params: DataObject) -> DataObject {
@@ -6385,50 +6756,50 @@ pub mod peer {
             d.put_string("app", &app);
             d.put_string("cmd", &cmd);
             d.put_object("params", params);
-            ::flowlang::rustcmd::RustCmd::new("nmojwg18386b2f0d2n2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nmojwg18386b2f0d2n2", d).get_object("a")
         }
 
         pub fn get_stream(uuid: String, stream_id: i64) -> DataBytes {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
             d.put_int("stream_id", stream_id);
-            ::flowlang::rustcmd::RustCmd::new("hlmugl188ab38379arb5").execute(d).expect("Rust command execution failed").get_bytes("a")
+            ::flowlang::rustcmd::RustCmd::call("hlmugl188ab38379arb5", d).get_bytes("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("grvupm18379e9a159n8").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("grvupm18379e9a159n8", d).get_object("a")
         }
 
         pub fn listen(ipaddr: String, port: i64) -> i64 {
             let mut d = DataObject::new();
             d.put_string("ipaddr", &ipaddr);
             d.put_int("port", port);
-            ::flowlang::rustcmd::RustCmd::new("irxuhn18379cef5bcp4").execute(d).expect("Rust command execution failed").get_int("a")
+            ::flowlang::rustcmd::RustCmd::call("irxuhn18379cef5bcp4", d).get_int("a")
         }
 
         pub fn listen_udp(ipaddr: String, port: i64) -> i64 {
             let mut d = DataObject::new();
             d.put_string("ipaddr", &ipaddr);
             d.put_int("port", port);
-            ::flowlang::rustcmd::RustCmd::new("rgxowg183ad6b7a12u6").execute(d).expect("Rust command execution failed").get_int("a")
+            ::flowlang::rustcmd::RustCmd::call("rgxowg183ad6b7a12u6", d).get_int("a")
         }
 
         pub fn maintenance() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rjntml18385b15b5ch0").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("rjntml18385b15b5ch0", d).get_string("a")
         }
 
         pub fn new_stream(uuid: String) -> i64 {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
-            ::flowlang::rustcmd::RustCmd::new("myuvuz18d36f76d2cg3").execute(d).expect("Rust command execution failed").get_int("a")
+            ::flowlang::rustcmd::RustCmd::call("myuvuz18d36f76d2cg3", d).get_int("a")
         }
 
         pub fn session_expire(user: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("user", user);
-            ::flowlang::rustcmd::RustCmd::new("lvvzvn183bd066566j4").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lvvzvn183bd066566j4", d).get_object("a")
         }
 
         pub fn stream_write(uuid: String, stream_id: i64, data: DataBytes) -> bool {
@@ -6436,7 +6807,7 @@ pub mod peer {
             d.put_string("uuid", &uuid);
             d.put_int("stream_id", stream_id);
             d.put_bytes("data", data);
-            ::flowlang::rustcmd::RustCmd::new("pmumpq18d39a2594cp3").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("pmumpq18d39a2594cp3", d).get_boolean("a")
         }
 
         pub fn tcp_connect(uuid: String, ipaddr: String, port: i64) -> bool {
@@ -6444,20 +6815,20 @@ pub mod peer {
             d.put_string("uuid", &uuid);
             d.put_string("ipaddr", &ipaddr);
             d.put_int("port", port);
-            ::flowlang::rustcmd::RustCmd::new("ltnpiq18385ba6cc7u3").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("ltnpiq18385ba6cc7u3", d).get_boolean("a")
         }
 
         pub fn udp_connect(ipaddr: String, port: i64) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("ipaddr", &ipaddr);
             d.put_int("port", port);
-            ::flowlang::rustcmd::RustCmd::new("gloivk183adf03115od").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("gloivk183adf03115od", d).get_object("a")
         }
 
         pub fn connection_status(uuid: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
-            ::flowlang::rustcmd::RustCmd::new("kvvslq1a23895946fp9b").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("kvvslq1a23895946fp9b", d).get_array("a")
         }
 
         pub fn exec_via(uuid: String, mode: String, app: String, cmd: String, params: DataObject) -> DataObject {
@@ -6467,7 +6838,7 @@ pub mod peer {
             d.put_string("app", &app);
             d.put_string("cmd", &cmd);
             d.put_object("params", params);
-            ::flowlang::rustcmd::RustCmd::new("ymihwq1a2389e7eb0s29").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ymihwq1a2389e7eb0s29", d).get_object("a")
         }
 
     }
@@ -6490,7 +6861,7 @@ pub mod peerchat {
         pub fn flush(id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("gqwrkg1a1c7084cb7p2").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("gqwrkg1a1c7084cb7p2", d).get_string("a")
         }
 
         pub fn receive(id: String, text: String, time: i64, nn_session: DataObject) -> String {
@@ -6499,25 +6870,150 @@ pub mod peerchat {
             d.put_string("text", &text);
             d.put_int("time", time);
             d.put_object("nn_session", nn_session);
-            ::flowlang::rustcmd::RustCmd::new("plnkpl1a1c708dbf1h4").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("plnkpl1a1c708dbf1h4", d).get_string("a")
         }
 
         pub fn send(peer: String, text: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("peer", &peer);
             d.put_string("text", &text);
-            ::flowlang::rustcmd::RustCmd::new("syywuz1a1c7090a2ei6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("syywuz1a1c7090a2ei6", d).get_object("a")
         }
 
         pub fn history(peer: String) -> DataArray {
             let mut d = DataObject::new();
             d.put_string("peer", &peer);
-            ::flowlang::rustcmd::RustCmd::new("uwunjk1a1c70914dei8").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("uwunjk1a1c70914dei8", d).get_array("a")
         }
 
         pub fn chats() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wtmxyk1a1c70922c1xa").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("wtmxyk1a1c70922c1xa", d).get_array("a")
+        }
+
+    }
+}
+
+pub mod powerwall {
+    pub mod powerwall {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn status() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("srhtlx1a1d4ec93fdr2", d).get_object("a")
+        }
+
+        pub fn connect() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("wvvmin1a1daed9df4g1", d).get_object("a")
+        }
+
+    }
+}
+
+pub mod raspberry {
+    pub mod cpu {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod disk {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod memory {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod raspberry {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn arch() -> String {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ikjksv18728f0ca40q63", d).get_string("a")
+        }
+
+        pub fn cpu() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("nmrzsl18513568ccdo331", d).get_object("a")
+        }
+
+        pub fn device() -> String {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("iyznpq18513530ee2w327", d).get_string("a")
+        }
+
+        pub fn disks() -> DataArray {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("uzxrlj185135ce2c5i345", d).get_array("a")
+        }
+
+        pub fn info() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("yrqktu18508da0c72g11", d).get_object("a")
+        }
+
+        pub fn init() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("khxgvv18530b685b7v2c9", d).get_object("a")
+        }
+
+        pub fn memory() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("kzkpvj185135b4174z33e", d).get_object("a")
+        }
+
+        pub fn os() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("xijrwh18728e08d92l3d5", d).get_object("a")
+        }
+
+        pub fn temp() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("wkyqzm185135eb268m34c", d).get_object("a")
+        }
+
+    }
+    pub mod temperature {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod apt {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn list_available() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("kpturq185d21bef9dt22", d).get_object("a")
+        }
+
+        pub fn update() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("svstyl185d210ffb7g9d6", d).get_object("a")
+        }
+
+        pub fn upgrade() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("pjjmwh185d21e032bu2f", d).get_object("a")
         }
 
     }
@@ -6527,7 +7023,639 @@ pub mod runtime {
 }
 
 pub mod scratch {
+    pub mod build_docker_image {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn build_master_source(build_dir: String, overlay_dir: String, src_data_dir: String, libraries: DataArray) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("build_dir", &build_dir);
+            d.put_string("overlay_dir", &overlay_dir);
+            d.put_string("src_data_dir", &src_data_dir);
+            d.put_array("libraries", libraries);
+            ::flowlang::rustcmd::RustCmd::call("jluxhy198801fe88ep9d6", d).get_object("a")
+        }
+
+    }
+    pub mod chat {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn ask_llm(prompt: String, system_prompt: Data) -> String {
+            let mut d = DataObject::new();
+            d.put_string("prompt", &prompt);
+            d.set_property("system_prompt", system_prompt);
+            ::flowlang::rustcmd::RustCmd::call("ukrzqp1988a68aff7g256", d).get_string("a")
+        }
+
+        pub fn chat(message: String, context: DataObject) -> String {
+            let mut d = DataObject::new();
+            d.put_string("message", &message);
+            d.put_object("context", context);
+            ::flowlang::rustcmd::RustCmd::call("xttrkn1975b7ab76dg2a1", d).get_string("a")
+        }
+
+        pub fn describe_command(lib: String, ctl: String, cmd: String) -> String {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("cmd", &cmd);
+            ::flowlang::rustcmd::RustCmd::call("skzupu19867c87171mb19", d).get_string("a")
+        }
+
+        pub fn list_tools() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("sqrymt197c1a51b75t50", d).get_object("a")
+        }
+
+    }
+    pub mod command_metadata {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn describe_command(command_name: String, lang: String, returntype: String, groups: String, params: DataArray, imports: String, code: String, current_description: String) -> String {
+            let mut d = DataObject::new();
+            d.put_string("command_name", &command_name);
+            d.put_string("lang", &lang);
+            d.put_string("returntype", &returntype);
+            d.put_string("groups", &groups);
+            d.put_array("params", params);
+            d.put_string("imports", &imports);
+            d.put_string("code", &code);
+            d.put_string("current_description", &current_description);
+            ::flowlang::rustcmd::RustCmd::call("qipmpn19867c0aa2fwb07", d).get_string("a")
+        }
+
+        pub fn describe_parameter(command_name: String, param_name: String, param_type: String, current_param_description: String, lang: String, returntype: String, groups: String, all_command_params: DataArray, imports: String, code: String) -> String {
+            let mut d = DataObject::new();
+            d.put_string("command_name", &command_name);
+            d.put_string("param_name", &param_name);
+            d.put_string("param_type", &param_type);
+            d.put_string("current_param_description", &current_param_description);
+            d.put_string("lang", &lang);
+            d.put_string("returntype", &returntype);
+            d.put_string("groups", &groups);
+            d.put_array("all_command_params", all_command_params);
+            d.put_string("imports", &imports);
+            d.put_string("code", &code);
+            ::flowlang::rustcmd::RustCmd::call("whthou1986856b99fs12c", d).get_string("a")
+        }
+
+    }
+    pub mod confirm {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod detect_nix {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn detect_nix() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("kjnxqr1987082b8b0u1c", d).get_object("a")
+        }
+
+        pub fn system_call(args: DataArray) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_array("args", args);
+            ::flowlang::rustcmd::RustCmd::call("zhlvpw198707807b3o14", d).get_object("a")
+        }
+
+    }
+    pub mod helloworld {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod map {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn gpx_aggregator(directory_path: String) -> DataArray {
+            let mut d = DataObject::new();
+            d.put_string("directory_path", &directory_path);
+            ::flowlang::rustcmd::RustCmd::call("xhtlps197beb58342t68", d).get_array("a")
+        }
+
+        pub fn trails(points_array: DataArray) -> DataArray {
+            let mut d = DataObject::new();
+            d.put_array("points_array", points_array);
+            ::flowlang::rustcmd::RustCmd::call("pwojuu197be773e8au20", d).get_array("a")
+        }
+
+    }
+    pub mod nix_config_editor {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn save_nix_config(file_path: String, new_content: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file_path", &file_path);
+            d.put_string("new_content", &new_content);
+            ::flowlang::rustcmd::RustCmd::call("rjptsi1988c5a5129y124", d).get_object("a")
+        }
+
+    }
+    pub mod pystuff {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
     pub mod scratch {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn do_the_thing() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("rvijkr1975aa659achc6", d).get_object("a")
+        }
+
+        pub fn gen_flux() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("svyvwr1978ed45bf9r18", d).get_object("a")
+        }
+
+        pub fn genwen() -> String {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("qxwqgn197519d9ecdl19", d).get_string("a")
+        }
+
+        pub fn load_candle_twice() -> bool {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("osypuz19773657d57k24", d).get_boolean("a")
+        }
+
+        pub fn log_http_begin(timestamp: i64, referer: String) -> String {
+            let mut d = DataObject::new();
+            d.put_int("timestamp", timestamp);
+            d.put_string("referer", &referer);
+            ::flowlang::rustcmd::RustCmd::call("lhhxyl1989e5d306bn10a", d).get_string("a")
+        }
+
+        pub fn loradude_versions() -> DataArray {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("jlluov197467314b3o191", d).get_array("a")
+        }
+
+        pub fn prune_filevergnugen() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("vnzhxl198f66e329fn72a", d).get_object("a")
+        }
+
+        pub fn find_broken_files(dir1: String, dir2: String) -> DataArray {
+            let mut d = DataObject::new();
+            d.put_string("dir1", &dir1);
+            d.put_string("dir2", &dir2);
+            ::flowlang::rustcmd::RustCmd::call("jlvljg19f84c1bec2rb6f", d).get_array("a")
+        }
+
+    }
+    pub mod stripe {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn fetch_data() -> DataArray {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ipwnig1984cf3a3d9o24e6", d).get_array("a")
+        }
+
+    }
+    pub mod users {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn list_users() -> DataArray {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("suxpzq19b8e4d3892r636", d).get_array("a")
+        }
+
+    }
+    pub mod skills {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn plan_decomposition_progress() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("sivsol1a15e9cc3e9k322b", d).get_object("a")
+        }
+
+        pub fn chrome_eval(js: String, timeout_ms: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("js", &js);
+            d.put_int("timeout_ms", timeout_ms);
+            ::flowlang::rustcmd::RustCmd::call("oyzilg1a15f8b368ax45e", d).get_object("a")
+        }
+
+        pub fn qwenvl_captions_selftest(mode: String, confirm: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mode", &mode);
+            d.put_string("confirm", &confirm);
+            ::flowlang::rustcmd::RustCmd::call("wtsyuv1a168582cd8q1851", d).get_object("a")
+        }
+
+        pub fn run_bg(lib: String, ctl: String, cmd: String, args: DataObject, name: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("cmd", &cmd);
+            d.put_object("args", args);
+            d.put_string("name", &name);
+            ::flowlang::rustcmd::RustCmd::call("lpqjgs1a1687d52fao56", d).get_object("a")
+        }
+
+        pub fn wan22_e2e(mode: String, jobid: String, trigger: String, store_captions: String, confirm: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("mode", &mode);
+            d.put_string("jobid", &jobid);
+            d.put_string("trigger", &trigger);
+            d.put_string("store_captions", &store_captions);
+            d.put_string("confirm", &confirm);
+            ::flowlang::rustcmd::RustCmd::call("nzimgn1a1688a12faob2", d).get_object("a")
+        }
+
+        pub fn qweni_captions_selftest() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("rxhzlr1a168b4833au19f", d).get_object("a")
+        }
+
+        pub fn qweni_store_roundtrip(source_store: String, trigger: String, keep: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("source_store", &source_store);
+            d.put_string("trigger", &trigger);
+            d.put_boolean("keep", keep);
+            ::flowlang::rustcmd::RustCmd::call("qqsmrv1a168ccbf42t28b", d).get_object("a")
+        }
+
+        pub fn flowstep_p0_rust_callee(a: String) -> String {
+            let mut d = DataObject::new();
+            d.put_string("a", &a);
+            ::flowlang::rustcmd::RustCmd::call("rrxrqz1a169ec86cal11f", d).get_string("a")
+        }
+
+        pub fn flowstep_p3_check(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("yuloqu1a16a4215a9g80", d).get_object("a")
+        }
+
+        pub fn facet_view(lib: String, ctl: String, facet: String, query: String, from: i64, to: i64) -> String {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("facet", &facet);
+            d.put_string("query", &query);
+            d.put_int("from", from);
+            d.put_int("to", to);
+            ::flowlang::rustcmd::RustCmd::call("ltkmsn1a16a6520c5z146", d).get_string("a")
+        }
+
+        pub fn board_watch(claim_contains: String, expect_lifecycle: String, parent_contains: String, timeout_ms: i64, interval_ms: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("claim_contains", &claim_contains);
+            d.put_string("expect_lifecycle", &expect_lifecycle);
+            d.put_string("parent_contains", &parent_contains);
+            d.put_int("timeout_ms", timeout_ms);
+            d.put_int("interval_ms", interval_ms);
+            ::flowlang::rustcmd::RustCmd::call("phzlws1a16e62662aq3a", d).get_object("a")
+        }
+
+        pub fn grep_rust(lib: String, ctl: String, cmd: String, query: String, from: i64, to: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("cmd", &cmd);
+            d.put_string("query", &query);
+            d.put_int("from", from);
+            d.put_int("to", to);
+            ::flowlang::rustcmd::RustCmd::call("shjmwg1a16e680162k48", d).get_object("a")
+        }
+
+        pub fn board_state() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("hnnggv1a16e6a3c7dn4f", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_mutate(o: DataObject, k: String, v: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("o", o);
+            d.put_string("k", &k);
+            d.put_string("v", &v);
+            ::flowlang::rustcmd::RustCmd::call("wknhul1a17024b93bn264", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_alias_probe() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ktjlzv1a1702a263br277", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_persistent_probe(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("islnzw1a170702e2ci187", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_branch_probe(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("swqjhk1a172d3a65ei5c", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_fork_everywhere(home: String, only: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            d.put_string("only", &only);
+            ::flowlang::rustcmd::RustCmd::call("rlmyqy1a1733b1bc5n5d", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_trim(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("khvpjp1a17342f1b9h94", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_pjoin_check(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("ziprzi1a17362d4e9s80", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_split_check(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("pwghnz1a191b99d09ua15", d).get_object("a")
+        }
+
+        pub fn flowstep_r3_seq_check(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("pkntom1a191d3af12ob3", d).get_object("a")
+        }
+
+        pub fn flowstep_r4_gate(name: String, i: i64) -> String {
+            let mut d = DataObject::new();
+            d.put_string("name", &name);
+            d.put_int("i", i);
+            ::flowlang::rustcmd::RustCmd::call("koykjx1a191f4d8a6tca", d).get_string("a")
+        }
+
+        pub fn flowstep_r4_check(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("xglihn1a191f8f672le3", d).get_object("a")
+        }
+
+        pub fn flowstep_r6_default_check(home: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("home", &home);
+            ::flowlang::rustcmd::RustCmd::call("xjxxhi1a1926b9050v1fe", d).get_object("a")
+        }
+
+        pub fn r6_gl_pixdiff(name: String, against: String, x: i64, y: i64, w: i64, h: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("name", &name);
+            d.put_string("against", &against);
+            d.put_int("x", x);
+            d.put_int("y", y);
+            d.put_int("w", w);
+            d.put_int("h", h);
+            ::flowlang::rustcmd::RustCmd::call("hqujot1a192a27ceav159", d).get_object("a")
+        }
+
+        pub fn committer_test_llm(messages: DataArray, tools: DataArray) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_array("messages", messages);
+            d.put_array("tools", tools);
+            ::flowlang::rustcmd::RustCmd::call("lqhwky1a1c629e050ldd", d).get_object("a")
+        }
+
+    }
+    pub mod stageclock {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod behavpeer_model {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod comp_peer {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod comp_app {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod plan_autonomy_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flow3d_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod wan22_caption_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod qweni_caption_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod synchro_s3_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_p0_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn progress() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("qhqiuw1a16eb0ab0ck197", d).get_object("a")
+        }
+
+    }
+    pub mod flowstep_p1_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_p2_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_p3_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_p4_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_p5_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_r2_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn debug_step(session: String, mode: String, pick: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("session", &session);
+            d.put_string("mode", &mode);
+            d.put_object("pick", pick);
+            ::flowlang::rustcmd::RustCmd::call("ypgjvs1a1701e59b5q250", d).get_object("a")
+        }
+
+        pub fn debug_start(lib: String, ctl: String, cmd: String, body: DataObject, args: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("cmd", &cmd);
+            d.put_object("body", body);
+            d.put_object("args", args);
+            ::flowlang::rustcmd::RustCmd::call("tortlg1a1701e5f6fy252", d).get_object("a")
+        }
+
+        pub fn debug_state(session: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("session", &session);
+            ::flowlang::rustcmd::RustCmd::call("xtmiru1a1701e651am254", d).get_object("a")
+        }
+
+        pub fn debug_stop(session: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("session", &session);
+            ::flowlang::rustcmd::RustCmd::call("xvxvyh1a170427181r86", d).get_object("a")
+        }
+
+        pub fn debug_reap() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("iigvyz1a191f4638frc7", d).get_object("a")
+        }
+
+        pub fn run_flow(lib: String, ctl: String, cmd: String, args: DataObject, events: i64, budget: i64, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("ctl", &ctl);
+            d.put_string("cmd", &cmd);
+            d.put_object("args", args);
+            d.put_int("events", events);
+            d.put_int("budget", budget);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("jrmqgt1a192164d7eyb0", d).get_object("a")
+        }
+
+    }
+    pub mod flowstep_r3_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod moss_image_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_r4_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_r5_progress {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod flowstep_r6_progress {
         use ::ndata::dataobject::DataObject;
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
@@ -6546,23 +7674,23 @@ pub mod security {
         pub fn current_user(nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("ihxsxh18410251dfapf7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ihxsxh18410251dfapf7", d).get_object("a")
         }
 
         pub fn deleteuser(id: String) -> String {
             let mut d = DataObject::new();
             d.put_string("id", &id);
-            ::flowlang::rustcmd::RustCmd::new("jszjgy1836bfe023ckc").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jszjgy1836bfe023ckc", d).get_string("a")
         }
 
         pub fn groups() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("qjmvtm1836b1bc850o9").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("qjmvtm1836b1bc850o9", d).get_array("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("suvlkp1846cfa2235q2c").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("suvlkp1846cfa2235q2c", d).get_object("a")
         }
 
         pub fn setuser(id: String, displayname: String, password: String, groups: DataArray, keepalive: Data, address: Data, port: Data) -> DataObject {
@@ -6574,13 +7702,99 @@ pub mod security {
             d.set_property("keepalive", keepalive);
             d.set_property("address", address);
             d.set_property("port", port);
-            ::flowlang::rustcmd::RustCmd::new("soqxoo1836bb51d5dy2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("soqxoo1836bb51d5dy2", d).get_object("a")
         }
 
         pub fn users() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("ysnihn1836b0814aen5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ysnihn1836b0814aen5", d).get_object("a")
         }
+
+    }
+}
+
+pub mod site {
+    pub mod blog {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod contact {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn contact(msg: DataObject) -> String {
+            let mut d = DataObject::new();
+            d.put_object("msg", msg);
+            ::flowlang::rustcmd::RustCmd::call("lulggq1870acd1845l37c", d).get_string("a")
+        }
+
+    }
+    pub mod definition {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod footer {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod services {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod site {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod software {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod store {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod terms {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod topnav {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
+    pub mod privacy {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
 
     }
 }
@@ -6596,63 +7810,60 @@ pub mod storage {
             let mut d = DataObject::new();
             d.put_string("pub_key", &pub_key);
             d.put_string("store_id", &store_id);
-            ::flowlang::rustcmd::RustCmd::new("tptwvn195fcccd48ez320").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tptwvn195fcccd48ez320", d).get_string("a")
         }
 
         pub fn authorize_upload(pub_key: String) -> String {
             let mut d = DataObject::new();
             d.put_string("pub_key", &pub_key);
-            ::flowlang::rustcmd::RustCmd::new("jskoxr195fc4b83b4k202").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jskoxr195fc4b83b4k202", d).get_string("a")
         }
 
         pub fn fetch(storeid: String, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("storeid", &storeid);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("lkphmi18ec55a27c3y4f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lkphmi18ec55a27c3y4f", d).get_object("a")
         }
 
         pub fn get(uuid: String, storeid: String) -> String {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
             d.put_string("storeid", &storeid);
-            ::flowlang::rustcmd::RustCmd::new("ztitoz18ec5ba6e67l128").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ztitoz18ec5ba6e67l128", d).get_string("a")
         }
 
         pub fn init() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("sngjmi195f8ca2468r611").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("sngjmi195f8ca2468r611", d).get_object("a")
         }
 
         pub fn nfs_mount(remote: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("remote", &remote);
-            ::flowlang::rustcmd::RustCmd::new("rppxxn1911dc551bbt678").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rppxxn1911dc551bbt678", d).get_object("a")
         }
 
         pub fn nfs_save() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("myzqwi1911dca5c68m686").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("myzqwi1911dca5c68m686", d).get_object("a")
         }
 
         pub fn put(uuid: String, path: String) -> String {
             let mut d = DataObject::new();
             d.put_string("uuid", &uuid);
             d.put_string("path", &path);
-            ::flowlang::rustcmd::RustCmd::new("zppnun18ec59bd0acke2").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("zppnun18ec59bd0acke2", d).get_string("a")
         }
 
         pub fn store(len: i64, nn_sessionid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_int("len", len);
             d.put_string("nn_sessionid", &nn_sessionid);
-            ::flowlang::rustcmd::RustCmd::new("hgthyv18ec52c5298h297").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hgthyv18ec52c5298h297", d).get_object("a")
         }
 
     }
-}
-
-pub mod test_alex {
 }
 
 pub mod trainmore {
@@ -6664,47 +7875,47 @@ pub mod trainmore {
 
         pub fn default_bad_tags() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("xtojkw195d8a0dd79z29d").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("xtojkw195d8a0dd79z29d", d).get_array("a")
         }
 
         pub fn download_checkpoint(checkpoint: String) -> String {
             let mut d = DataObject::new();
             d.put_string("checkpoint", &checkpoint);
-            ::flowlang::rustcmd::RustCmd::new("mwjpgg195d8d8b661w82").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("mwjpgg195d8d8b661w82", d).get_string("a")
         }
 
         pub fn install_realesrgan() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("tmuxqz195d2bfcdf8rfe").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("tmuxqz195d2bfcdf8rfe", d).get_object("a")
         }
 
         pub fn install_smiling_wolf() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pjwltt195d2bed70eqf9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pjwltt195d2bed70eqf9", d).get_object("a")
         }
 
         pub fn load_dataset_tags(dir: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("dir", &dir);
-            ::flowlang::rustcmd::RustCmd::new("uomzun195d3068f32x1a0").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("uomzun195d3068f32x1a0", d).get_object("a")
         }
 
         pub fn parse_tags(tags: DataObject, bad_tags: DataArray) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("tags", tags);
             d.put_array("bad_tags", bad_tags);
-            ::flowlang::rustcmd::RustCmd::new("ymhvwp195d894a31bw27a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("ymhvwp195d894a31bw27a", d).get_object("a")
         }
 
         pub fn pg_bad_tags() -> DataArray {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("lzwysi195d899877eg287").execute(d).expect("Rust command execution failed").get_array("a")
+            ::flowlang::rustcmd::RustCmd::call("lzwysi195d899877eg287", d).get_array("a")
         }
 
         pub fn pull_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("oosgmy195d2b439f9hdb").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("oosgmy195d2b439f9hdb", d).get_object("a")
         }
 
         pub fn tags_to_prompt(o: DataObject, trigger: String, gender: String, num_tags: i64, random: bool) -> String {
@@ -6714,46 +7925,46 @@ pub mod trainmore {
             d.put_string("gender", &gender);
             d.put_int("num_tags", num_tags);
             d.put_boolean("random", random);
-            ::flowlang::rustcmd::RustCmd::new("tmukxz195d89cb3aaj291").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tmukxz195d89cb3aaj291", d).get_string("a")
         }
 
         pub fn write_lora_tags(lora_path: String, tags: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("lora_path", &lora_path);
             d.put_object("tags", tags);
-            ::flowlang::rustcmd::RustCmd::new("jhllsn195d3080ae7h1a6").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("jhllsn195d3080ae7h1a6", d).get_object("a")
         }
 
         pub fn get_gpu_name() -> String {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("iruzjh19d106046fco1287").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("iruzjh19d106046fco1287", d).get_string("a")
         }
 
         pub fn capture_captions(jobid: String, captions: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_string("jobid", &jobid);
             d.put_object("captions", captions);
-            ::flowlang::rustcmd::RustCmd::new("kzpqmw1a035f641a9u1").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kzpqmw1a035f641a9u1", d).get_string("a")
         }
 
         pub fn restore_captions(storeid: String, jobid: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("storeid", &storeid);
             d.put_string("jobid", &jobid);
-            ::flowlang::rustcmd::RustCmd::new("mhppnt1a035f687d3p3").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mhppnt1a035f687d3p3", d).get_object("a")
         }
 
         pub fn ensure_trigger(dir: String, trigger: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("dir", &dir);
             d.put_string("trigger", &trigger);
-            ::flowlang::rustcmd::RustCmd::new("prrjlt1a0364b5673v1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("prrjlt1a0364b5673v1", d).get_object("a")
         }
 
         pub fn load_user_captions(dir: String) -> DataObject {
             let mut d = DataObject::new();
             d.put_string("dir", &dir);
-            ::flowlang::rustcmd::RustCmd::new("totsmo1a03e84382bs1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("totsmo1a03e84382bs1", d).get_object("a")
         }
 
         pub fn qwenvl_captions(imgdir: String, cached: DataObject, trigger: String, musubi: String, model: String, bashcmd: String) -> DataObject {
@@ -6764,7 +7975,7 @@ pub mod trainmore {
             d.put_string("musubi", &musubi);
             d.put_string("model", &model);
             d.put_string("bashcmd", &bashcmd);
-            ::flowlang::rustcmd::RustCmd::new("yvurpl1a168469ddfv17da").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("yvurpl1a168469ddfv17da", d).get_object("a")
         }
 
         pub fn aitk_datasets(src: String, tiers_root: String, resolutions: DataArray, max_upscale: f64, lowres_tag: String, caption_dropout: f64) -> DataObject {
@@ -6775,7 +7986,7 @@ pub mod trainmore {
             d.put_float("max_upscale", max_upscale);
             d.put_string("lowres_tag", &lowres_tag);
             d.put_float("caption_dropout", caption_dropout);
-            ::flowlang::rustcmd::RustCmd::new("pizsoj1a17a8710cfw4f7").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pizsoj1a17a8710cfw4f7", d).get_object("a")
         }
 
     }
@@ -6787,13 +7998,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("syhsuv19daf9d1032y62f").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("syhsuv19daf9d1032y62f", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ykxptg19daf9f5ffeq637").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ykxptg19daf9f5ffeq637", d).get_string("a")
         }
 
     }
@@ -6805,13 +8016,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("mkvtvi195d876081el231").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("mkvtvi195d876081el231", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ygknil195d882e57dz250").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ygknil195d882e57dz250", d).get_string("a")
         }
 
     }
@@ -6823,24 +8034,24 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("oozopi19acb6eab1dk30e9").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("oozopi19acb6eab1dk30e9", d).get_object("a")
         }
 
         pub fn install_klein() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("nxkliu19ce95c43e9x26a").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("nxkliu19ce95c43e9x26a", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("hplmny19ad08654c6r3c30").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hplmny19ad08654c6r3c30", d).get_object("a")
         }
 
         pub fn train_klein(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("rzyhls19ce9aa8cfat32").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("rzyhls19ce9aa8cfat32", d).get_string("a")
         }
 
     }
@@ -6852,13 +8063,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("srzklw195d2bc9dc8uf1").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("srzklw195d2bc9dc8uf1", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("jlqxhy195d2c4eee3p10d").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("jlqxhy195d2c4eee3p10d", d).get_string("a")
         }
 
     }
@@ -6870,20 +8081,20 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("urkkvn19f056f3fd4wf1d").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("urkkvn19f056f3fd4wf1d", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("opjugz19f057286acwf28").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("opjugz19f057286acwf28", d).get_string("a")
         }
 
         pub fn add_trigger_to_captions(dir: String, trigger: String) -> bool {
             let mut d = DataObject::new();
             d.put_string("dir", &dir);
             d.put_string("trigger", &trigger);
-            ::flowlang::rustcmd::RustCmd::new("gytzkj19f14a28084j60").execute(d).expect("Rust command execution failed").get_boolean("a")
+            ::flowlang::rustcmd::RustCmd::call("gytzkj19f14a28084j60", d).get_boolean("a")
         }
 
     }
@@ -6896,24 +8107,24 @@ pub mod trainmore {
         pub fn caption_videos(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("wluwlt19c11fcdf4as72").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wluwlt19c11fcdf4as72", d).get_object("a")
         }
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("pvtpgn19c0599c05fg174").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("pvtpgn19c0599c05fg174", d).get_object("a")
         }
 
         pub fn process_dataset(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("lmnyzz19c159bea59s87").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("lmnyzz19c159bea59s87", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("tjllqw19c15b128b2nb8").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("tjllqw19c15b128b2nb8", d).get_string("a")
         }
 
     }
@@ -6925,13 +8136,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("rlspsi1996328c3abm227").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rlspsi1996328c3abm227", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("kuoris199633b56d6g253").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("kuoris199633b56d6g253", d).get_string("a")
         }
 
         pub fn captions(imgdir: String, cached: DataObject, trigger: String, musubi: String, model: String, bashcmd: String) -> DataObject {
@@ -6942,7 +8153,7 @@ pub mod trainmore {
             d.put_string("musubi", &musubi);
             d.put_string("model", &model);
             d.put_string("bashcmd", &bashcmd);
-            ::flowlang::rustcmd::RustCmd::new("kphwgq1a168b20a88w195").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("kphwgq1a168b20a88w195", d).get_object("a")
         }
 
     }
@@ -6954,13 +8165,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hhvrpk195d8ccd7eco61").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hhvrpk195d8ccd7eco61", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("httuto195d8d49d13h75").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("httuto195d8d49d13h75", d).get_string("a")
         }
 
     }
@@ -6973,7 +8184,7 @@ pub mod trainmore {
         pub fn dataset_to_lora(job: DataObject) -> DataObject {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("rrhzxh195d2aefa0fobf").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("rrhzxh195d2aefa0fobf", d).get_object("a")
         }
 
     }
@@ -6985,13 +8196,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("vuigvv1964404049aw156").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("vuigvv1964404049aw156", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("xpniiq19648ed99a9qc8").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("xpniiq19648ed99a9qc8", d).get_string("a")
         }
 
     }
@@ -7003,13 +8214,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hlvtqh198f0b16bffoa64").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hlvtqh198f0b16bffoa64", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("knjqvm198f0c076a8ia87").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("knjqvm198f0c076a8ia87", d).get_string("a")
         }
 
     }
@@ -7021,13 +8232,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("hqwiyi19af00bc9ecyab2").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("hqwiyi19af00bc9ecyab2", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ptimix19af0299c34naf6").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ptimix19af0299c34naf6", d).get_string("a")
         }
 
     }
@@ -7039,13 +8250,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("wxrkqx19f38c73d93q1ef").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("wxrkqx19f38c73d93q1ef", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("pgnpnk19f47d33bf7n382").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("pgnpnk19f47d33bf7n382", d).get_string("a")
         }
 
     }
@@ -7057,13 +8268,13 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("suktvk1a1738fc325m141").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("suktvk1a1738fc325m141", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("ivlrqn1a173908515q147").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("ivlrqn1a173908515q147", d).get_string("a")
         }
 
     }
@@ -7075,4278 +8286,30 @@ pub mod trainmore {
 
         pub fn install() -> DataObject {
             let d = DataObject::new();
-            ::flowlang::rustcmd::RustCmd::new("oiwwui1a233e81724n5").execute(d).expect("Rust command execution failed").get_object("a")
+            ::flowlang::rustcmd::RustCmd::call("oiwwui1a233e81724n5", d).get_object("a")
         }
 
         pub fn train(job: DataObject) -> String {
             let mut d = DataObject::new();
             d.put_object("job", job);
-            ::flowlang::rustcmd::RustCmd::new("klyuvh1a233e901e3x8").execute(d).expect("Rust command execution failed").get_string("a")
+            ::flowlang::rustcmd::RustCmd::call("klyuvh1a233e901e3x8", d).get_string("a")
         }
 
     }
 }
 
-pub struct old_agent_agent {}
-pub struct old_agent_llm {}
-pub struct old_agent_plugin {}
-pub struct old_agent_agentloop {}
-pub struct old_agent_agentprompt {}
-pub struct old_agent_memory {}
-pub struct old_agent_archivist {}
-pub struct old_agent_chat {}
-pub struct old_agent_askrow {}
-pub struct old_agent_describebtn {}
-pub struct old_agent_prompts {}
-pub struct old_agent_executive {}
-pub struct old_agent_sensor {}
-pub struct old_agent_model {}
-pub struct old_agent_msg {}
-pub struct old_agent_context {}
-pub struct old_agent_tools {}
-pub struct old_agent_plan {}
-pub struct old_agent_browser {}
-pub struct old_agent_browser_builder {}
-pub struct old_agent_committer {}
-pub struct old_agent_stage {}
-pub struct old_agent_memorypane {}
-pub struct old_app_api {}
-pub struct old_app_app {}
-pub struct old_app_appcard {}
-pub struct old_app_appinfo {}
-pub struct old_app_dial {}
-pub struct old_app_list {}
-pub struct old_app_list_item {}
-pub struct old_app_login {}
-pub struct old_app_select {}
-pub struct old_app_service {}
-pub struct old_app_shape {}
-pub struct old_app_ui {}
-pub struct old_app_ui_reference {}
-pub struct old_app_util {}
-pub struct old_app_sceneexpr {}
-pub struct old_app_scenetokens {}
-pub struct old_app_scenedoc {}
-pub struct old_app_sceneproject {}
-pub struct old_app_tokens {}
-pub struct old_app_webgl {}
-pub struct old_app_home {}
-pub struct old_app_scenehost {}
-pub struct old_atlas_atlas {}
-pub struct old_atlas_field {}
-pub struct old_automations_automations {}
-pub struct old_automations_engine {}
-pub struct old_automations_runs {}
-pub struct old_automations_scripts {}
-pub struct old_automations_http {}
-pub struct old_automations_vault {}
-pub struct old_automations_mcp {}
-pub struct old_automations_test {}
-pub struct old_calls_calls {}
-pub struct old_calls_tile {}
-pub struct old_camera_camera {}
-pub struct old_camera_camera_settings {}
-pub struct old_camera_dvr {}
-pub struct old_camera_live {}
-pub struct old_camera_dvr_settings {}
-pub struct old_dev_dev {}
-pub struct old_dev_editcommand {}
-pub struct old_dev_editcontrol {}
-pub struct old_dev_github {}
-pub struct old_dev_libsettings {}
-pub struct old_dev_plugins {}
-pub struct old_dev_workbench {}
-pub struct old_dev_sceneeditor {}
-pub struct old_dev_floweditor {}
-pub struct old_dev_floweditor3d {}
-pub struct old_dev_editor {}
-pub struct old_dev_preview {}
-pub struct old_dev_shelf {}
-pub struct old_dev_card {}
-pub struct old_dev_jump {}
-pub struct old_dev_frame {}
-pub struct old_dev_toast {}
-pub struct old_dev_session {}
-pub struct old_dev_flowdoc {}
-pub struct old_dev_flowproject {}
-pub struct old_dev_flowprims {}
-pub struct old_dev_flowlayout {}
-pub struct old_dev_facets {}
-pub struct old_dev_code {}
-pub struct old_dev_viewctx {}
-pub struct old_dev_git {}
-pub struct old_dev_flownode {}
-pub struct old_dev_flowspike {}
-pub struct old_dev_flowview3d {}
-pub struct old_dev_flowedit3d {}
-pub struct old_dev_flowtoken {}
-pub struct old_dev_flowstep {}
-pub struct old_dev_flowdebug {}
-pub struct old_dev_search {}
-pub struct old_files_files {}
-pub struct old_fillmore_fillmore {}
-pub struct old_fillmore_queue {}
-pub struct old_fillmore_jobs {}
-pub struct old_genmore_common {}
-pub struct old_genmore_ernie {}
-pub struct old_genmore_flux {}
-pub struct old_genmore_genmore {}
-pub struct old_genmore_hunyuan {}
-pub struct old_genmore_ideogram4 {}
-pub struct old_genmore_llm {}
-pub struct old_genmore_ltx2 {}
-pub struct old_genmore_qweni {}
-pub struct old_genmore_sdxl {}
-pub struct old_genmore_wan {}
-pub struct old_genmore_wan22 {}
-pub struct old_genmore_zimg {}
-pub struct old_genmore_krea2 {}
-pub struct old_genmore_moss {}
-pub struct old_genmore_h3img {}
-pub struct old_grabmore_grabmore {}
-pub struct old_grabmore_imageproc {}
-pub struct old_grabmore_selenium {}
-pub struct old_grabmore_tag {}
-pub struct old_grabmore_tasks {}
-pub struct old_grabmore_videoproc {}
-pub struct old_gudrun_active {}
-pub struct old_gudrun_admin {}
-pub struct old_gudrun_advanced {}
-pub struct old_gudrun_blank {}
-pub struct old_gudrun_blog {}
-pub struct old_gudrun_contact {}
-pub struct old_gudrun_dataset {}
-pub struct old_gudrun_download_button {}
-pub struct old_gudrun_earlyaccess {}
-pub struct old_gudrun_example {}
-pub struct old_gudrun_faq {}
-pub struct old_gudrun_file_upload {}
-pub struct old_gudrun_footer {}
-pub struct old_gudrun_gudrun {}
-pub struct old_gudrun_health {}
-pub struct old_gudrun_history {}
-pub struct old_gudrun_home {}
-pub struct old_gudrun_instagram_to_lora {}
-pub struct old_gudrun_job {}
-pub struct old_gudrun_jobs {}
-pub struct old_gudrun_landing {}
-pub struct old_gudrun_list_sessions {}
-pub struct old_gudrun_log {}
-pub struct old_gudrun_lora_to_image {}
-pub struct old_gudrun_merge_loras {}
-pub struct old_gudrun_promo {}
-pub struct old_gudrun_promo_admin {}
-pub struct old_gudrun_promo_countdown {}
-pub struct old_gudrun_select_basemodel {}
-pub struct old_gudrun_select_checkpoint {}
-pub struct old_gudrun_select_dataset {}
-pub struct old_gudrun_select_insta {}
-pub struct old_gudrun_select_urls {}
-pub struct old_gudrun_social {}
-pub struct old_gudrun_stats {}
-pub struct old_gudrun_storytime {}
-pub struct old_gudrun_subject_selector {}
-pub struct old_gudrun_tag_editor {}
-pub struct old_gudrun_tip {}
-pub struct old_gudrun_tokens {}
-pub struct old_gudrun_topnav {}
-pub struct old_gudrun_train {}
-pub struct old_gudrun_video_to_lora {}
-pub struct old_gudrun_select_fileupload {}
-pub struct old_gudrun_lora_to_mhm {}
-pub struct old_gudrun_select_lora {}
-pub struct old_gudrun_import_lora {}
-pub struct old_gudrun_image_edit {}
-pub struct old_gudrun_profile {}
-pub struct old_gudrun_workspace_page {}
-pub struct old_gudrun_characters {}
-pub struct old_gudrun_traffic {}
-pub struct old_kb_plan {}
-pub struct old_kb_doctrine {}
-pub struct old_kb_workflow {}
-pub struct old_kb_camera {}
-pub struct old_kb_nebula {}
-pub struct old_kb_frontend {}
-pub struct old_kb_m2026_07 {}
-pub struct old_minifig_minifig {}
-pub struct old_nebula_lighthouse {}
-pub struct old_nebula_nebula {}
-pub struct old_nebula_network {}
-pub struct old_nebula_member {}
-pub struct old_peer_headsup {}
-pub struct old_peer_peer {}
-pub struct old_peer_peer_model {}
-pub struct old_peer_reboot {}
-pub struct old_peer_service {}
-pub struct old_peer_peer_select {}
-pub struct old_peerchat_peerchat {}
-pub struct old_scratch_scratch {}
-pub struct old_security_security {}
-pub struct old_storage_storage {}
-pub struct old_trainmore_common {}
-pub struct old_trainmore_ernie {}
-pub struct old_trainmore_flux {}
-pub struct old_trainmore_flux2 {}
-pub struct old_trainmore_hunyuan {}
-pub struct old_trainmore_ideogram4 {}
-pub struct old_trainmore_ltx2 {}
-pub struct old_trainmore_qweni {}
-pub struct old_trainmore_sdxl {}
-pub struct old_trainmore_trainmore {}
-pub struct old_trainmore_wan {}
-pub struct old_trainmore_wan22 {}
-pub struct old_trainmore_zimg {}
-pub struct old_trainmore_krea2 {}
-pub struct old_trainmore_moss {}
-pub struct old_trainmore_h3img {}
-pub struct old_agent {
-    pub agent: old_agent_agent,
-    pub llm: old_agent_llm,
-    pub plugin: old_agent_plugin,
-    pub agentloop: old_agent_agentloop,
-    pub agentprompt: old_agent_agentprompt,
-    pub memory: old_agent_memory,
-    pub archivist: old_agent_archivist,
-    pub chat: old_agent_chat,
-    pub askrow: old_agent_askrow,
-    pub describebtn: old_agent_describebtn,
-    pub prompts: old_agent_prompts,
-    pub executive: old_agent_executive,
-    pub sensor: old_agent_sensor,
-    pub model: old_agent_model,
-    pub msg: old_agent_msg,
-    pub context: old_agent_context,
-    pub tools: old_agent_tools,
-    pub plan: old_agent_plan,
-    pub browser: old_agent_browser,
-    pub browser_builder: old_agent_browser_builder,
-    pub committer: old_agent_committer,
-    pub stage: old_agent_stage,
-    pub memorypane: old_agent_memorypane,
-}
-pub struct old_app {
-    pub api: old_app_api,
-    pub app: old_app_app,
-    pub appcard: old_app_appcard,
-    pub appinfo: old_app_appinfo,
-    pub dial: old_app_dial,
-    pub list: old_app_list,
-    pub list_item: old_app_list_item,
-    pub login: old_app_login,
-    pub select: old_app_select,
-    pub service: old_app_service,
-    pub shape: old_app_shape,
-    pub ui: old_app_ui,
-    pub ui_reference: old_app_ui_reference,
-    pub util: old_app_util,
-    pub sceneexpr: old_app_sceneexpr,
-    pub scenetokens: old_app_scenetokens,
-    pub scenedoc: old_app_scenedoc,
-    pub sceneproject: old_app_sceneproject,
-    pub tokens: old_app_tokens,
-    pub webgl: old_app_webgl,
-    pub home: old_app_home,
-    pub scenehost: old_app_scenehost,
-}
-pub struct old_atlas {
-    pub atlas: old_atlas_atlas,
-    pub field: old_atlas_field,
-}
-pub struct old_automations {
-    pub automations: old_automations_automations,
-    pub engine: old_automations_engine,
-    pub runs: old_automations_runs,
-    pub scripts: old_automations_scripts,
-    pub http: old_automations_http,
-    pub vault: old_automations_vault,
-    pub mcp: old_automations_mcp,
-    pub test: old_automations_test,
-}
-pub struct old_calls {
-    pub calls: old_calls_calls,
-    pub tile: old_calls_tile,
-}
-pub struct old_camera {
-    pub camera: old_camera_camera,
-    pub camera_settings: old_camera_camera_settings,
-    pub dvr: old_camera_dvr,
-    pub live: old_camera_live,
-    pub dvr_settings: old_camera_dvr_settings,
-}
-pub struct old_dev {
-    pub dev: old_dev_dev,
-    pub editcommand: old_dev_editcommand,
-    pub editcontrol: old_dev_editcontrol,
-    pub github: old_dev_github,
-    pub libsettings: old_dev_libsettings,
-    pub plugins: old_dev_plugins,
-    pub workbench: old_dev_workbench,
-    pub sceneeditor: old_dev_sceneeditor,
-    pub floweditor: old_dev_floweditor,
-    pub floweditor3d: old_dev_floweditor3d,
-    pub editor: old_dev_editor,
-    pub preview: old_dev_preview,
-    pub shelf: old_dev_shelf,
-    pub card: old_dev_card,
-    pub jump: old_dev_jump,
-    pub frame: old_dev_frame,
-    pub toast: old_dev_toast,
-    pub session: old_dev_session,
-    pub flowdoc: old_dev_flowdoc,
-    pub flowproject: old_dev_flowproject,
-    pub flowprims: old_dev_flowprims,
-    pub flowlayout: old_dev_flowlayout,
-    pub facets: old_dev_facets,
-    pub code: old_dev_code,
-    pub viewctx: old_dev_viewctx,
-    pub git: old_dev_git,
-    pub flownode: old_dev_flownode,
-    pub flowspike: old_dev_flowspike,
-    pub flowview3d: old_dev_flowview3d,
-    pub flowedit3d: old_dev_flowedit3d,
-    pub flowtoken: old_dev_flowtoken,
-    pub flowstep: old_dev_flowstep,
-    pub flowdebug: old_dev_flowdebug,
-    pub search: old_dev_search,
-}
-pub struct old_files {
-    pub files: old_files_files,
-}
-pub struct old_fillmore {
-    pub fillmore: old_fillmore_fillmore,
-    pub queue: old_fillmore_queue,
-    pub jobs: old_fillmore_jobs,
-}
-pub struct old_genmore {
-    pub common: old_genmore_common,
-    pub ernie: old_genmore_ernie,
-    pub flux: old_genmore_flux,
-    pub genmore: old_genmore_genmore,
-    pub hunyuan: old_genmore_hunyuan,
-    pub ideogram4: old_genmore_ideogram4,
-    pub llm: old_genmore_llm,
-    pub ltx2: old_genmore_ltx2,
-    pub qweni: old_genmore_qweni,
-    pub sdxl: old_genmore_sdxl,
-    pub wan: old_genmore_wan,
-    pub wan22: old_genmore_wan22,
-    pub zimg: old_genmore_zimg,
-    pub krea2: old_genmore_krea2,
-    pub moss: old_genmore_moss,
-    pub h3img: old_genmore_h3img,
-}
-pub struct old_grabmore {
-    pub grabmore: old_grabmore_grabmore,
-    pub imageproc: old_grabmore_imageproc,
-    pub selenium: old_grabmore_selenium,
-    pub tag: old_grabmore_tag,
-    pub tasks: old_grabmore_tasks,
-    pub videoproc: old_grabmore_videoproc,
-}
-pub struct old_gudrun {
-    pub active: old_gudrun_active,
-    pub admin: old_gudrun_admin,
-    pub advanced: old_gudrun_advanced,
-    pub blank: old_gudrun_blank,
-    pub blog: old_gudrun_blog,
-    pub contact: old_gudrun_contact,
-    pub dataset: old_gudrun_dataset,
-    pub download_button: old_gudrun_download_button,
-    pub earlyaccess: old_gudrun_earlyaccess,
-    pub example: old_gudrun_example,
-    pub faq: old_gudrun_faq,
-    pub file_upload: old_gudrun_file_upload,
-    pub footer: old_gudrun_footer,
-    pub gudrun: old_gudrun_gudrun,
-    pub health: old_gudrun_health,
-    pub history: old_gudrun_history,
-    pub home: old_gudrun_home,
-    pub instagram_to_lora: old_gudrun_instagram_to_lora,
-    pub job: old_gudrun_job,
-    pub jobs: old_gudrun_jobs,
-    pub landing: old_gudrun_landing,
-    pub list_sessions: old_gudrun_list_sessions,
-    pub log: old_gudrun_log,
-    pub lora_to_image: old_gudrun_lora_to_image,
-    pub merge_loras: old_gudrun_merge_loras,
-    pub promo: old_gudrun_promo,
-    pub promo_admin: old_gudrun_promo_admin,
-    pub promo_countdown: old_gudrun_promo_countdown,
-    pub select_basemodel: old_gudrun_select_basemodel,
-    pub select_checkpoint: old_gudrun_select_checkpoint,
-    pub select_dataset: old_gudrun_select_dataset,
-    pub select_insta: old_gudrun_select_insta,
-    pub select_urls: old_gudrun_select_urls,
-    pub social: old_gudrun_social,
-    pub stats: old_gudrun_stats,
-    pub storytime: old_gudrun_storytime,
-    pub subject_selector: old_gudrun_subject_selector,
-    pub tag_editor: old_gudrun_tag_editor,
-    pub tip: old_gudrun_tip,
-    pub tokens: old_gudrun_tokens,
-    pub topnav: old_gudrun_topnav,
-    pub train: old_gudrun_train,
-    pub video_to_lora: old_gudrun_video_to_lora,
-    pub select_fileupload: old_gudrun_select_fileupload,
-    pub lora_to_mhm: old_gudrun_lora_to_mhm,
-    pub select_lora: old_gudrun_select_lora,
-    pub import_lora: old_gudrun_import_lora,
-    pub image_edit: old_gudrun_image_edit,
-    pub profile: old_gudrun_profile,
-    pub workspace_page: old_gudrun_workspace_page,
-    pub characters: old_gudrun_characters,
-    pub traffic: old_gudrun_traffic,
-}
-pub struct old_kb {
-    pub plan: old_kb_plan,
-    pub doctrine: old_kb_doctrine,
-    pub workflow: old_kb_workflow,
-    pub camera: old_kb_camera,
-    pub nebula: old_kb_nebula,
-    pub frontend: old_kb_frontend,
-    pub m2026_07: old_kb_m2026_07,
-}
-pub struct old_minifig {
-    pub minifig: old_minifig_minifig,
-}
-pub struct old_nebula {
-    pub lighthouse: old_nebula_lighthouse,
-    pub nebula: old_nebula_nebula,
-    pub network: old_nebula_network,
-    pub member: old_nebula_member,
-}
-pub struct old_peer {
-    pub headsup: old_peer_headsup,
-    pub peer: old_peer_peer,
-    pub peer_model: old_peer_peer_model,
-    pub reboot: old_peer_reboot,
-    pub service: old_peer_service,
-    pub peer_select: old_peer_peer_select,
-}
-pub struct old_peerchat {
-    pub peerchat: old_peerchat_peerchat,
-}
-pub struct old_runtime {
-}
-pub struct old_scratch {
-    pub scratch: old_scratch_scratch,
-}
-pub struct old_security {
-    pub security: old_security_security,
-}
-pub struct old_storage {
-    pub storage: old_storage_storage,
-}
-pub struct old_test_alex {
-}
-pub struct old_trainmore {
-    pub common: old_trainmore_common,
-    pub ernie: old_trainmore_ernie,
-    pub flux: old_trainmore_flux,
-    pub flux2: old_trainmore_flux2,
-    pub hunyuan: old_trainmore_hunyuan,
-    pub ideogram4: old_trainmore_ideogram4,
-    pub ltx2: old_trainmore_ltx2,
-    pub qweni: old_trainmore_qweni,
-    pub sdxl: old_trainmore_sdxl,
-    pub trainmore: old_trainmore_trainmore,
-    pub wan: old_trainmore_wan,
-    pub wan22: old_trainmore_wan22,
-    pub zimg: old_trainmore_zimg,
-    pub krea2: old_trainmore_krea2,
-    pub moss: old_trainmore_moss,
-    pub h3img: old_trainmore_h3img,
-}
-pub struct api {
-    pub agent: old_agent,
-    pub app: old_app,
-    pub atlas: old_atlas,
-    pub automations: old_automations,
-    pub calls: old_calls,
-    pub camera: old_camera,
-    pub dev: old_dev,
-    pub files: old_files,
-    pub fillmore: old_fillmore,
-    pub genmore: old_genmore,
-    pub grabmore: old_grabmore,
-    pub gudrun: old_gudrun,
-    pub kb: old_kb,
-    pub minifig: old_minifig,
-    pub nebula: old_nebula,
-    pub peer: old_peer,
-    pub peerchat: old_peerchat,
-    pub runtime: old_runtime,
-    pub scratch: old_scratch,
-    pub security: old_security,
-    pub storage: old_storage,
-    pub test_alex: old_test_alex,
-    pub trainmore: old_trainmore,
-}
+pub mod workspace {
+    pub mod workspace {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
 
-pub const fn new() -> api {
-    api {
-        agent: old_agent {
-            agent: old_agent_agent {},
-            llm: old_agent_llm {},
-            plugin: old_agent_plugin {},
-            agentloop: old_agent_agentloop {},
-            agentprompt: old_agent_agentprompt {},
-            memory: old_agent_memory {},
-            archivist: old_agent_archivist {},
-            chat: old_agent_chat {},
-            askrow: old_agent_askrow {},
-            describebtn: old_agent_describebtn {},
-            prompts: old_agent_prompts {},
-            executive: old_agent_executive {},
-            sensor: old_agent_sensor {},
-            model: old_agent_model {},
-            msg: old_agent_msg {},
-            context: old_agent_context {},
-            tools: old_agent_tools {},
-            plan: old_agent_plan {},
-            browser: old_agent_browser {},
-            browser_builder: old_agent_browser_builder {},
-            committer: old_agent_committer {},
-            stage: old_agent_stage {},
-            memorypane: old_agent_memorypane {},
-        },
-        app: old_app {
-            api: old_app_api {},
-            app: old_app_app {},
-            appcard: old_app_appcard {},
-            appinfo: old_app_appinfo {},
-            dial: old_app_dial {},
-            list: old_app_list {},
-            list_item: old_app_list_item {},
-            login: old_app_login {},
-            select: old_app_select {},
-            service: old_app_service {},
-            shape: old_app_shape {},
-            ui: old_app_ui {},
-            ui_reference: old_app_ui_reference {},
-            util: old_app_util {},
-            sceneexpr: old_app_sceneexpr {},
-            scenetokens: old_app_scenetokens {},
-            scenedoc: old_app_scenedoc {},
-            sceneproject: old_app_sceneproject {},
-            tokens: old_app_tokens {},
-            webgl: old_app_webgl {},
-            home: old_app_home {},
-            scenehost: old_app_scenehost {},
-        },
-        atlas: old_atlas {
-            atlas: old_atlas_atlas {},
-            field: old_atlas_field {},
-        },
-        automations: old_automations {
-            automations: old_automations_automations {},
-            engine: old_automations_engine {},
-            runs: old_automations_runs {},
-            scripts: old_automations_scripts {},
-            http: old_automations_http {},
-            vault: old_automations_vault {},
-            mcp: old_automations_mcp {},
-            test: old_automations_test {},
-        },
-        calls: old_calls {
-            calls: old_calls_calls {},
-            tile: old_calls_tile {},
-        },
-        camera: old_camera {
-            camera: old_camera_camera {},
-            camera_settings: old_camera_camera_settings {},
-            dvr: old_camera_dvr {},
-            live: old_camera_live {},
-            dvr_settings: old_camera_dvr_settings {},
-        },
-        dev: old_dev {
-            dev: old_dev_dev {},
-            editcommand: old_dev_editcommand {},
-            editcontrol: old_dev_editcontrol {},
-            github: old_dev_github {},
-            libsettings: old_dev_libsettings {},
-            plugins: old_dev_plugins {},
-            workbench: old_dev_workbench {},
-            sceneeditor: old_dev_sceneeditor {},
-            floweditor: old_dev_floweditor {},
-            floweditor3d: old_dev_floweditor3d {},
-            editor: old_dev_editor {},
-            preview: old_dev_preview {},
-            shelf: old_dev_shelf {},
-            card: old_dev_card {},
-            jump: old_dev_jump {},
-            frame: old_dev_frame {},
-            toast: old_dev_toast {},
-            session: old_dev_session {},
-            flowdoc: old_dev_flowdoc {},
-            flowproject: old_dev_flowproject {},
-            flowprims: old_dev_flowprims {},
-            flowlayout: old_dev_flowlayout {},
-            facets: old_dev_facets {},
-            code: old_dev_code {},
-            viewctx: old_dev_viewctx {},
-            git: old_dev_git {},
-            flownode: old_dev_flownode {},
-            flowspike: old_dev_flowspike {},
-            flowview3d: old_dev_flowview3d {},
-            flowedit3d: old_dev_flowedit3d {},
-            flowtoken: old_dev_flowtoken {},
-            flowstep: old_dev_flowstep {},
-            flowdebug: old_dev_flowdebug {},
-            search: old_dev_search {},
-        },
-        files: old_files {
-            files: old_files_files {},
-        },
-        fillmore: old_fillmore {
-            fillmore: old_fillmore_fillmore {},
-            queue: old_fillmore_queue {},
-            jobs: old_fillmore_jobs {},
-        },
-        genmore: old_genmore {
-            common: old_genmore_common {},
-            ernie: old_genmore_ernie {},
-            flux: old_genmore_flux {},
-            genmore: old_genmore_genmore {},
-            hunyuan: old_genmore_hunyuan {},
-            ideogram4: old_genmore_ideogram4 {},
-            llm: old_genmore_llm {},
-            ltx2: old_genmore_ltx2 {},
-            qweni: old_genmore_qweni {},
-            sdxl: old_genmore_sdxl {},
-            wan: old_genmore_wan {},
-            wan22: old_genmore_wan22 {},
-            zimg: old_genmore_zimg {},
-            krea2: old_genmore_krea2 {},
-            moss: old_genmore_moss {},
-            h3img: old_genmore_h3img {},
-        },
-        grabmore: old_grabmore {
-            grabmore: old_grabmore_grabmore {},
-            imageproc: old_grabmore_imageproc {},
-            selenium: old_grabmore_selenium {},
-            tag: old_grabmore_tag {},
-            tasks: old_grabmore_tasks {},
-            videoproc: old_grabmore_videoproc {},
-        },
-        gudrun: old_gudrun {
-            active: old_gudrun_active {},
-            admin: old_gudrun_admin {},
-            advanced: old_gudrun_advanced {},
-            blank: old_gudrun_blank {},
-            blog: old_gudrun_blog {},
-            contact: old_gudrun_contact {},
-            dataset: old_gudrun_dataset {},
-            download_button: old_gudrun_download_button {},
-            earlyaccess: old_gudrun_earlyaccess {},
-            example: old_gudrun_example {},
-            faq: old_gudrun_faq {},
-            file_upload: old_gudrun_file_upload {},
-            footer: old_gudrun_footer {},
-            gudrun: old_gudrun_gudrun {},
-            health: old_gudrun_health {},
-            history: old_gudrun_history {},
-            home: old_gudrun_home {},
-            instagram_to_lora: old_gudrun_instagram_to_lora {},
-            job: old_gudrun_job {},
-            jobs: old_gudrun_jobs {},
-            landing: old_gudrun_landing {},
-            list_sessions: old_gudrun_list_sessions {},
-            log: old_gudrun_log {},
-            lora_to_image: old_gudrun_lora_to_image {},
-            merge_loras: old_gudrun_merge_loras {},
-            promo: old_gudrun_promo {},
-            promo_admin: old_gudrun_promo_admin {},
-            promo_countdown: old_gudrun_promo_countdown {},
-            select_basemodel: old_gudrun_select_basemodel {},
-            select_checkpoint: old_gudrun_select_checkpoint {},
-            select_dataset: old_gudrun_select_dataset {},
-            select_insta: old_gudrun_select_insta {},
-            select_urls: old_gudrun_select_urls {},
-            social: old_gudrun_social {},
-            stats: old_gudrun_stats {},
-            storytime: old_gudrun_storytime {},
-            subject_selector: old_gudrun_subject_selector {},
-            tag_editor: old_gudrun_tag_editor {},
-            tip: old_gudrun_tip {},
-            tokens: old_gudrun_tokens {},
-            topnav: old_gudrun_topnav {},
-            train: old_gudrun_train {},
-            video_to_lora: old_gudrun_video_to_lora {},
-            select_fileupload: old_gudrun_select_fileupload {},
-            lora_to_mhm: old_gudrun_lora_to_mhm {},
-            select_lora: old_gudrun_select_lora {},
-            import_lora: old_gudrun_import_lora {},
-            image_edit: old_gudrun_image_edit {},
-            profile: old_gudrun_profile {},
-            workspace_page: old_gudrun_workspace_page {},
-            characters: old_gudrun_characters {},
-            traffic: old_gudrun_traffic {},
-        },
-        kb: old_kb {
-            plan: old_kb_plan {},
-            doctrine: old_kb_doctrine {},
-            workflow: old_kb_workflow {},
-            camera: old_kb_camera {},
-            nebula: old_kb_nebula {},
-            frontend: old_kb_frontend {},
-            m2026_07: old_kb_m2026_07 {},
-        },
-        minifig: old_minifig {
-            minifig: old_minifig_minifig {},
-        },
-        nebula: old_nebula {
-            lighthouse: old_nebula_lighthouse {},
-            nebula: old_nebula_nebula {},
-            network: old_nebula_network {},
-            member: old_nebula_member {},
-        },
-        peer: old_peer {
-            headsup: old_peer_headsup {},
-            peer: old_peer_peer {},
-            peer_model: old_peer_peer_model {},
-            reboot: old_peer_reboot {},
-            service: old_peer_service {},
-            peer_select: old_peer_peer_select {},
-        },
-        peerchat: old_peerchat {
-            peerchat: old_peerchat_peerchat {},
-        },
-        runtime: old_runtime {
-        },
-        scratch: old_scratch {
-            scratch: old_scratch_scratch {},
-        },
-        security: old_security {
-            security: old_security_security {},
-        },
-        storage: old_storage {
-            storage: old_storage_storage {},
-        },
-        test_alex: old_test_alex {
-        },
-        trainmore: old_trainmore {
-            common: old_trainmore_common {},
-            ernie: old_trainmore_ernie {},
-            flux: old_trainmore_flux {},
-            flux2: old_trainmore_flux2 {},
-            hunyuan: old_trainmore_hunyuan {},
-            ideogram4: old_trainmore_ideogram4 {},
-            ltx2: old_trainmore_ltx2 {},
-            qweni: old_trainmore_qweni {},
-            sdxl: old_trainmore_sdxl {},
-            trainmore: old_trainmore_trainmore {},
-            wan: old_trainmore_wan {},
-            wan22: old_trainmore_wan22 {},
-            zimg: old_trainmore_zimg {},
-            krea2: old_trainmore_krea2 {},
-            moss: old_trainmore_moss {},
-            h3img: old_trainmore_h3img {},
-        },
+        pub fn stats() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("suhstn1a0fc98ffc1me27", d).get_object("a")
+        }
+
     }
 }
 
-impl old_agent_llm {
-    #[deprecated(note = "use api::agent::llm::ask_llm instead")]
-    pub fn ask_llm(&self, prompt: String, system_prompt: Data) -> String {
-        self::agent::llm::ask_llm(prompt, system_prompt)
-    }
-    #[deprecated(note = "use api::agent::llm::tool_loop instead")]
-    pub fn tool_loop(&self, prompt: String) -> DataObject {
-        self::agent::llm::tool_loop(prompt)
-    }
-    #[deprecated(note = "use api::agent::llm::chat_llm instead")]
-    pub fn chat_llm(&self, messages: DataArray, tools: DataArray) -> DataObject {
-        self::agent::llm::chat_llm(messages, tools)
-    }
-    #[deprecated(note = "use api::agent::llm::claude_code instead")]
-    pub fn claude_code(&self, messages: DataArray, tools: DataArray) -> DataObject {
-        self::agent::llm::claude_code(messages, tools)
-    }
-    #[deprecated(note = "use api::agent::llm::llm_common instead")]
-    pub fn llm_common(&self) -> DataObject {
-        self::agent::llm::llm_common()
-    }
-    #[deprecated(note = "use api::agent::llm::llm_openai instead")]
-    pub fn llm_openai(&self, messages: DataArray, tools: DataArray, model: String, temperature: f64, max_tokens: i64, arm: String) -> DataObject {
-        self::agent::llm::llm_openai(messages, tools, model, temperature, max_tokens, arm)
-    }
-    #[deprecated(note = "use api::agent::llm::llm_anthropic instead")]
-    pub fn llm_anthropic(&self) -> DataObject {
-        self::agent::llm::llm_anthropic()
-    }
-    #[deprecated(note = "use api::agent::llm::llm_gemini instead")]
-    pub fn llm_gemini(&self) -> DataObject {
-        self::agent::llm::llm_gemini()
-    }
-    #[deprecated(note = "use api::agent::llm::llm_ollama instead")]
-    pub fn llm_ollama(&self, messages: DataArray, tools: DataArray, model: String, temperature: f64, max_tokens: i64, keep_alive: String) -> DataObject {
-        self::agent::llm::llm_ollama(messages, tools, model, temperature, max_tokens, keep_alive)
-    }
-    #[deprecated(note = "use api::agent::llm::llm_local instead")]
-    pub fn llm_local(&self, messages: DataArray, tools: DataArray, meta: DataObject) -> DataObject {
-        self::agent::llm::llm_local(messages, tools, meta)
-    }
-    #[deprecated(note = "use api::agent::llm::llm_remote instead")]
-    pub fn llm_remote(&self, messages: DataArray, tools: DataArray, meta: DataObject) -> DataObject {
-        self::agent::llm::llm_remote(messages, tools, meta)
-    }
-    #[deprecated(note = "use api::agent::llm::last_request instead")]
-    pub fn last_request(&self) -> DataObject {
-        self::agent::llm::last_request()
-    }
-}
-impl old_agent_plugin {
-    #[deprecated(note = "use api::agent::plugin::control_query instead")]
-    pub fn control_query(&self, message: String, context: DataObject) -> String {
-        self::agent::plugin::control_query(message, context)
-    }
-    #[deprecated(note = "use api::agent::plugin::list_tools instead")]
-    pub fn list_tools(&self) -> DataObject {
-        self::agent::plugin::list_tools()
-    }
-    #[deprecated(note = "use api::agent::plugin::describe_command instead")]
-    pub fn describe_command(&self, command_name: String, lang: String, returntype: String, groups: String, params: DataArray, imports: String, code: String, current_description: String) -> String {
-        self::agent::plugin::describe_command(command_name, lang, returntype, groups, params, imports, code, current_description)
-    }
-}
-impl old_agent_agentloop {
-    #[deprecated(note = "use api::agent::agentloop::get_auto_approve instead")]
-    pub fn get_auto_approve(&self) -> DataObject {
-        self::agent::agentloop::get_auto_approve()
-    }
-    #[deprecated(note = "use api::agent::agentloop::get_tool_budget instead")]
-    pub fn get_tool_budget(&self) -> DataObject {
-        self::agent::agentloop::get_tool_budget()
-    }
-}
-impl old_agent_archivist {
-    #[deprecated(note = "use api::agent::archivist::log_turn instead")]
-    pub fn log_turn(&self, venue: String, ask: String, reply: String, tools: String, author: String) -> DataObject {
-        self::agent::archivist::log_turn(venue, ask, reply, tools, author)
-    }
-    #[deprecated(note = "use api::agent::archivist::consolidate instead")]
-    pub fn consolidate(&self) -> DataObject {
-        self::agent::archivist::consolidate()
-    }
-    #[deprecated(note = "use api::agent::archivist::queue_status instead")]
-    pub fn queue_status(&self) -> DataObject {
-        self::agent::archivist::queue_status()
-    }
-    #[deprecated(note = "use api::agent::archivist::remember instead")]
-    pub fn remember(&self, lib: String, domain: String, entry: DataObject, author: String) -> DataObject {
-        self::agent::archivist::remember(lib, domain, entry, author)
-    }
-    #[deprecated(note = "use api::agent::archivist::promote instead")]
-    pub fn promote(&self, lib: String) -> DataObject {
-        self::agent::archivist::promote(lib)
-    }
-    #[deprecated(note = "use api::agent::archivist::seed_export instead")]
-    pub fn seed_export(&self, domains: String, path: String) -> DataObject {
-        self::agent::archivist::seed_export(domains, path)
-    }
-    #[deprecated(note = "use api::agent::archivist::bootstrap instead")]
-    pub fn bootstrap(&self, path: String) -> DataObject {
-        self::agent::archivist::bootstrap(path)
-    }
-    #[deprecated(note = "use api::agent::archivist::recall instead")]
-    pub fn recall(&self, query: String, domains: String, limit: i64) -> DataObject {
-        self::agent::archivist::recall(query, domains, limit)
-    }
-    #[deprecated(note = "use api::agent::archivist::adjudicate instead")]
-    pub fn adjudicate(&self, lib: String, domain: String, entry: DataObject, author: String) -> DataObject {
-        self::agent::archivist::adjudicate(lib, domain, entry, author)
-    }
-    #[deprecated(note = "use api::agent::archivist::epistemic_work instead")]
-    pub fn epistemic_work(&self) -> DataObject {
-        self::agent::archivist::epistemic_work()
-    }
-    #[deprecated(note = "use api::agent::archivist::decay instead")]
-    pub fn decay(&self, lib: String, domain: String, claim: String, author: String) -> DataObject {
-        self::agent::archivist::decay(lib, domain, claim, author)
-    }
-    #[deprecated(note = "use api::agent::archivist::reverify instead")]
-    pub fn reverify(&self, limit: i64) -> DataObject {
-        self::agent::archivist::reverify(limit)
-    }
-    #[deprecated(note = "use api::agent::archivist::connect instead")]
-    pub fn connect(&self, subject: String) -> DataObject {
-        self::agent::archivist::connect(subject)
-    }
-    #[deprecated(note = "use api::agent::archivist::wonder instead")]
-    pub fn wonder(&self) -> DataObject {
-        self::agent::archivist::wonder()
-    }
-    #[deprecated(note = "use api::agent::archivist::atlas_provide instead")]
-    pub fn atlas_provide(&self) -> DataObject {
-        self::agent::archivist::atlas_provide()
-    }
-}
-impl old_agent_chat {
-    #[deprecated(note = "use api::agent::chat::upload instead")]
-    pub fn upload(&self, filename: String, data_b64: String) -> DataObject {
-        self::agent::chat::upload(filename, data_b64)
-    }
-    #[deprecated(note = "use api::agent::chat::session_index instead")]
-    pub fn session_index(&self, op: String, id: String, arg: String, nn_sessionid: String) -> DataObject {
-        self::agent::chat::session_index(op, id, arg, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::chat::session_open instead")]
-    pub fn session_open(&self, id: String, nn_sessionid: String) -> DataObject {
-        self::agent::chat::session_open(id, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::chat::session_touch instead")]
-    pub fn session_touch(&self, id: String, nn_sessionid: String) -> DataObject {
-        self::agent::chat::session_touch(id, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::chat::session_search instead")]
-    pub fn session_search(&self, query: String, nn_sessionid: String) -> DataObject {
-        self::agent::chat::session_search(query, nn_sessionid)
-    }
-}
-impl old_agent_executive {
-    #[deprecated(note = "use api::agent::executive::start instead")]
-    pub fn start(&self) -> DataObject {
-        self::agent::executive::start()
-    }
-    #[deprecated(note = "use api::agent::executive::stop instead")]
-    pub fn stop(&self) -> DataObject {
-        self::agent::executive::stop()
-    }
-    #[deprecated(note = "use api::agent::executive::status instead")]
-    pub fn status(&self) -> DataObject {
-        self::agent::executive::status()
-    }
-    #[deprecated(note = "use api::agent::executive::perceive instead")]
-    pub fn perceive(&self, perception: DataObject) -> DataObject {
-        self::agent::executive::perceive(perception)
-    }
-    #[deprecated(note = "use api::agent::executive::set_drive instead")]
-    pub fn set_drive(&self, acts_per_hour: i64) -> DataObject {
-        self::agent::executive::set_drive(acts_per_hour)
-    }
-    #[deprecated(note = "use api::agent::executive::salience_log instead")]
-    pub fn salience_log(&self) -> DataObject {
-        self::agent::executive::salience_log()
-    }
-    #[deprecated(note = "use api::agent::executive::consolidate_room instead")]
-    pub fn consolidate_room(&self, min_quiet_s: i64, window: i64, budget: i64) -> DataObject {
-        self::agent::executive::consolidate_room(min_quiet_s, window, budget)
-    }
-}
-impl old_agent_sensor {
-    #[deprecated(note = "use api::agent::sensor::start instead")]
-    pub fn start(&self) -> DataObject {
-        self::agent::sensor::start()
-    }
-    #[deprecated(note = "use api::agent::sensor::stop instead")]
-    pub fn stop(&self) -> DataObject {
-        self::agent::sensor::stop()
-    }
-    #[deprecated(note = "use api::agent::sensor::status instead")]
-    pub fn status(&self) -> DataObject {
-        self::agent::sensor::status()
-    }
-    #[deprecated(note = "use api::agent::sensor::system_sense instead")]
-    pub fn system_sense(&self) -> DataObject {
-        self::agent::sensor::system_sense()
-    }
-    #[deprecated(note = "use api::agent::sensor::git_sense instead")]
-    pub fn git_sense(&self) -> DataObject {
-        self::agent::sensor::git_sense()
-    }
-}
-impl old_agent_model {
-    #[deprecated(note = "use api::agent::model::salience instead")]
-    pub fn salience(&self, perception: DataObject, context: DataObject) -> DataObject {
-        self::agent::model::salience(perception, context)
-    }
-    #[deprecated(note = "use api::agent::model::service_status instead")]
-    pub fn service_status(&self) -> DataObject {
-        self::agent::model::service_status()
-    }
-    #[deprecated(note = "use api::agent::model::curriculum_export instead")]
-    pub fn curriculum_export(&self, path: String) -> DataObject {
-        self::agent::model::curriculum_export(path)
-    }
-    #[deprecated(note = "use api::agent::model::bootstrap instead")]
-    pub fn bootstrap(&self) -> DataObject {
-        self::agent::model::bootstrap()
-    }
-    #[deprecated(note = "use api::agent::model::train_status instead")]
-    pub fn train_status(&self) -> DataObject {
-        self::agent::model::train_status()
-    }
-    #[deprecated(note = "use api::agent::model::get_settings instead")]
-    pub fn get_settings(&self) -> DataObject {
-        self::agent::model::get_settings()
-    }
-    #[deprecated(note = "use api::agent::model::set_setting instead")]
-    pub fn set_setting(&self, key: String, value: String) -> DataObject {
-        self::agent::model::set_setting(key, value)
-    }
-    #[deprecated(note = "use api::agent::model::promote_pointer instead")]
-    pub fn promote_pointer(&self) -> DataObject {
-        self::agent::model::promote_pointer()
-    }
-    #[deprecated(note = "use api::agent::model::metrics instead")]
-    pub fn metrics(&self) -> DataObject {
-        self::agent::model::metrics()
-    }
-    #[deprecated(note = "use api::agent::model::service_stop instead")]
-    pub fn service_stop(&self) -> DataObject {
-        self::agent::model::service_stop()
-    }
-    #[deprecated(note = "use api::agent::model::user_promote instead")]
-    pub fn user_promote(&self) -> DataObject {
-        self::agent::model::user_promote()
-    }
-    #[deprecated(note = "use api::agent::model::user_rollback instead")]
-    pub fn user_rollback(&self) -> DataObject {
-        self::agent::model::user_rollback()
-    }
-    #[deprecated(note = "use api::agent::model::persona_rederive instead")]
-    pub fn persona_rederive(&self) -> DataObject {
-        self::agent::model::persona_rederive()
-    }
-    #[deprecated(note = "use api::agent::model::persona_read instead")]
-    pub fn persona_read(&self) -> DataObject {
-        self::agent::model::persona_read()
-    }
-    #[deprecated(note = "use api::agent::model::persona_write instead")]
-    pub fn persona_write(&self, content: String) -> DataObject {
-        self::agent::model::persona_write(content)
-    }
-    #[deprecated(note = "use api::agent::model::import instead")]
-    pub fn import(&self, name: String, source: String, backend: String, anchor: String) -> DataObject {
-        self::agent::model::import(name, source, backend, anchor)
-    }
-    #[deprecated(note = "use api::agent::model::models instead")]
-    pub fn models(&self) -> DataObject {
-        self::agent::model::models()
-    }
-    #[deprecated(note = "use api::agent::model::model_remove instead")]
-    pub fn model_remove(&self, name: String, purge: bool) -> DataObject {
-        self::agent::model::model_remove(name, purge)
-    }
-    #[deprecated(note = "use api::agent::model::resources instead")]
-    pub fn resources(&self) -> DataObject {
-        self::agent::model::resources()
-    }
-    #[deprecated(note = "use api::agent::model::dataset_add instead")]
-    pub fn dataset_add(&self, name: String, source: String, kind: String, format: String, holdout_every: i64, mode: String) -> DataObject {
-        self::agent::model::dataset_add(name, source, kind, format, holdout_every, mode)
-    }
-    #[deprecated(note = "use api::agent::model::dataset_list instead")]
-    pub fn dataset_list(&self) -> DataObject {
-        self::agent::model::dataset_list()
-    }
-    #[deprecated(note = "use api::agent::model::dataset_inspect instead")]
-    pub fn dataset_inspect(&self, name: String, peek: i64, verify: bool) -> DataObject {
-        self::agent::model::dataset_inspect(name, peek, verify)
-    }
-    #[deprecated(note = "use api::agent::model::dataset_snapshot instead")]
-    pub fn dataset_snapshot(&self, name: String, snapshot_name: String) -> DataObject {
-        self::agent::model::dataset_snapshot(name, snapshot_name)
-    }
-    #[deprecated(note = "use api::agent::model::dataset_derive instead")]
-    pub fn dataset_derive(&self, name: String, out_name: String, transform: String, limit: i64) -> DataObject {
-        self::agent::model::dataset_derive(name, out_name, transform, limit)
-    }
-    #[deprecated(note = "use api::agent::model::dataset_remove instead")]
-    pub fn dataset_remove(&self, name: String, purge: bool) -> DataObject {
-        self::agent::model::dataset_remove(name, purge)
-    }
-    #[deprecated(note = "use api::agent::model::adapter_derive instead")]
-    pub fn adapter_derive(&self, name: String, dataset: String, base: String, targets: String, rank: i64, steps: i64) -> DataObject {
-        self::agent::model::adapter_derive(name, dataset, base, targets, rank, steps)
-    }
-    #[deprecated(note = "use api::agent::model::adapter_apply instead")]
-    pub fn adapter_apply(&self, name: String, on: bool) -> DataObject {
-        self::agent::model::adapter_apply(name, on)
-    }
-    #[deprecated(note = "use api::agent::model::adapters instead")]
-    pub fn adapters(&self) -> DataObject {
-        self::agent::model::adapters()
-    }
-    #[deprecated(note = "use api::agent::model::adapter_delete instead")]
-    pub fn adapter_delete(&self, name: String) -> DataObject {
-        self::agent::model::adapter_delete(name)
-    }
-    #[deprecated(note = "use api::agent::model::recipe_author instead")]
-    pub fn recipe_author(&self, name: String, base: String, mix: String, posture: String, steps: i64, lr: String, evals: String, notes: String) -> DataObject {
-        self::agent::model::recipe_author(name, base, mix, posture, steps, lr, evals, notes)
-    }
-    #[deprecated(note = "use api::agent::model::recipe_clone instead")]
-    pub fn recipe_clone(&self, name: String, from: String, edits: DataObject) -> DataObject {
-        self::agent::model::recipe_clone(name, from, edits)
-    }
-    #[deprecated(note = "use api::agent::model::recipes instead")]
-    pub fn recipes(&self) -> DataObject {
-        self::agent::model::recipes()
-    }
-    #[deprecated(note = "use api::agent::model::recipe_remove instead")]
-    pub fn recipe_remove(&self, name: String) -> DataObject {
-        self::agent::model::recipe_remove(name)
-    }
-    #[deprecated(note = "use api::agent::model::experiment instead")]
-    pub fn experiment(&self, name: String, control: String, variant: String, budget_steps: i64) -> DataObject {
-        self::agent::model::experiment(name, control, variant, budget_steps)
-    }
-    #[deprecated(note = "use api::agent::model::experiments instead")]
-    pub fn experiments(&self) -> DataObject {
-        self::agent::model::experiments()
-    }
-    #[deprecated(note = "use api::agent::model::sft_run instead")]
-    pub fn sft_run(&self, name: String, dataset: String, base: String, rank: i64, steps: i64) -> DataObject {
-        self::agent::model::sft_run(name, dataset, base, rank, steps)
-    }
-    #[deprecated(note = "use api::agent::model::sft_promote instead")]
-    pub fn sft_promote(&self, checkpoint: String) -> DataObject {
-        self::agent::model::sft_promote(checkpoint)
-    }
-    #[deprecated(note = "use api::agent::model::dataset_feed instead")]
-    pub fn dataset_feed(&self, name: String, kind: String, lines: String, lineage: String, provenance: String, holdout_every: i64) -> DataObject {
-        self::agent::model::dataset_feed(name, kind, lines, lineage, provenance, holdout_every)
-    }
-    #[deprecated(note = "use api::agent::model::why_harvest instead")]
-    pub fn why_harvest(&self, source: String, repo_path: String, limit: i64) -> DataObject {
-        self::agent::model::why_harvest(source, repo_path, limit)
-    }
-    #[deprecated(note = "use api::agent::model::harvest_report instead")]
-    pub fn harvest_report(&self, window_days: i64) -> DataObject {
-        self::agent::model::harvest_report(window_days)
-    }
-    #[deprecated(note = "use api::agent::model::export_tick instead")]
-    pub fn export_tick(&self) -> DataObject {
-        self::agent::model::export_tick()
-    }
-}
-impl old_agent_msg {
-    #[deprecated(note = "use api::agent::msg::put instead")]
-    pub fn put(&self, role: String, venue: String, content: String, entity: String, provenance: String, id: String) -> DataObject {
-        self::agent::msg::put(role, venue, content, entity, provenance, id)
-    }
-    #[deprecated(note = "use api::agent::msg::get instead")]
-    pub fn get(&self, id: String) -> DataObject {
-        self::agent::msg::get(id)
-    }
-    #[deprecated(note = "use api::agent::msg::recent instead")]
-    pub fn recent(&self, venue: String, limit: i64) -> DataObject {
-        self::agent::msg::recent(venue, limit)
-    }
-    #[deprecated(note = "use api::agent::msg::expand_clipped instead")]
-    pub fn expand_clipped(&self, fragment: String) -> DataObject {
-        self::agent::msg::expand_clipped(fragment)
-    }
-    #[deprecated(note = "use api::agent::msg::capture instead")]
-    pub fn capture(&self, venue: String, messages: DataArray, entity: String, provenance: String) -> DataObject {
-        self::agent::msg::capture(venue, messages, entity, provenance)
-    }
-}
-impl old_agent_context {
-    #[deprecated(note = "use api::agent::context::assemble instead")]
-    pub fn assemble(&self, purpose: String, subject: String, budget: i64) -> DataObject {
-        self::agent::context::assemble(purpose, subject, budget)
-    }
-}
-impl old_agent_tools {
-    #[deprecated(note = "use api::agent::tools::ssh_run instead")]
-    pub fn ssh_run(&self, host: String, cmd: String, timeout_secs: i64) -> DataObject {
-        self::agent::tools::ssh_run(host, cmd, timeout_secs)
-    }
-    #[deprecated(note = "use api::agent::tools::rsync_push instead")]
-    pub fn rsync_push(&self, host: String, src: String, dst: String) -> DataObject {
-        self::agent::tools::rsync_push(host, src, dst)
-    }
-    #[deprecated(note = "use api::agent::tools::get_time instead")]
-    pub fn get_time(&self) -> i64 {
-        self::agent::tools::get_time()
-    }
-    #[deprecated(note = "use api::agent::tools::read_file instead")]
-    pub fn read_file(&self, path: String) -> String {
-        self::agent::tools::read_file(path)
-    }
-    #[deprecated(note = "use api::agent::tools::list_dir instead")]
-    pub fn list_dir(&self, path: String) -> DataArray {
-        self::agent::tools::list_dir(path)
-    }
-    #[deprecated(note = "use api::agent::tools::read_properties instead")]
-    pub fn read_properties(&self, path: String) -> DataObject {
-        self::agent::tools::read_properties(path)
-    }
-    #[deprecated(note = "use api::agent::tools::write_properties instead")]
-    pub fn write_properties(&self, path: String, data: DataObject) -> String {
-        self::agent::tools::write_properties(path, data)
-    }
-    #[deprecated(note = "use api::agent::tools::get_path_info instead")]
-    pub fn get_path_info(&self, path: String) -> DataObject {
-        self::agent::tools::get_path_info(path)
-    }
-    #[deprecated(note = "use api::agent::tools::run_local instead")]
-    pub fn run_local(&self, argv: DataArray, timeout_secs: i64) -> DataObject {
-        self::agent::tools::run_local(argv, timeout_secs)
-    }
-}
-impl old_agent_plan {
-    #[deprecated(note = "use api::agent::plan::board instead")]
-    pub fn board(&self) -> DataObject {
-        self::agent::plan::board()
-    }
-    #[deprecated(note = "use api::agent::plan::move_item instead")]
-    pub fn move_item(&self, claim: String, lifecycle: String, base: String, nn_sessionid: String) -> DataObject {
-        self::agent::plan::move_item(claim, lifecycle, base, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::plan::add_item instead")]
-    pub fn add_item(&self, claim: String, detail: String, parent: String, nn_sessionid: String) -> DataObject {
-        self::agent::plan::add_item(claim, detail, parent, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::plan::step_item instead")]
-    pub fn step_item(&self, claim: String, base: String, nn_sessionid: String) -> DataObject {
-        self::agent::plan::step_item(claim, base, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::plan::worker_start instead")]
-    pub fn worker_start(&self) -> DataObject {
-        self::agent::plan::worker_start()
-    }
-    #[deprecated(note = "use api::agent::plan::worker_status instead")]
-    pub fn worker_status(&self) -> DataObject {
-        self::agent::plan::worker_status()
-    }
-    #[deprecated(note = "use api::agent::plan::board_hash instead")]
-    pub fn board_hash(&self) -> DataObject {
-        self::agent::plan::board_hash()
-    }
-    #[deprecated(note = "use api::agent::plan::add_note instead")]
-    pub fn add_note(&self, claim: String, note: String, nn_sessionid: String) -> DataObject {
-        self::agent::plan::add_note(claim, note, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::plan::test_parent_coordination_eligibility instead")]
-    pub fn test_parent_coordination_eligibility(&self) -> DataObject {
-        self::agent::plan::test_parent_coordination_eligibility()
-    }
-    #[deprecated(note = "use api::agent::plan::set_autonomy instead")]
-    pub fn set_autonomy(&self, enabled: bool) -> DataObject {
-        self::agent::plan::set_autonomy(enabled)
-    }
-    #[deprecated(note = "use api::agent::plan::activity_status instead")]
-    pub fn activity_status(&self, after: i64, limit: i64) -> DataObject {
-        self::agent::plan::activity_status(after, limit)
-    }
-    #[deprecated(note = "use api::agent::plan::activity_emit instead")]
-    pub fn activity_emit(&self, run_id: String, event: DataObject) -> DataObject {
-        self::agent::plan::activity_emit(run_id, event)
-    }
-    #[deprecated(note = "use api::agent::plan::activity_history instead")]
-    pub fn activity_history(&self, run_id: String, after: i64, limit: i64) -> DataObject {
-        self::agent::plan::activity_history(run_id, after, limit)
-    }
-    #[deprecated(note = "use api::agent::plan::continuity_context instead")]
-    pub fn continuity_context(&self, entry: DataObject) -> DataObject {
-        self::agent::plan::continuity_context(entry)
-    }
-    #[deprecated(note = "use api::agent::plan::checkpoint instead")]
-    pub fn checkpoint(&self, input: DataObject) -> DataObject {
-        self::agent::plan::checkpoint(input)
-    }
-    #[deprecated(note = "use api::agent::plan::checkpoint_read instead")]
-    pub fn checkpoint_read(&self, checkpoint: DataObject, fallback_text: String) -> DataObject {
-        self::agent::plan::checkpoint_read(checkpoint, fallback_text)
-    }
-    #[deprecated(note = "use api::agent::plan::test_continuity_contract instead")]
-    pub fn test_continuity_contract(&self) -> DataObject {
-        self::agent::plan::test_continuity_contract()
-    }
-    #[deprecated(note = "use api::agent::plan::continuity_status instead")]
-    pub fn continuity_status(&self, claim: String) -> DataObject {
-        self::agent::plan::continuity_status(claim)
-    }
-    #[deprecated(note = "use api::agent::plan::run_control instead")]
-    pub fn run_control(&self, run_id: String, claim: String, action: String, note: String, base: String, nn_sessionid: String) -> DataObject {
-        self::agent::plan::run_control(run_id, claim, action, note, base, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::plan::run_state instead")]
-    pub fn run_state(&self) -> DataObject {
-        self::agent::plan::run_state()
-    }
-    #[deprecated(note = "use api::agent::plan::test_run_control_contract instead")]
-    pub fn test_run_control_contract(&self) -> DataObject {
-        self::agent::plan::test_run_control_contract()
-    }
-    #[deprecated(note = "use api::agent::plan::add_subtask instead")]
-    pub fn add_subtask(&self, parent: String, claim: String, detail: String, lifecycle: String, nn_sessionid: String) -> DataObject {
-        self::agent::plan::add_subtask(parent, claim, detail, lifecycle, nn_sessionid)
-    }
-    #[deprecated(note = "use api::agent::plan::step_lock instead")]
-    pub fn step_lock(&self) -> DataObject {
-        self::agent::plan::step_lock()
-    }
-    #[deprecated(note = "use api::agent::plan::store instead")]
-    pub fn store(&self, op: String, lib: String, ns: String, dry_run: bool) -> DataObject {
-        self::agent::plan::store(op, lib, ns, dry_run)
-    }
-    #[deprecated(note = "use api::agent::plan::test_store_contract instead")]
-    pub fn test_store_contract(&self) -> DataObject {
-        self::agent::plan::test_store_contract()
-    }
-    #[deprecated(note = "use api::agent::plan::compat instead")]
-    pub fn compat(&self) -> DataObject {
-        self::agent::plan::compat()
-    }
-    #[deprecated(note = "use api::agent::plan::test_cutover_contract instead")]
-    pub fn test_cutover_contract(&self) -> DataObject {
-        self::agent::plan::test_cutover_contract()
-    }
-    #[deprecated(note = "use api::agent::plan::remove_item instead")]
-    pub fn remove_item(&self, claim: String, nn_sessionid: String) -> DataObject {
-        self::agent::plan::remove_item(claim, nn_sessionid)
-    }
-}
-impl old_agent_browser {
-    #[deprecated(note = "use api::agent::browser::eval instead")]
-    pub fn eval(&self, js: String, timeout_ms: i64) -> DataObject {
-        self::agent::browser::eval(js, timeout_ms)
-    }
-    #[deprecated(note = "use api::agent::browser::open instead")]
-    pub fn open(&self, url: String) -> DataObject {
-        self::agent::browser::open(url)
-    }
-    #[deprecated(note = "use api::agent::browser::goto instead")]
-    pub fn goto(&self, url: String) -> DataObject {
-        self::agent::browser::goto(url)
-    }
-    #[deprecated(note = "use api::agent::browser::text instead")]
-    pub fn text(&self, selector: String) -> DataObject {
-        self::agent::browser::text(selector)
-    }
-    #[deprecated(note = "use api::agent::browser::click instead")]
-    pub fn click(&self, selector: String) -> DataObject {
-        self::agent::browser::click(selector)
-    }
-    #[deprecated(note = "use api::agent::browser::fill instead")]
-    pub fn fill(&self, selector: String, value: String) -> DataObject {
-        self::agent::browser::fill(selector, value)
-    }
-    #[deprecated(note = "use api::agent::browser::wait_for instead")]
-    pub fn wait_for(&self, selector: String, timeout_ms: i64) -> DataObject {
-        self::agent::browser::wait_for(selector, timeout_ms)
-    }
-    #[deprecated(note = "use api::agent::browser::close instead")]
-    pub fn close(&self) -> DataObject {
-        self::agent::browser::close()
-    }
-    #[deprecated(note = "use api::agent::browser::screenshot instead")]
-    pub fn screenshot(&self, url: String, path: String, width: i64, height: i64) -> DataObject {
-        self::agent::browser::screenshot(url, path, width, height)
-    }
-    #[deprecated(note = "use api::agent::browser::act instead")]
-    pub fn act(&self, action: String, selector: String, arg: String, timeout_ms: i64) -> DataObject {
-        self::agent::browser::act(action, selector, arg, timeout_ms)
-    }
-    #[deprecated(note = "use api::agent::browser::find_text instead")]
-    pub fn find_text(&self, query: String) -> DataObject {
-        self::agent::browser::find_text(query)
-    }
-}
-impl old_agent_browser_builder {
-    #[deprecated(note = "use api::agent::browser_builder::builder_status instead")]
-    pub fn builder_status(&self) -> DataObject {
-        self::agent::browser_builder::builder_status()
-    }
-    #[deprecated(note = "use api::agent::browser_builder::set_config instead")]
-    pub fn set_config(&self, key: String, value: String) -> DataObject {
-        self::agent::browser_builder::set_config(key, value)
-    }
-    #[deprecated(note = "use api::agent::browser_builder::materialize_kit instead")]
-    pub fn materialize_kit(&self) -> DataObject {
-        self::agent::browser_builder::materialize_kit()
-    }
-    #[deprecated(note = "use api::agent::browser_builder::apply_patch instead")]
-    pub fn apply_patch(&self) -> DataObject {
-        self::agent::browser_builder::apply_patch()
-    }
-    #[deprecated(note = "use api::agent::browser_builder::run_stage instead")]
-    pub fn run_stage(&self, stage: String) -> DataObject {
-        self::agent::browser_builder::run_stage(stage)
-    }
-    #[deprecated(note = "use api::agent::browser_builder::stage_log instead")]
-    pub fn stage_log(&self, tail_lines: i64) -> DataObject {
-        self::agent::browser_builder::stage_log(tail_lines)
-    }
-    #[deprecated(note = "use api::agent::browser_builder::stop_build instead")]
-    pub fn stop_build(&self) -> DataObject {
-        self::agent::browser_builder::stop_build()
-    }
-    #[deprecated(note = "use api::agent::browser_builder::install instead")]
-    pub fn install(&self, mode: String) -> DataObject {
-        self::agent::browser_builder::install(mode)
-    }
-    #[deprecated(note = "use api::agent::browser_builder::repatch instead")]
-    pub fn repatch(&self) -> DataObject {
-        self::agent::browser_builder::repatch()
-    }
-}
-impl old_agent_committer {
-    #[deprecated(note = "use api::agent::committer::set_enabled instead")]
-    pub fn set_enabled(&self, repo: String, enabled: bool) -> DataObject {
-        self::agent::committer::set_enabled(repo, enabled)
-    }
-    #[deprecated(note = "use api::agent::committer::compose_message instead")]
-    pub fn compose_message(&self, repo: String, unit: String, siblings: String, changes: DataArray) -> DataObject {
-        self::agent::committer::compose_message(repo, unit, siblings, changes)
-    }
-    #[deprecated(note = "use api::agent::committer::sweep instead")]
-    pub fn sweep(&self) -> DataObject {
-        self::agent::committer::sweep()
-    }
-    #[deprecated(note = "use api::agent::committer::status instead")]
-    pub fn status(&self) -> DataObject {
-        self::agent::committer::status()
-    }
-    #[deprecated(note = "use api::agent::committer::sweep_repo instead")]
-    pub fn sweep_repo(&self, repo: String) -> DataObject {
-        self::agent::committer::sweep_repo(repo)
-    }
-}
-impl old_agent_memorypane {
-    #[deprecated(note = "use api::agent::memorypane::claims instead")]
-    pub fn claims(&self, lib: String, ctl: String) -> DataObject {
-        self::agent::memorypane::claims(lib, ctl)
-    }
-}
-impl old_app_app {
-    #[deprecated(note = "use api::app::app::apps instead")]
-    pub fn apps(&self) -> DataArray {
-        self::app::app::apps()
-    }
-    #[deprecated(note = "use api::app::app::asset instead")]
-    pub fn asset(&self, nn_path: String) -> String {
-        self::app::app::asset(nn_path)
-    }
-    #[deprecated(note = "use api::app::app::assets instead")]
-    pub fn assets(&self, lib: String) -> DataArray {
-        self::app::app::assets(lib)
-    }
-    #[deprecated(note = "use api::app::app::delete instead")]
-    pub fn delete(&self, lib: String, id: String, nn_sessionid: String) -> String {
-        self::app::app::delete(lib, id, nn_sessionid)
-    }
-    #[deprecated(note = "use api::app::app::deletelib instead")]
-    pub fn deletelib(&self, lib: String) -> String {
-        self::app::app::deletelib(lib)
-    }
-    #[deprecated(note = "use api::app::app::deviceid instead")]
-    pub fn deviceid(&self) -> String {
-        self::app::app::deviceid()
-    }
-    #[deprecated(note = "use api::app::app::eventoff instead")]
-    pub fn eventoff(&self, id: String) -> String {
-        self::app::app::eventoff(id)
-    }
-    #[deprecated(note = "use api::app::app::eventon instead")]
-    pub fn eventon(&self, id: String, app: String, event: String, cmdlib: String, cmdid: String) -> String {
-        self::app::app::eventon(id, app, event, cmdlib, cmdid)
-    }
-    #[deprecated(note = "use api::app::app::events instead")]
-    pub fn events(&self, app: String) -> DataArray {
-        self::app::app::events(app)
-    }
-    #[deprecated(note = "use api::app::app::exec instead")]
-    pub fn exec(&self, lib: String, id: String, args: DataObject, nn_sessionid: String) -> DataObject {
-        self::app::app::exec(lib, id, args, nn_sessionid)
-    }
-    #[deprecated(note = "use api::app::app::jsapi instead")]
-    pub fn jsapi(&self, nn_path: String) -> DataObject {
-        self::app::app::jsapi(nn_path)
-    }
-    #[deprecated(note = "use api::app::app::libs instead")]
-    pub fn libs(&self) -> DataArray {
-        self::app::app::libs()
-    }
-    #[deprecated(note = "use api::app::app::login instead")]
-    pub fn login(&self, user: String, pass: String, nn_sessionid: String) -> DataObject {
-        self::app::app::login(user, pass, nn_sessionid)
-    }
-    #[deprecated(note = "use api::app::app::newlib instead")]
-    pub fn newlib(&self, lib: String, readers: DataArray, writers: DataArray) -> String {
-        self::app::app::newlib(lib, readers, writers)
-    }
-    #[deprecated(note = "use api::app::app::read instead")]
-    pub fn read(&self, lib: String, id: String, nn_sessionid: String) -> DataObject {
-        self::app::app::read(lib, id, nn_sessionid)
-    }
-    #[deprecated(note = "use api::app::app::settings instead")]
-    pub fn settings(&self, settings: Data) -> DataObject {
-        self::app::app::settings(settings)
-    }
-    #[deprecated(note = "use api::app::app::spawn instead")]
-    pub fn spawn(&self, lib: String, ctl: String, cmd: String, args: DataObject) -> DataObject {
-        self::app::app::spawn(lib, ctl, cmd, args)
-    }
-    #[deprecated(note = "use api::app::app::timeroff instead")]
-    pub fn timeroff(&self, id: String) -> String {
-        self::app::app::timeroff(id)
-    }
-    #[deprecated(note = "use api::app::app::timeron instead")]
-    pub fn timeron(&self, id: String, data: DataObject) -> String {
-        self::app::app::timeron(id, data)
-    }
-    #[deprecated(note = "use api::app::app::uninstall instead")]
-    pub fn uninstall(&self, app: String) -> String {
-        self::app::app::uninstall(app)
-    }
-    #[deprecated(note = "use api::app::app::unique_session_id instead")]
-    pub fn unique_session_id(&self) -> String {
-        self::app::app::unique_session_id()
-    }
-    #[deprecated(note = "use api::app::app::write instead")]
-    pub fn write(&self, lib: String, id: Data, data: DataObject, readers: Data, writers: Data, nn_sessionid: String) -> DataObject {
-        self::app::app::write(lib, id, data, readers, writers, nn_sessionid)
-    }
-}
-impl old_app_service {
-    #[deprecated(note = "use api::app::service::init instead")]
-    pub fn init(&self) -> String {
-        self::app::service::init()
-    }
-    #[deprecated(note = "use api::app::service::test_path_traversal instead")]
-    pub fn test_path_traversal(&self) -> DataObject {
-        self::app::service::test_path_traversal()
-    }
-}
-impl old_app_util {
-    #[deprecated(note = "use api::app::util::hash instead")]
-    pub fn hash(&self, file: String) -> String {
-        self::app::util::hash(file)
-    }
-    #[deprecated(note = "use api::app::util::init instead")]
-    pub fn init(&self) -> String {
-        self::app::util::init()
-    }
-    #[deprecated(note = "use api::app::util::zip instead")]
-    pub fn zip(&self, srcdir: String, destfile: String) -> bool {
-        self::app::util::zip(srcdir, destfile)
-    }
-}
-impl old_atlas_atlas {
-    #[deprecated(note = "use api::atlas::atlas::index instead")]
-    pub fn index(&self, lib: String) -> DataObject {
-        self::atlas::atlas::index(lib)
-    }
-    #[deprecated(note = "use api::atlas::atlas::graph instead")]
-    pub fn graph(&self, focus: String, depth: i64, kinds: String) -> DataObject {
-        self::atlas::atlas::graph(focus, depth, kinds)
-    }
-    #[deprecated(note = "use api::atlas::atlas::node instead")]
-    pub fn node(&self, addr: String) -> DataObject {
-        self::atlas::atlas::node(addr)
-    }
-    #[deprecated(note = "use api::atlas::atlas::runtime instead")]
-    pub fn runtime(&self) -> DataObject {
-        self::atlas::atlas::runtime()
-    }
-    #[deprecated(note = "use api::atlas::atlas::history instead")]
-    pub fn history(&self, lib: String, since: i64, limit: i64) -> DataObject {
-        self::atlas::atlas::history(lib, since, limit)
-    }
-    #[deprecated(note = "use api::atlas::atlas::view instead")]
-    pub fn view(&self, op: String, name: String, view: DataObject) -> DataObject {
-        self::atlas::atlas::view(op, name, view)
-    }
-    #[deprecated(note = "use api::atlas::atlas::peers instead")]
-    pub fn peers(&self) -> DataObject {
-        self::atlas::atlas::peers()
-    }
-    #[deprecated(note = "use api::atlas::atlas::peer_graph instead")]
-    pub fn peer_graph(&self, uuid: String, focus: String, depth: i64, kinds: String) -> DataObject {
-        self::atlas::atlas::peer_graph(uuid, focus, depth, kinds)
-    }
-}
-impl old_automations_automations {
-    #[deprecated(note = "use api::automations::automations::save instead")]
-    pub fn save(&self, automation: Data, regenerate_token: Data, nn_sessionid: String) -> DataObject {
-        self::automations::automations::save(automation, regenerate_token, nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::automations::list instead")]
-    pub fn list(&self) -> DataObject {
-        self::automations::automations::list()
-    }
-    #[deprecated(note = "use api::automations::automations::get instead")]
-    pub fn get(&self, id: String) -> DataObject {
-        self::automations::automations::get(id)
-    }
-    #[deprecated(note = "use api::automations::automations::set_enabled instead")]
-    pub fn set_enabled(&self, id: String, enabled: Data) -> DataObject {
-        self::automations::automations::set_enabled(id, enabled)
-    }
-    #[deprecated(note = "use api::automations::automations::duplicate instead")]
-    pub fn duplicate(&self, id: String, nn_sessionid: String) -> DataObject {
-        self::automations::automations::duplicate(id, nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::automations::delete instead")]
-    pub fn delete(&self, id: String, delete_runs: Data) -> DataObject {
-        self::automations::automations::delete(id, delete_runs)
-    }
-    #[deprecated(note = "use api::automations::automations::catalog instead")]
-    pub fn catalog(&self, nn_sessionid: String) -> DataObject {
-        self::automations::automations::catalog(nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::automations::run_now instead")]
-    pub fn run_now(&self, id: String, data: Data, nn_sessionid: String) -> DataObject {
-        self::automations::automations::run_now(id, data, nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::automations::webhook instead")]
-    pub fn webhook(&self, id: Data, token: Data, nn_method: Data, nn_headers: Data, nn_params: Data, nn_body: Data, nn_querystring: Data) -> DataObject {
-        self::automations::automations::webhook(id, token, nn_method, nn_headers, nn_params, nn_body, nn_querystring)
-    }
-    #[deprecated(note = "use api::automations::automations::test_records instead")]
-    pub fn test_records(&self) -> DataObject {
-        self::automations::automations::test_records()
-    }
-    #[deprecated(note = "use api::automations::automations::mcp_oauth_callback instead")]
-    pub fn mcp_oauth_callback(&self, code: Data, state: Data, error: Data, iss: Data, nn_sessionid: String) -> DataObject {
-        self::automations::automations::mcp_oauth_callback(code, state, error, iss, nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::automations::preview_schedule instead")]
-    pub fn preview_schedule(&self, trigger: Data, updated: Data, count: Data) -> DataObject {
-        self::automations::automations::preview_schedule(trigger, updated, count)
-    }
-    #[deprecated(note = "use api::automations::automations::descriptions instead")]
-    pub fn descriptions(&self) -> DataObject {
-        self::automations::automations::descriptions()
-    }
-    #[deprecated(note = "use api::automations::automations::test_run instead")]
-    pub fn test_run(&self, id: String, sample: Data, nn_sessionid: String) -> DataObject {
-        self::automations::automations::test_run(id, sample, nn_sessionid)
-    }
-}
-impl old_automations_engine {
-    #[deprecated(note = "use api::automations::engine::files instead")]
-    pub fn files(&self) -> DataObject {
-        self::automations::engine::files()
-    }
-    #[deprecated(note = "use api::automations::engine::check instead")]
-    pub fn check(&self, automation: Data) -> DataObject {
-        self::automations::engine::check(automation)
-    }
-    #[deprecated(note = "use api::automations::engine::run instead")]
-    pub fn run(&self, automation: String, trigger_kind: Data, trigger_data: Data, by: Data, nn_sessionid: String) -> DataObject {
-        self::automations::engine::run(automation, trigger_kind, trigger_data, by, nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::engine::cancel instead")]
-    pub fn cancel(&self, run: String) -> DataObject {
-        self::automations::engine::cancel(run)
-    }
-    #[deprecated(note = "use api::automations::engine::arm instead")]
-    pub fn arm(&self, automation: String) -> DataObject {
-        self::automations::engine::arm(automation)
-    }
-    #[deprecated(note = "use api::automations::engine::disarm instead")]
-    pub fn disarm(&self, automation: String) -> DataObject {
-        self::automations::engine::disarm(automation)
-    }
-    #[deprecated(note = "use api::automations::engine::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::automations::engine::init()
-    }
-    #[deprecated(note = "use api::automations::engine::on_timer instead")]
-    pub fn on_timer(&self, automation: String, at: i64) -> DataObject {
-        self::automations::engine::on_timer(automation, at)
-    }
-    #[deprecated(note = "use api::automations::engine::on_event instead")]
-    pub fn on_event(&self, app: String, event: String, data: Data) -> DataObject {
-        self::automations::engine::on_event(app, event, data)
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_0 instead")]
-    pub fn event_slot_0(&self) -> DataObject {
-        self::automations::engine::event_slot_0()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_1 instead")]
-    pub fn event_slot_1(&self) -> DataObject {
-        self::automations::engine::event_slot_1()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_2 instead")]
-    pub fn event_slot_2(&self) -> DataObject {
-        self::automations::engine::event_slot_2()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_3 instead")]
-    pub fn event_slot_3(&self) -> DataObject {
-        self::automations::engine::event_slot_3()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_4 instead")]
-    pub fn event_slot_4(&self) -> DataObject {
-        self::automations::engine::event_slot_4()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_5 instead")]
-    pub fn event_slot_5(&self) -> DataObject {
-        self::automations::engine::event_slot_5()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_6 instead")]
-    pub fn event_slot_6(&self) -> DataObject {
-        self::automations::engine::event_slot_6()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_7 instead")]
-    pub fn event_slot_7(&self) -> DataObject {
-        self::automations::engine::event_slot_7()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_8 instead")]
-    pub fn event_slot_8(&self) -> DataObject {
-        self::automations::engine::event_slot_8()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_9 instead")]
-    pub fn event_slot_9(&self) -> DataObject {
-        self::automations::engine::event_slot_9()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_10 instead")]
-    pub fn event_slot_10(&self) -> DataObject {
-        self::automations::engine::event_slot_10()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_11 instead")]
-    pub fn event_slot_11(&self) -> DataObject {
-        self::automations::engine::event_slot_11()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_12 instead")]
-    pub fn event_slot_12(&self) -> DataObject {
-        self::automations::engine::event_slot_12()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_13 instead")]
-    pub fn event_slot_13(&self) -> DataObject {
-        self::automations::engine::event_slot_13()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_14 instead")]
-    pub fn event_slot_14(&self) -> DataObject {
-        self::automations::engine::event_slot_14()
-    }
-    #[deprecated(note = "use api::automations::engine::event_slot_15 instead")]
-    pub fn event_slot_15(&self) -> DataObject {
-        self::automations::engine::event_slot_15()
-    }
-    #[deprecated(note = "use api::automations::engine::test_templates instead")]
-    pub fn test_templates(&self) -> DataObject {
-        self::automations::engine::test_templates()
-    }
-    #[deprecated(note = "use api::automations::engine::test_schedule instead")]
-    pub fn test_schedule(&self) -> DataObject {
-        self::automations::engine::test_schedule()
-    }
-    #[deprecated(note = "use api::automations::engine::test_run instead")]
-    pub fn test_run(&self) -> DataObject {
-        self::automations::engine::test_run()
-    }
-}
-impl old_automations_runs {
-    #[deprecated(note = "use api::automations::runs::list instead")]
-    pub fn list(&self, automation: Data, status: Data, limit: Data, before: Data) -> DataObject {
-        self::automations::runs::list(automation, status, limit, before)
-    }
-    #[deprecated(note = "use api::automations::runs::get instead")]
-    pub fn get(&self, run: String) -> DataObject {
-        self::automations::runs::get(run)
-    }
-    #[deprecated(note = "use api::automations::runs::log instead")]
-    pub fn log(&self, run: String, step: String, offset: Data, limit: Data) -> DataObject {
-        self::automations::runs::log(run, step, offset, limit)
-    }
-    #[deprecated(note = "use api::automations::runs::retry instead")]
-    pub fn retry(&self, run: String, nn_sessionid: String) -> DataObject {
-        self::automations::runs::retry(run, nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::runs::delete instead")]
-    pub fn delete(&self, run: String) -> DataObject {
-        self::automations::runs::delete(run)
-    }
-    #[deprecated(note = "use api::automations::runs::prune instead")]
-    pub fn prune(&self, automation: Data) -> DataObject {
-        self::automations::runs::prune(automation)
-    }
-    #[deprecated(note = "use api::automations::runs::settings instead")]
-    pub fn settings(&self, keep_runs: Data) -> DataObject {
-        self::automations::runs::settings(keep_runs)
-    }
-}
-impl old_automations_scripts {
-    #[deprecated(note = "use api::automations::scripts::run instead")]
-    pub fn run(&self, shell: String, script: Data, argv: Data, cwd: Data, env: Data, stdin: Data, timeout_secs: Data, run_id: Data, step_id: Data, automation_id: Data, redact: Data) -> DataObject {
-        self::automations::scripts::run(shell, script, argv, cwd, env, stdin, timeout_secs, run_id, step_id, automation_id, redact)
-    }
-    #[deprecated(note = "use api::automations::scripts::shells instead")]
-    pub fn shells(&self) -> DataObject {
-        self::automations::scripts::shells()
-    }
-    #[deprecated(note = "use api::automations::scripts::cancel instead")]
-    pub fn cancel(&self, run_id: String, step_id: Data) -> DataObject {
-        self::automations::scripts::cancel(run_id, step_id)
-    }
-    #[deprecated(note = "use api::automations::scripts::test_scripts instead")]
-    pub fn test_scripts(&self) -> DataObject {
-        self::automations::scripts::test_scripts()
-    }
-}
-impl old_automations_http {
-    #[deprecated(note = "use api::automations::http::request instead")]
-    pub fn request(&self, method: String, url: String, headers: Data, query: Data, json: Data, body: Data, form: Data, timeout_secs: Data, follow_redirects: Data, expect: Data, redact: Data) -> DataObject {
-        self::automations::http::request(method, url, headers, query, json, body, form, timeout_secs, follow_redirects, expect, redact)
-    }
-    #[deprecated(note = "use api::automations::http::test_http instead")]
-    pub fn test_http(&self) -> DataObject {
-        self::automations::http::test_http()
-    }
-}
-impl old_automations_vault {
-    #[deprecated(note = "use api::automations::vault::core instead")]
-    pub fn core(&self) -> DataObject {
-        self::automations::vault::core()
-    }
-    #[deprecated(note = "use api::automations::vault::list instead")]
-    pub fn list(&self) -> DataObject {
-        self::automations::vault::list()
-    }
-    #[deprecated(note = "use api::automations::vault::set instead")]
-    pub fn set(&self, name: String, kind: String, value: String, note: Data, nn_sessionid: String) -> DataObject {
-        self::automations::vault::set(name, kind, value, note, nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::vault::delete instead")]
-    pub fn delete(&self, name: String, force: Data) -> DataObject {
-        self::automations::vault::delete(name, force)
-    }
-    #[deprecated(note = "use api::automations::vault::used_by instead")]
-    pub fn used_by(&self, name: String) -> DataObject {
-        self::automations::vault::used_by(name)
-    }
-    #[deprecated(note = "use api::automations::vault::test_vault instead")]
-    pub fn test_vault(&self) -> DataObject {
-        self::automations::vault::test_vault()
-    }
-}
-impl old_automations_mcp {
-    #[deprecated(note = "use api::automations::mcp::client instead")]
-    pub fn client(&self) -> DataObject {
-        self::automations::mcp::client()
-    }
-    #[deprecated(note = "use api::automations::mcp::servers instead")]
-    pub fn servers(&self) -> DataObject {
-        self::automations::mcp::servers()
-    }
-    #[deprecated(note = "use api::automations::mcp::add_server instead")]
-    pub fn add_server(&self, server: Data, nn_sessionid: String) -> DataObject {
-        self::automations::mcp::add_server(server, nn_sessionid)
-    }
-    #[deprecated(note = "use api::automations::mcp::remove_server instead")]
-    pub fn remove_server(&self, id: String) -> DataObject {
-        self::automations::mcp::remove_server(id)
-    }
-    #[deprecated(note = "use api::automations::mcp::connect instead")]
-    pub fn connect(&self, id: String) -> DataObject {
-        self::automations::mcp::connect(id)
-    }
-    #[deprecated(note = "use api::automations::mcp::tools instead")]
-    pub fn tools(&self, server: String, refresh: Data) -> DataObject {
-        self::automations::mcp::tools(server, refresh)
-    }
-    #[deprecated(note = "use api::automations::mcp::call instead")]
-    pub fn call(&self, server: String, tool: String, args: Data, fingerprint: Data, timeout_secs: Data) -> DataObject {
-        self::automations::mcp::call(server, tool, args, fingerprint, timeout_secs)
-    }
-    #[deprecated(note = "use api::automations::mcp::test_mcp instead")]
-    pub fn test_mcp(&self) -> DataObject {
-        self::automations::mcp::test_mcp()
-    }
-    #[deprecated(note = "use api::automations::mcp::oauth_start instead")]
-    pub fn oauth_start(&self, server: String, origin: Data, nn_sessionid: String) -> DataObject {
-        self::automations::mcp::oauth_start(server, origin, nn_sessionid)
-    }
-}
-impl old_automations_test {
-    #[deprecated(note = "use api::automations::test::echo instead")]
-    pub fn echo(&self, value: Data) -> DataObject {
-        self::automations::test::echo(value)
-    }
-    #[deprecated(note = "use api::automations::test::fail instead")]
-    pub fn fail(&self, msg: Data) -> DataObject {
-        self::automations::test::fail(msg)
-    }
-    #[deprecated(note = "use api::automations::test::sleep instead")]
-    pub fn sleep(&self, ms: Data) -> DataObject {
-        self::automations::test::sleep(ms)
-    }
-    #[deprecated(note = "use api::automations::test::big instead")]
-    pub fn big(&self, bytes: Data) -> DataObject {
-        self::automations::test::big(bytes)
-    }
-    #[deprecated(note = "use api::automations::test::flaky instead")]
-    pub fn flaky(&self, key: Data, fail_times: Data) -> DataObject {
-        self::automations::test::flaky(key, fail_times)
-    }
-    #[deprecated(note = "use api::automations::test::ping instead")]
-    pub fn ping(&self, data: Data) -> DataObject {
-        self::automations::test::ping(data)
-    }
-}
-impl old_calls_calls {
-    #[deprecated(note = "use api::calls::calls::about instead")]
-    pub fn about(&self) -> DataObject {
-        self::calls::calls::about()
-    }
-    #[deprecated(note = "use api::calls::calls::hello instead")]
-    pub fn hello(&self, nn_session: DataObject) -> String {
-        self::calls::calls::hello(nn_session)
-    }
-    #[deprecated(note = "use api::calls::calls::ring instead")]
-    pub fn ring(&self, id: String, kind: String, offer: String, nn_session: DataObject) -> String {
-        self::calls::calls::ring(id, kind, offer, nn_session)
-    }
-    #[deprecated(note = "use api::calls::calls::answered instead")]
-    pub fn answered(&self, id: String, answer: String, nn_session: DataObject) -> String {
-        self::calls::calls::answered(id, answer, nn_session)
-    }
-    #[deprecated(note = "use api::calls::calls::remote_hangup instead")]
-    pub fn remote_hangup(&self, id: String, reason: String, nn_session: DataObject) -> String {
-        self::calls::calls::remote_hangup(id, reason, nn_session)
-    }
-    #[deprecated(note = "use api::calls::calls::remote_signal instead")]
-    pub fn remote_signal(&self, id: String, sigtype: String, sdp: String, nn_session: DataObject) -> String {
-        self::calls::calls::remote_signal(id, sigtype, sdp, nn_session)
-    }
-    #[deprecated(note = "use api::calls::calls::peers instead")]
-    pub fn peers(&self) -> DataObject {
-        self::calls::calls::peers()
-    }
-    #[deprecated(note = "use api::calls::calls::check instead")]
-    pub fn check(&self, peer: String) -> DataObject {
-        self::calls::calls::check(peer)
-    }
-    #[deprecated(note = "use api::calls::calls::call instead")]
-    pub fn call(&self, peer: String, kind: String, offer: String, tab: String) -> DataObject {
-        self::calls::calls::call(peer, kind, offer, tab)
-    }
-    #[deprecated(note = "use api::calls::calls::answer instead")]
-    pub fn answer(&self, id: String, sdp: String, tab: String) -> DataObject {
-        self::calls::calls::answer(id, sdp, tab)
-    }
-    #[deprecated(note = "use api::calls::calls::decline instead")]
-    pub fn decline(&self, id: String) -> DataObject {
-        self::calls::calls::decline(id)
-    }
-    #[deprecated(note = "use api::calls::calls::hangup instead")]
-    pub fn hangup(&self, id: String, reason: String) -> DataObject {
-        self::calls::calls::hangup(id, reason)
-    }
-    #[deprecated(note = "use api::calls::calls::signal instead")]
-    pub fn signal(&self, id: String, sigtype: String, sdp: String) -> DataObject {
-        self::calls::calls::signal(id, sigtype, sdp)
-    }
-    #[deprecated(note = "use api::calls::calls::state instead")]
-    pub fn state(&self, id: String) -> DataObject {
-        self::calls::calls::state(id)
-    }
-    #[deprecated(note = "use api::calls::calls::active instead")]
-    pub fn active(&self) -> DataObject {
-        self::calls::calls::active()
-    }
-    #[deprecated(note = "use api::calls::calls::history instead")]
-    pub fn history(&self, peer: String) -> DataObject {
-        self::calls::calls::history(peer)
-    }
-    #[deprecated(note = "use api::calls::calls::save_chat instead")]
-    pub fn save_chat(&self, id: String, chat: DataArray) -> DataObject {
-        self::calls::calls::save_chat(id, chat)
-    }
-    #[deprecated(note = "use api::calls::calls::settings instead")]
-    pub fn settings(&self) -> DataObject {
-        self::calls::calls::settings()
-    }
-    #[deprecated(note = "use api::calls::calls::set_setting instead")]
-    pub fn set_setting(&self, key: String, value: Data) -> DataObject {
-        self::calls::calls::set_setting(key, value)
-    }
-    #[deprecated(note = "use api::calls::calls::set_allow instead")]
-    pub fn set_allow(&self, peer: String, allow: bool) -> DataObject {
-        self::calls::calls::set_allow(peer, allow)
-    }
-    #[deprecated(note = "use api::calls::calls::clear_history instead")]
-    pub fn clear_history(&self) -> DataObject {
-        self::calls::calls::clear_history()
-    }
-    #[deprecated(note = "use api::calls::calls::init instead")]
-    pub fn init(&self) -> String {
-        self::calls::calls::init()
-    }
-    #[deprecated(note = "use api::calls::calls::media instead")]
-    pub fn media(&self, id: String) -> DataObject {
-        self::calls::calls::media(id)
-    }
-}
-impl old_camera_camera {
-    #[deprecated(note = "use api::camera::camera::available instead")]
-    pub fn available(&self) -> DataObject {
-        self::camera::camera::available()
-    }
-    #[deprecated(note = "use api::camera::camera::events instead")]
-    pub fn events(&self) -> DataArray {
-        self::camera::camera::events()
-    }
-    #[deprecated(note = "use api::camera::camera::init instead")]
-    pub fn init(&self) -> String {
-        self::camera::camera::init()
-    }
-    #[deprecated(note = "use api::camera::camera::keyframe instead")]
-    pub fn keyframe(&self, timestamp: String) -> String {
-        self::camera::camera::keyframe(timestamp)
-    }
-    #[deprecated(note = "use api::camera::camera::keyframes instead")]
-    pub fn keyframes(&self, nn_path: String) -> String {
-        self::camera::camera::keyframes(nn_path)
-    }
-    #[deprecated(note = "use api::camera::camera::last_keyframe instead")]
-    pub fn last_keyframe(&self) -> String {
-        self::camera::camera::last_keyframe()
-    }
-    #[deprecated(note = "use api::camera::camera::on_capture instead")]
-    pub fn on_capture(&self, jpg: String, timestamp: i64, mp4: String) -> String {
-        self::camera::camera::on_capture(jpg, timestamp, mp4)
-    }
-    #[deprecated(note = "use api::camera::camera::play instead")]
-    pub fn play(&self, nn_path: String) -> String {
-        self::camera::camera::play(nn_path)
-    }
-    #[deprecated(note = "use api::camera::camera::remove_old instead")]
-    pub fn remove_old(&self) -> String {
-        self::camera::camera::remove_old()
-    }
-    #[deprecated(note = "use api::camera::camera::settings instead")]
-    pub fn settings(&self, settings: Data) -> DataObject {
-        self::camera::camera::settings(settings)
-    }
-    #[deprecated(note = "use api::camera::camera::snapshot instead")]
-    pub fn snapshot(&self, device: String, format: String, width: String, height: String, rot: String) -> String {
-        self::camera::camera::snapshot(device, format, width, height, rot)
-    }
-    #[deprecated(note = "use api::camera::camera::start_recording instead")]
-    pub fn start_recording(&self) -> String {
-        self::camera::camera::start_recording()
-    }
-    #[deprecated(note = "use api::camera::camera::status instead")]
-    pub fn status(&self) -> DataObject {
-        self::camera::camera::status()
-    }
-    #[deprecated(note = "use api::camera::camera::stop_recording instead")]
-    pub fn stop_recording(&self) -> String {
-        self::camera::camera::stop_recording()
-    }
-    #[deprecated(note = "use api::camera::camera::live instead")]
-    pub fn live(&self) -> DataBytes {
-        self::camera::camera::live()
-    }
-    #[deprecated(note = "use api::camera::camera::events_page instead")]
-    pub fn events_page(&self, since: String, limit: String) -> DataArray {
-        self::camera::camera::events_page(since, limit)
-    }
-}
-impl old_dev_dev {
-    #[deprecated(note = "use api::dev::dev::check instead")]
-    pub fn check(&self, lib: String, ctl: String, cmd: String) -> String {
-        self::dev::dev::check(lib, ctl, cmd)
-    }
-    #[deprecated(note = "use api::dev::dev::compile instead")]
-    pub fn compile(&self, lib: String, ctl: String, cmd: String) -> DataObject {
-        self::dev::dev::compile(lib, ctl, cmd)
-    }
-    #[deprecated(note = "use api::dev::dev::compile_rust instead")]
-    pub fn compile_rust(&self) -> String {
-        self::dev::dev::compile_rust()
-    }
-    #[deprecated(note = "use api::dev::dev::install_lib instead")]
-    pub fn install_lib(&self, uuid: String, lib: String) -> bool {
-        self::dev::dev::install_lib(uuid, lib)
-    }
-    #[deprecated(note = "use api::dev::dev::lib_archive instead")]
-    pub fn lib_archive(&self, lib: String, version: i64) -> String {
-        self::dev::dev::lib_archive(lib, version)
-    }
-    #[deprecated(note = "use api::dev::dev::lib_info instead")]
-    pub fn lib_info(&self, lib: String) -> DataObject {
-        self::dev::dev::lib_info(lib)
-    }
-    #[deprecated(note = "use api::dev::dev::rebuild_lib instead")]
-    pub fn rebuild_lib(&self, lib: String) -> String {
-        self::dev::dev::rebuild_lib(lib)
-    }
-    #[deprecated(note = "use api::dev::dev::activate_lib instead")]
-    pub fn activate_lib(&self, lib: String) -> String {
-        self::dev::dev::activate_lib(lib)
-    }
-    #[deprecated(note = "use api::dev::dev::crate_versions instead")]
-    pub fn crate_versions(&self) -> DataObject {
-        self::dev::dev::crate_versions()
-    }
-    #[deprecated(note = "use api::dev::dev::update_crates instead")]
-    pub fn update_crates(&self, flowlang: String, ndata: String) -> DataObject {
-        self::dev::dev::update_crates(flowlang, ndata)
-    }
-    #[deprecated(note = "use api::dev::dev::update_crates_status instead")]
-    pub fn update_crates_status(&self) -> DataObject {
-        self::dev::dev::update_crates_status()
-    }
-    #[deprecated(note = "use api::dev::dev::restart_instance instead")]
-    pub fn restart_instance(&self) -> String {
-        self::dev::dev::restart_instance()
-    }
-    #[deprecated(note = "use api::dev::dev::hard_reset instead")]
-    pub fn hard_reset(&self, url: String) -> DataObject {
-        self::dev::dev::hard_reset(url)
-    }
-    #[deprecated(note = "use api::dev::dev::materialize_apps instead")]
-    pub fn materialize_apps(&self, lib: String) -> DataObject {
-        self::dev::dev::materialize_apps(lib)
-    }
-    #[deprecated(note = "use api::dev::dev::refresh_apps instead")]
-    pub fn refresh_apps(&self, lib: String, apps: DataArray, removed: DataArray) -> DataObject {
-        self::dev::dev::refresh_apps(lib, apps, removed)
-    }
-    #[deprecated(note = "use api::dev::dev::fetch_lib instead")]
-    pub fn fetch_lib(&self, uuid: String, lib: String) -> DataObject {
-        self::dev::dev::fetch_lib(uuid, lib)
-    }
-    #[deprecated(note = "use api::dev::dev::activate_libs instead")]
-    pub fn activate_libs(&self, libs: DataArray) -> DataObject {
-        self::dev::dev::activate_libs(libs)
-    }
-}
-impl old_dev_editcommand {
-    #[deprecated(note = "use api::dev::editcommand::compile_command instead")]
-    pub fn compile_command(&self, lib: String, control_name: String, cmd_name: String) -> DataObject {
-        self::dev::editcommand::compile_command(lib, control_name, cmd_name)
-    }
-    #[deprecated(note = "use api::dev::editcommand::delete_command instead")]
-    pub fn delete_command(&self, lib: String, control_id: String, cmd_id: String, nn_sessionid: String) -> String {
-        self::dev::editcommand::delete_command(lib, control_id, cmd_id, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::editcommand::save_command instead")]
-    pub fn save_command(&self, lib: String, cmd_id: String, lang: String, code: String, imports: String, returntype: String, params: DataArray, desc: String, groups: String, readers: DataArray, nn_sessionid: String) -> String {
-        self::dev::editcommand::save_command(lib, cmd_id, lang, code, imports, returntype, params, desc, groups, readers, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::editcommand::read_command instead")]
-    pub fn read_command(&self, lib: String, ctl: String, cmd: String) -> DataObject {
-        self::dev::editcommand::read_command(lib, ctl, cmd)
-    }
-    #[deprecated(note = "use api::dev::editcommand::lookup_cmd_id instead")]
-    pub fn lookup_cmd_id(&self, lib: String, ctl: String, cmd: String) -> String {
-        self::dev::editcommand::lookup_cmd_id(lib, ctl, cmd)
-    }
-}
-impl old_dev_editcontrol {
-    #[deprecated(note = "use api::dev::editcontrol::add_component instead")]
-    pub fn add_component(&self, lib: String, control_id: String, component_type: String, name: String, nn_sessionid: String) -> DataObject {
-        self::dev::editcontrol::add_component(lib, control_id, component_type, name, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::editcontrol::appdata instead")]
-    pub fn appdata(&self, data: DataObject) -> DataObject {
-        self::dev::editcontrol::appdata(data)
-    }
-    #[deprecated(note = "use api::dev::editcontrol::get_control instead")]
-    pub fn get_control(&self, lib: String, id: String) -> DataObject {
-        self::dev::editcontrol::get_control(lib, id)
-    }
-    #[deprecated(note = "use api::dev::editcontrol::get_publish_context instead")]
-    pub fn get_publish_context(&self, lib: String, control_id: String, nn_sessionid: String) -> DataObject {
-        self::dev::editcontrol::get_publish_context(lib, control_id, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::editcontrol::lookup_id instead")]
-    pub fn lookup_id(&self, lib: String, name: String) -> String {
-        self::dev::editcontrol::lookup_id(lib, name)
-    }
-    #[deprecated(note = "use api::dev::editcontrol::publishapp instead")]
-    pub fn publishapp(&self, data: DataObject) -> DataArray {
-        self::dev::editcontrol::publishapp(data)
-    }
-    #[deprecated(note = "use api::dev::editcontrol::save_control instead")]
-    pub fn save_control(&self, lib: String, id: String, html: String, css: String, js: String, groups: String, desc: String, readers: DataArray, inline_data: DataObject, nn_sessionid: String) -> String {
-        self::dev::editcontrol::save_control(lib, id, html, css, js, groups, desc, readers, inline_data, nn_sessionid)
-    }
-}
-impl old_dev_github {
-    #[deprecated(note = "use api::dev::github::import instead")]
-    pub fn import(&self, url: String) -> String {
-        self::dev::github::import(url)
-    }
-    #[deprecated(note = "use api::dev::github::list instead")]
-    pub fn list(&self) -> DataObject {
-        self::dev::github::list()
-    }
-    #[deprecated(note = "use api::dev::github::update instead")]
-    pub fn update(&self, lib: String) -> String {
-        self::dev::github::update(lib)
-    }
-    #[deprecated(note = "use api::dev::github::remove instead")]
-    pub fn remove(&self, lib: String, delete_repository: bool) -> String {
-        self::dev::github::remove(lib, delete_repository)
-    }
-}
-impl old_dev_libsettings {
-    #[deprecated(note = "use api::dev::libsettings::get_library_config instead")]
-    pub fn get_library_config(&self, id: String) -> DataObject {
-        self::dev::libsettings::get_library_config(id)
-    }
-    #[deprecated(note = "use api::dev::libsettings::save_library_config instead")]
-    pub fn save_library_config(&self, data: DataObject) -> DataObject {
-        self::dev::libsettings::save_library_config(data)
-    }
-}
-impl old_dev_plugins {
-    #[deprecated(note = "use api::dev::plugins::list_plugins instead")]
-    pub fn list_plugins(&self) -> DataObject {
-        self::dev::plugins::list_plugins()
-    }
-    #[deprecated(note = "use api::dev::plugins::available instead")]
-    pub fn available(&self) -> DataObject {
-        self::dev::plugins::available()
-    }
-}
-impl old_dev_code {
-    #[deprecated(note = "use api::dev::code::list_commands instead")]
-    pub fn list_commands(&self, lib: String, ctl: String) -> DataArray {
-        self::dev::code::list_commands(lib, ctl)
-    }
-    #[deprecated(note = "use api::dev::code::list_controls instead")]
-    pub fn list_controls(&self, lib: String) -> DataArray {
-        self::dev::code::list_controls(lib)
-    }
-    #[deprecated(note = "use api::dev::code::list_libraries instead")]
-    pub fn list_libraries(&self) -> DataArray {
-        self::dev::code::list_libraries()
-    }
-    #[deprecated(note = "use api::dev::code::add_library instead")]
-    pub fn add_library(&self, lib: String) -> String {
-        self::dev::code::add_library(lib)
-    }
-    #[deprecated(note = "use api::dev::code::upsert_command instead")]
-    pub fn upsert_command(&self, lib: String, ctl: String, cmd: String, lang: String, return_type: String, params: DataArray, imports: String, code_body: String, label: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::upsert_command(lib, ctl, cmd, lang, return_type, params, imports, code_body, label, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::patch_command_body instead")]
-    pub fn patch_command_body(&self, lib: String, ctl: String, cmd: String, old_snippet: String, new_snippet: String, label: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::patch_command_body(lib, ctl, cmd, old_snippet, new_snippet, label, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::read_command instead")]
-    pub fn read_command(&self, lib: String, ctl: String, cmd: String) -> DataObject {
-        self::dev::code::read_command(lib, ctl, cmd)
-    }
-    #[deprecated(note = "use api::dev::code::delete_command instead")]
-    pub fn delete_command(&self, lib: String, ctl: String, cmd: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::delete_command(lib, ctl, cmd, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::search_commands instead")]
-    pub fn search_commands(&self, lib: String, ctl: String, query: String) -> DataArray {
-        self::dev::code::search_commands(lib, ctl, query)
-    }
-    #[deprecated(note = "use api::dev::code::invoke_command instead")]
-    pub fn invoke_command(&self, lib: String, ctl: String, cmd: String, args: DataObject) -> DataObject {
-        self::dev::code::invoke_command(lib, ctl, cmd, args)
-    }
-    #[deprecated(note = "use api::dev::code::evaluate_rust instead")]
-    pub fn evaluate_rust(&self, imports: String, code: String) -> DataObject {
-        self::dev::code::evaluate_rust(imports, code)
-    }
-    #[deprecated(note = "use api::dev::code::read_control_facet instead")]
-    pub fn read_control_facet(&self, lib: String, ctl: String, facet: String) -> DataObject {
-        self::dev::code::read_control_facet(lib, ctl, facet)
-    }
-    #[deprecated(note = "use api::dev::code::patch_control_facet instead")]
-    pub fn patch_control_facet(&self, lib: String, ctl: String, facet: String, old_snippet: String, new_snippet: String, base: String, label: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::patch_control_facet(lib, ctl, facet, old_snippet, new_snippet, base, label, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::list_control_patches instead")]
-    pub fn list_control_patches(&self, lib: String, ctl: String, limit: i64) -> DataObject {
-        self::dev::code::list_control_patches(lib, ctl, limit)
-    }
-    #[deprecated(note = "use api::dev::code::set_library_meta instead")]
-    pub fn set_library_meta(&self, lib: String, desc: String, groups: String) -> DataObject {
-        self::dev::code::set_library_meta(lib, desc, groups)
-    }
-    #[deprecated(note = "use api::dev::code::set_control_meta instead")]
-    pub fn set_control_meta(&self, lib: String, ctl: String, desc: String, groups: String) -> DataObject {
-        self::dev::code::set_control_meta(lib, ctl, desc, groups)
-    }
-    #[deprecated(note = "use api::dev::code::set_command_meta instead")]
-    pub fn set_command_meta(&self, lib: String, ctl: String, cmd: String, desc: String, groups: String, label: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::set_command_meta(lib, ctl, cmd, desc, groups, label, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::list_assets instead")]
-    pub fn list_assets(&self, lib: String) -> DataObject {
-        self::dev::code::list_assets(lib)
-    }
-    #[deprecated(note = "use api::dev::code::write_asset instead")]
-    pub fn write_asset(&self, lib: String, name: String, content: String, tempfile: String) -> DataObject {
-        self::dev::code::write_asset(lib, name, content, tempfile)
-    }
-    #[deprecated(note = "use api::dev::code::rename_asset instead")]
-    pub fn rename_asset(&self, lib: String, from: String, to: String) -> DataObject {
-        self::dev::code::rename_asset(lib, from, to)
-    }
-    #[deprecated(note = "use api::dev::code::delete_asset instead")]
-    pub fn delete_asset(&self, lib: String, name: String) -> DataObject {
-        self::dev::code::delete_asset(lib, name)
-    }
-    #[deprecated(note = "use api::dev::code::read_flow_body instead")]
-    pub fn read_flow_body(&self, lib: String, ctl: String, cmd: String) -> DataObject {
-        self::dev::code::read_flow_body(lib, ctl, cmd)
-    }
-    #[deprecated(note = "use api::dev::code::write_flow_body instead")]
-    pub fn write_flow_body(&self, lib: String, ctl: String, cmd: String, body: DataObject, base: String, label: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::write_flow_body(lib, ctl, cmd, body, base, label, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::set_timer instead")]
-    pub fn set_timer(&self, lib: String, ctl: String, name: String, cmd: String, start: i64, startunit: String, interval: i64, intervalunit: String, repeat: bool, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::set_timer(lib, ctl, name, cmd, start, startunit, interval, intervalunit, repeat, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::remove_timer instead")]
-    pub fn remove_timer(&self, lib: String, ctl: String, name: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::remove_timer(lib, ctl, name, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::set_event_handler instead")]
-    pub fn set_event_handler(&self, lib: String, ctl: String, name: String, bot: String, event: String, cmd: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::set_event_handler(lib, ctl, name, bot, event, cmd, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::remove_event_handler instead")]
-    pub fn remove_event_handler(&self, lib: String, ctl: String, name: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::remove_event_handler(lib, ctl, name, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::read_control_scene instead")]
-    pub fn read_control_scene(&self, lib: String, ctl: String) -> DataObject {
-        self::dev::code::read_control_scene(lib, ctl)
-    }
-    #[deprecated(note = "use api::dev::code::write_control_scene instead")]
-    pub fn write_control_scene(&self, lib: String, ctl: String, scene: DataObject, base: String, label: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::write_control_scene(lib, ctl, scene, base, label, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::delete_library instead")]
-    pub fn delete_library(&self, lib: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::delete_library(lib, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::delete_control instead")]
-    pub fn delete_control(&self, lib: String, ctl: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::delete_control(lib, ctl, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::move_control instead")]
-    pub fn move_control(&self, lib: String, ctl: String, to_lib: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::move_control(lib, ctl, to_lib, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::set_meta_identity instead")]
-    pub fn set_meta_identity(&self, displayname: String, organization: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::set_meta_identity(displayname, organization, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::get_meta_identity instead")]
-    pub fn get_meta_identity(&self) -> DataObject {
-        self::dev::code::get_meta_identity()
-    }
-    #[deprecated(note = "use api::dev::code::unpublish_app instead")]
-    pub fn unpublish_app(&self, lib: String, app: String, remove_runtime: bool, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::unpublish_app(lib, app, remove_runtime, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::set_plugin instead")]
-    pub fn set_plugin(&self, name: String, target_lib: String, target_ctl: String, plugin_lib: String, plugin_ctl: String, selector: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::set_plugin(name, target_lib, target_ctl, plugin_lib, plugin_ctl, selector, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::remove_plugin instead")]
-    pub fn remove_plugin(&self, name: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::remove_plugin(name, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::set_tags instead")]
-    pub fn set_tags(&self, lib: String, ctl: String, cmd: String, tags: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::set_tags(lib, ctl, cmd, tags, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::set_groups instead")]
-    pub fn set_groups(&self, lib: String, ctl: String, cmd: String, groups: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::set_groups(lib, ctl, cmd, groups, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::set_command_imports instead")]
-    pub fn set_command_imports(&self, lib: String, ctl: String, cmd: String, imports: String, label: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::set_command_imports(lib, ctl, cmd, imports, label, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::dev::code::init()
-    }
-    #[deprecated(note = "use api::dev::code::create_control instead")]
-    pub fn create_control(&self, lib: String, name: String, desc: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::code::create_control(lib, name, desc, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::find instead")]
-    pub fn find(&self, kind: String, lib: String, ctl: String, cmd: String, name: String, id: String, source_kind: String, query: String) -> DataObject {
-        self::dev::code::find(kind, lib, ctl, cmd, name, id, source_kind, query)
-    }
-    #[deprecated(note = "use api::dev::code::trace_flow instead")]
-    pub fn trace_flow(&self, lib: String, ctl: String, cmd: String, args: DataObject, nn_sessionid: String) -> DataObject {
-        self::dev::code::trace_flow(lib, ctl, cmd, args, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::check_python instead")]
-    pub fn check_python(&self, lib: String, ctl: String, cmd: String) -> DataObject {
-        self::dev::code::check_python(lib, ctl, cmd)
-    }
-    #[deprecated(note = "use api::dev::code::check_js instead")]
-    pub fn check_js(&self, lib: String, ctl: String, cmd: String) -> DataObject {
-        self::dev::code::check_js(lib, ctl, cmd)
-    }
-    #[deprecated(note = "use api::dev::code::patch_journal instead")]
-    pub fn patch_journal(&self, op: String, lib: String, ctl: String, to_lib: String, entry: DataObject, limit: i64, dry_run: bool, nn_sessionid: String) -> DataObject {
-        self::dev::code::patch_journal(op, lib, ctl, to_lib, entry, limit, dry_run, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::code::convert_patch_journals instead")]
-    pub fn convert_patch_journals(&self, lib: String, ctl: String, limit: i64, dry_run: bool, nn_sessionid: String) -> DataObject {
-        self::dev::code::convert_patch_journals(lib, ctl, limit, dry_run, nn_sessionid)
-    }
-}
-impl old_dev_git {
-    #[deprecated(note = "use api::dev::git::gitrun instead")]
-    pub fn gitrun(&self, repo: String, verb: String, args: DataArray, mode: String) -> DataObject {
-        self::dev::git::gitrun(repo, verb, args, mode)
-    }
-    #[deprecated(note = "use api::dev::git::read instead")]
-    pub fn read(&self, repo: String, verb: String, args: DataArray) -> DataObject {
-        self::dev::git::read(repo, verb, args)
-    }
-    #[deprecated(note = "use api::dev::git::write instead")]
-    pub fn write(&self, repo: String, verb: String, args: DataArray) -> DataObject {
-        self::dev::git::write(repo, verb, args)
-    }
-    #[deprecated(note = "use api::dev::git::remote_op instead")]
-    pub fn remote_op(&self, repo: String, verb: String, args: DataArray) -> DataObject {
-        self::dev::git::remote_op(repo, verb, args)
-    }
-    #[deprecated(note = "use api::dev::git::set_repo instead")]
-    pub fn set_repo(&self, name: String, path: String, origin: String, role: String, autocommit: bool, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::git::set_repo(name, path, origin, role, autocommit, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::git::remove_repo instead")]
-    pub fn remove_repo(&self, name: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::git::remove_repo(name, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::git::repos instead")]
-    pub fn repos(&self) -> DataObject {
-        self::dev::git::repos()
-    }
-    #[deprecated(note = "use api::dev::git::autocommit_sweep instead")]
-    pub fn autocommit_sweep(&self) -> DataObject {
-        self::dev::git::autocommit_sweep()
-    }
-    #[deprecated(note = "use api::dev::git::merge_to_master instead")]
-    pub fn merge_to_master(&self, repo: String, branch: String) -> DataObject {
-        self::dev::git::merge_to_master(repo, branch)
-    }
-    #[deprecated(note = "use api::dev::git::abandon_branch instead")]
-    pub fn abandon_branch(&self, repo: String, branch: String, discard: bool, delete_remote: bool, next_branch: String) -> DataObject {
-        self::dev::git::abandon_branch(repo, branch, discard, delete_remote, next_branch)
-    }
-    #[deprecated(note = "use api::dev::git::set_autocommit instead")]
-    pub fn set_autocommit(&self, name: String, autocommit: bool) -> DataObject {
-        self::dev::git::set_autocommit(name, autocommit)
-    }
-    #[deprecated(note = "use api::dev::git::store_status instead")]
-    pub fn store_status(&self, repo: String) -> DataObject {
-        self::dev::git::store_status(repo)
-    }
-    #[deprecated(note = "use api::dev::git::commit_unit instead")]
-    pub fn commit_unit(&self, repo: String, lib: String, ctl: String, message: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::git::commit_unit(repo, lib, ctl, message, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::git::repo_state instead")]
-    pub fn repo_state(&self, repo: String, fetch: bool) -> DataObject {
-        self::dev::git::repo_state(repo, fetch)
-    }
-    #[deprecated(note = "use api::dev::git::start_branch instead")]
-    pub fn start_branch(&self, repo: String, branch: String) -> DataObject {
-        self::dev::git::start_branch(repo, branch)
-    }
-    #[deprecated(note = "use api::dev::git::update_from_master instead")]
-    pub fn update_from_master(&self, repo: String, branch: String) -> DataObject {
-        self::dev::git::update_from_master(repo, branch)
-    }
-    #[deprecated(note = "use api::dev::git::carry_branch instead")]
-    pub fn carry_branch(&self, repo: String, branch: String) -> DataObject {
-        self::dev::git::carry_branch(repo, branch)
-    }
-    #[deprecated(note = "use api::dev::git::untrack_generated instead")]
-    pub fn untrack_generated(&self, repo: String, message: String) -> DataObject {
-        self::dev::git::untrack_generated(repo, message)
-    }
-    #[deprecated(note = "use api::dev::git::commit_paths instead")]
-    pub fn commit_paths(&self, repo: String, paths: DataArray, message: String, author: String, nn_sessionid: String) -> DataObject {
-        self::dev::git::commit_paths(repo, paths, message, author, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::git::after_update instead")]
-    pub fn after_update(&self, repo: String, old_head: String, new_head: String) -> DataObject {
-        self::dev::git::after_update(repo, old_head, new_head)
-    }
-    #[deprecated(note = "use api::dev::git::overlay instead")]
-    pub fn overlay(&self, op: String, repo: String, lib: String, entry: DataObject) -> DataObject {
-        self::dev::git::overlay(op, repo, lib, entry)
-    }
-}
-impl old_dev_flowstep {
-    #[deprecated(note = "use api::dev::flowstep::step instead")]
-    pub fn step(&self, state: DataObject, pick: DataObject) -> DataObject {
-        self::dev::flowstep::step(state, pick)
-    }
-    #[deprecated(note = "use api::dev::flowstep::run instead")]
-    pub fn run(&self, body: DataObject, args: DataObject, policy: String, budget: i64) -> DataObject {
-        self::dev::flowstep::run(body, args, policy, budget)
-    }
-    #[deprecated(note = "use api::dev::flowstep::validate instead")]
-    pub fn validate(&self, body: DataObject, args: DataObject, events: DataArray) -> DataObject {
-        self::dev::flowstep::validate(body, args, events)
-    }
-    #[deprecated(note = "use api::dev::flowstep::parity instead")]
-    pub fn parity(&self, lib: String, ctl: String, cmd: String, args: DataObject, presets: DataObject, policy: String) -> DataObject {
-        self::dev::flowstep::parity(lib, ctl, cmd, args, presets, policy)
-    }
-    #[deprecated(note = "use api::dev::flowstep::drive instead")]
-    pub fn drive(&self, state: DataObject, mode: String, pick: DataObject, target: DataObject, budget: i64) -> DataObject {
-        self::dev::flowstep::drive(state, mode, pick, target, budget)
-    }
-    #[deprecated(note = "use api::dev::flowstep::debug_reap instead")]
-    pub fn debug_reap(&self) -> DataObject {
-        self::dev::flowstep::debug_reap()
-    }
-    #[deprecated(note = "use api::dev::flowstep::debug_stop instead")]
-    pub fn debug_stop(&self, session: String) -> DataObject {
-        self::dev::flowstep::debug_stop(session)
-    }
-    #[deprecated(note = "use api::dev::flowstep::debug_set_breakpoints instead")]
-    pub fn debug_set_breakpoints(&self, session: String, list: DataArray) -> DataObject {
-        self::dev::flowstep::debug_set_breakpoints(session, list)
-    }
-    #[deprecated(note = "use api::dev::flowstep::debug_step instead")]
-    pub fn debug_step(&self, session: String, mode: String, pick: DataObject) -> DataObject {
-        self::dev::flowstep::debug_step(session, mode, pick)
-    }
-    #[deprecated(note = "use api::dev::flowstep::debug_state instead")]
-    pub fn debug_state(&self, session: String) -> DataObject {
-        self::dev::flowstep::debug_state(session)
-    }
-    #[deprecated(note = "use api::dev::flowstep::debug_start instead")]
-    pub fn debug_start(&self, lib: String, ctl: String, cmd: String, body: DataObject, args: DataObject) -> DataObject {
-        self::dev::flowstep::debug_start(lib, ctl, cmd, body, args)
-    }
-    #[deprecated(note = "use api::dev::flowstep::run_flow instead")]
-    pub fn run_flow(&self, lib: String, ctl: String, cmd: String, args: DataObject, events: i64, budget: i64, nn_sessionid: String) -> DataObject {
-        self::dev::flowstep::run_flow(lib, ctl, cmd, args, events, budget, nn_sessionid)
-    }
-}
-impl old_dev_search {
-    #[deprecated(note = "use api::dev::search::index instead")]
-    pub fn index(&self, lib: String) -> DataObject {
-        self::dev::search::index(lib)
-    }
-    #[deprecated(note = "use api::dev::search::query instead")]
-    pub fn query(&self, lib: String, ctl: String, kinds: String, query: String, limit: i64, nn_sessionid: String) -> DataObject {
-        self::dev::search::query(lib, ctl, kinds, query, limit, nn_sessionid)
-    }
-    #[deprecated(note = "use api::dev::search::status instead")]
-    pub fn status(&self) -> DataObject {
-        self::dev::search::status()
-    }
-}
-impl old_files_files {
-    #[deprecated(note = "use api::files::files::list_dir instead")]
-    pub fn list_dir(&self, path: String) -> DataObject {
-        self::files::files::list_dir(path)
-    }
-    #[deprecated(note = "use api::files::files::propfind instead")]
-    pub fn propfind(&self, path: String, href_prefix: String, depth: String, request_xml: String) -> String {
-        self::files::files::propfind(path, href_prefix, depth, request_xml)
-    }
-    #[deprecated(note = "use api::files::files::get_file instead")]
-    pub fn get_file(&self, path: String) -> String {
-        self::files::files::get_file(path)
-    }
-    #[deprecated(note = "use api::files::files::make_collection instead")]
-    pub fn make_collection(&self, path: String) -> DataObject {
-        self::files::files::make_collection(path)
-    }
-    #[deprecated(note = "use api::files::files::delete_path instead")]
-    pub fn delete_path(&self, path: String) -> DataObject {
-        self::files::files::delete_path(path)
-    }
-    #[deprecated(note = "use api::files::files::put_file instead")]
-    pub fn put_file(&self, path: String, content: Data, nn_session: DataObject) -> DataObject {
-        self::files::files::put_file(path, content, nn_session)
-    }
-    #[deprecated(note = "use api::files::files::dav instead")]
-    pub fn dav(&self, nn_method: String, nn_path: String, nn_headers: DataObject, nn_body: Data) -> DataObject {
-        self::files::files::dav(nn_method, nn_path, nn_headers, nn_body)
-    }
-    #[deprecated(note = "use api::files::files::resolve_path instead")]
-    pub fn resolve_path(&self, path: String) -> DataObject {
-        self::files::files::resolve_path(path)
-    }
-    #[deprecated(note = "use api::files::files::dav_tree instead")]
-    pub fn dav_tree(&self, operation: String, source: String, destination: String, overwrite: String) -> DataObject {
-        self::files::files::dav_tree(operation, source, destination, overwrite)
-    }
-    #[deprecated(note = "use api::files::files::peerdav instead")]
-    pub fn peerdav(&self, nn_method: String, nn_path: String, nn_headers: DataObject, nn_body: Data) -> DataObject {
-        self::files::files::peerdav(nn_method, nn_path, nn_headers, nn_body)
-    }
-    #[deprecated(note = "use api::files::files::zip_dir instead")]
-    pub fn zip_dir(&self, path: String) -> String {
-        self::files::files::zip_dir(path)
-    }
-}
-impl old_fillmore_fillmore {
-    #[deprecated(note = "use api::fillmore::fillmore::authorize_store_download instead")]
-    pub fn authorize_store_download(&self, pub_key: String, store_id: String) -> String {
-        self::fillmore::fillmore::authorize_store_download(pub_key, store_id)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::authorize_store_upload instead")]
-    pub fn authorize_store_upload(&self, pub_key: String) -> String {
-        self::fillmore::fillmore::authorize_store_upload(pub_key)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::check_if_paused instead")]
-    pub fn check_if_paused(&self) -> DataObject {
-        self::fillmore::fillmore::check_if_paused()
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::check_queue instead")]
-    pub fn check_queue(&self, tasks: DataArray) -> DataObject {
-        self::fillmore::fillmore::check_queue(tasks)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::do_synchronous instead")]
-    pub fn do_synchronous(&self, job: DataObject, parentlog: DataArray) -> DataObject {
-        self::fillmore::fillmore::do_synchronous(job, parentlog)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::gudrun_upload instead")]
-    pub fn gudrun_upload(&self, jobid: String, file: String, fname: String) -> bool {
-        self::fillmore::fillmore::gudrun_upload(jobid, file, fname)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::info instead")]
-    pub fn info(&self) -> DataObject {
-        self::fillmore::fillmore::info()
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::fillmore::fillmore::init()
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::launch_runpod instead")]
-    pub fn launch_runpod(&self, job: DataObject) -> DataObject {
-        self::fillmore::fillmore::launch_runpod(job)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::oneshot_progress instead")]
-    pub fn oneshot_progress(&self, data: DataObject) -> DataObject {
-        self::fillmore::fillmore::oneshot_progress(data)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::oneshot_upload instead")]
-    pub fn oneshot_upload(&self, jobid: String, filename: String, uuid: String, streamid: i64) -> bool {
-        self::fillmore::fillmore::oneshot_upload(jobid, filename, uuid, streamid)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::pause instead")]
-    pub fn pause(&self, pause: bool, allowone: bool) -> DataObject {
-        self::fillmore::fillmore::pause(pause, allowone)
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::raw instead")]
-    pub fn raw(&self) -> DataObject {
-        self::fillmore::fillmore::raw()
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::rip instead")]
-    pub fn rip(&self) -> i64 {
-        self::fillmore::fillmore::rip()
-    }
-    #[deprecated(note = "use api::fillmore::fillmore::prune instead")]
-    pub fn prune(&self) -> String {
-        self::fillmore::fillmore::prune()
-    }
-}
-impl old_fillmore_queue {
-    #[deprecated(note = "use api::fillmore::queue::add_job instead")]
-    pub fn add_job(&self, job: DataObject) -> bool {
-        self::fillmore::queue::add_job(job)
-    }
-    #[deprecated(note = "use api::fillmore::queue::get_next instead")]
-    pub fn get_next(&self, tasks: DataArray) -> DataObject {
-        self::fillmore::queue::get_next(tasks)
-    }
-    #[deprecated(note = "use api::fillmore::queue::get_queue instead")]
-    pub fn get_queue(&self, name: String, _do_not_use_: String) -> DataArray {
-        self::fillmore::queue::get_queue(name, _do_not_use_)
-    }
-    #[deprecated(note = "use api::fillmore::queue::synchronous_job instead")]
-    pub fn synchronous_job(&self, job: DataObject, parentlog: DataArray) -> DataObject {
-        self::fillmore::queue::synchronous_job(job, parentlog)
-    }
-}
-impl old_fillmore_jobs {
-    #[deprecated(note = "use api::fillmore::jobs::launch_worker instead")]
-    pub fn launch_worker(&self, job: DataObject) -> DataObject {
-        self::fillmore::jobs::launch_worker(job)
-    }
-    #[deprecated(note = "use api::fillmore::jobs::merge_loras instead")]
-    pub fn merge_loras(&self, job: DataObject) -> DataObject {
-        self::fillmore::jobs::merge_loras(job)
-    }
-    #[deprecated(note = "use api::fillmore::jobs::video_to_lora instead")]
-    pub fn video_to_lora(&self, job: DataObject) -> DataObject {
-        self::fillmore::jobs::video_to_lora(job)
-    }
-    #[deprecated(note = "use api::fillmore::jobs::oneshot instead")]
-    pub fn oneshot(&self, job: DataObject) -> DataObject {
-        self::fillmore::jobs::oneshot(job)
-    }
-    #[deprecated(note = "use api::fillmore::jobs::lora_to_mhm instead")]
-    pub fn lora_to_mhm(&self, job: DataObject) -> DataObject {
-        self::fillmore::jobs::lora_to_mhm(job)
-    }
-    #[deprecated(note = "use api::fillmore::jobs::test_mhm_retry_policy instead")]
-    pub fn test_mhm_retry_policy(&self) -> DataObject {
-        self::fillmore::jobs::test_mhm_retry_policy()
-    }
-    #[deprecated(note = "use api::fillmore::jobs::test_pose_control_step instead")]
-    pub fn test_pose_control_step(&self) -> DataObject {
-        self::fillmore::jobs::test_pose_control_step()
-    }
-    #[deprecated(note = "use api::fillmore::jobs::route_standalone instead")]
-    pub fn route_standalone(&self, job: DataObject) -> String {
-        self::fillmore::jobs::route_standalone(job)
-    }
-    #[deprecated(note = "use api::fillmore::jobs::test_gpu_choice instead")]
-    pub fn test_gpu_choice(&self) -> DataObject {
-        self::fillmore::jobs::test_gpu_choice()
-    }
-    #[deprecated(note = "use api::fillmore::jobs::launcher_poll instead")]
-    pub fn launcher_poll(&self) -> DataObject {
-        self::fillmore::jobs::launcher_poll()
-    }
-    #[deprecated(note = "use api::fillmore::jobs::test_launcher_claim instead")]
-    pub fn test_launcher_claim(&self) -> DataObject {
-        self::fillmore::jobs::test_launcher_claim()
-    }
-    #[deprecated(note = "use api::fillmore::jobs::test_runpod_v2 instead")]
-    pub fn test_runpod_v2(&self) -> DataObject {
-        self::fillmore::jobs::test_runpod_v2()
-    }
-}
-impl old_genmore_common {
-    #[deprecated(note = "use api::genmore::common::add_info_to_png instead")]
-    pub fn add_info_to_png(&self, png: String, info: DataObject) -> bool {
-        self::genmore::common::add_info_to_png(png, info)
-    }
-    #[deprecated(note = "use api::genmore::common::build_archive instead")]
-    pub fn build_archive(&self, job: DataObject) -> DataObject {
-        self::genmore::common::build_archive(job)
-    }
-    #[deprecated(note = "use api::genmore::common::default_bad_tags instead")]
-    pub fn default_bad_tags(&self) -> DataArray {
-        self::genmore::common::default_bad_tags()
-    }
-    #[deprecated(note = "use api::genmore::common::download_checkpoint instead")]
-    pub fn download_checkpoint(&self, checkpoint: String) -> String {
-        self::genmore::common::download_checkpoint(checkpoint)
-    }
-    #[deprecated(note = "use api::genmore::common::download_lora instead")]
-    pub fn download_lora(&self, lora_id: String, store_id: String) -> String {
-        self::genmore::common::download_lora(lora_id, store_id)
-    }
-    #[deprecated(note = "use api::genmore::common::install_realesrgan instead")]
-    pub fn install_realesrgan(&self) -> DataObject {
-        self::genmore::common::install_realesrgan()
-    }
-    #[deprecated(note = "use api::genmore::common::parse_tags instead")]
-    pub fn parse_tags(&self, tags: DataObject, bad_tags: DataArray) -> DataObject {
-        self::genmore::common::parse_tags(tags, bad_tags)
-    }
-    #[deprecated(note = "use api::genmore::common::pg_bad_tags instead")]
-    pub fn pg_bad_tags(&self) -> DataArray {
-        self::genmore::common::pg_bad_tags()
-    }
-    #[deprecated(note = "use api::genmore::common::quantize instead")]
-    pub fn quantize(&self, safetensors_path: String, gguf_path: String) -> bool {
-        self::genmore::common::quantize(safetensors_path, gguf_path)
-    }
-    #[deprecated(note = "use api::genmore::common::read_lora_tags instead")]
-    pub fn read_lora_tags(&self, lora: String) -> DataObject {
-        self::genmore::common::read_lora_tags(lora)
-    }
-    #[deprecated(note = "use api::genmore::common::sha256sum instead")]
-    pub fn sha256sum(&self, path: String) -> String {
-        self::genmore::common::sha256sum(path)
-    }
-    #[deprecated(note = "use api::genmore::common::tags_to_prompt instead")]
-    pub fn tags_to_prompt(&self, o: DataObject, trigger: String, gender: String, num_tags: i64, random: bool) -> String {
-        self::genmore::common::tags_to_prompt(o, trigger, gender, num_tags, random)
-    }
-    #[deprecated(note = "use api::genmore::common::upscale instead")]
-    pub fn upscale(&self, image: String, width: i64, height: i64) -> DataObject {
-        self::genmore::common::upscale(image, width, height)
-    }
-    #[deprecated(note = "use api::genmore::common::upscale_dir instead")]
-    pub fn upscale_dir(&self, job: DataObject) -> DataObject {
-        self::genmore::common::upscale_dir(job)
-    }
-    #[deprecated(note = "use api::genmore::common::upscaler_compact instead")]
-    pub fn upscaler_compact(&self) -> DataObject {
-        self::genmore::common::upscaler_compact()
-    }
-    #[deprecated(note = "use api::genmore::common::upscaler_esrgan instead")]
-    pub fn upscaler_esrgan(&self) -> DataObject {
-        self::genmore::common::upscaler_esrgan()
-    }
-    #[deprecated(note = "use api::genmore::common::upscaler_realesrgan instead")]
-    pub fn upscaler_realesrgan(&self) -> DataObject {
-        self::genmore::common::upscaler_realesrgan()
-    }
-    #[deprecated(note = "use api::genmore::common::write_lora_tags instead")]
-    pub fn write_lora_tags(&self, lora_path: String, tags: DataObject) -> DataObject {
-        self::genmore::common::write_lora_tags(lora_path, tags)
-    }
-    #[deprecated(note = "use api::genmore::common::write_png_info instead")]
-    pub fn write_png_info(&self, job: DataObject) -> DataObject {
-        self::genmore::common::write_png_info(job)
-    }
-    #[deprecated(note = "use api::genmore::common::get_gpu_name instead")]
-    pub fn get_gpu_name(&self) -> String {
-        self::genmore::common::get_gpu_name()
-    }
-    #[deprecated(note = "use api::genmore::common::install_spandrel instead")]
-    pub fn install_spandrel(&self) -> DataObject {
-        self::genmore::common::install_spandrel()
-    }
-    #[deprecated(note = "use api::genmore::common::upscaler_spandrel instead")]
-    pub fn upscaler_spandrel(&self, job: DataObject) -> DataObject {
-        self::genmore::common::upscaler_spandrel(job)
-    }
-    #[deprecated(note = "use api::genmore::common::upscale_dir_spandrel instead")]
-    pub fn upscale_dir_spandrel(&self, dir: String) -> DataObject {
-        self::genmore::common::upscale_dir_spandrel(dir)
-    }
-    #[deprecated(note = "use api::genmore::common::install_aitk instead")]
-    pub fn install_aitk(&self) -> DataObject {
-        self::genmore::common::install_aitk()
-    }
-}
-impl old_genmore_ernie {
-    #[deprecated(note = "use api::genmore::ernie::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::ernie::install()
-    }
-    #[deprecated(note = "use api::genmore::ernie::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::ernie::generate(job)
-    }
-}
-impl old_genmore_flux {
-    #[deprecated(note = "use api::genmore::flux::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::flux::generate(job)
-    }
-    #[deprecated(note = "use api::genmore::flux::generate_batch instead")]
-    pub fn generate_batch(&self, job: DataObject) -> DataObject {
-        self::genmore::flux::generate_batch(job)
-    }
-    #[deprecated(note = "use api::genmore::flux::generate_clip instead")]
-    pub fn generate_clip(&self, jobid: String) -> bool {
-        self::genmore::flux::generate_clip(jobid)
-    }
-    #[deprecated(note = "use api::genmore::flux::generate_flash_attn instead")]
-    pub fn generate_flash_attn(&self) -> DataObject {
-        self::genmore::flux::generate_flash_attn()
-    }
-    #[deprecated(note = "use api::genmore::flux::generate_latents instead")]
-    pub fn generate_latents(&self, jobid: String, quantized: bool, width: i64, height: i64, cfg: f64, steps: i64, seed: i64) -> bool {
-        self::genmore::flux::generate_latents(jobid, quantized, width, height, cfg, steps, seed)
-    }
-    #[deprecated(note = "use api::genmore::flux::generate_quantized instead")]
-    pub fn generate_quantized(&self, job: DataObject) -> bool {
-        self::genmore::flux::generate_quantized(job)
-    }
-    #[deprecated(note = "use api::genmore::flux::generate_t5 instead")]
-    pub fn generate_t5(&self, jobid: String) -> bool {
-        self::genmore::flux::generate_t5(jobid)
-    }
-    #[deprecated(note = "use api::genmore::flux::get_basemodel instead")]
-    pub fn get_basemodel(&self) -> String {
-        self::genmore::flux::get_basemodel()
-    }
-    #[deprecated(note = "use api::genmore::flux::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::flux::install()
-    }
-    #[deprecated(note = "use api::genmore::flux::install_klein instead")]
-    pub fn install_klein(&self) -> DataObject {
-        self::genmore::flux::install_klein()
-    }
-    #[deprecated(note = "use api::genmore::flux::merge instead")]
-    pub fn merge(&self, job: DataObject) -> DataObject {
-        self::genmore::flux::merge(job)
-    }
-    #[deprecated(note = "use api::genmore::flux::merge_to_basemodel instead")]
-    pub fn merge_to_basemodel(&self, jobid: String, lora_ids: DataArray, lora_scales: DataArray) -> String {
-        self::genmore::flux::merge_to_basemodel(jobid, lora_ids, lora_scales)
-    }
-    #[deprecated(note = "use api::genmore::flux::quantize_basemodel instead")]
-    pub fn quantize_basemodel(&self, jobid: String) -> String {
-        self::genmore::flux::quantize_basemodel(jobid)
-    }
-    #[deprecated(note = "use api::genmore::flux::render_latents instead")]
-    pub fn render_latents(&self, jobid: String, width: i64, height: i64, cfg: f64, steps: i64, seed: i64) -> bool {
-        self::genmore::flux::render_latents(jobid, width, height, cfg, steps, seed)
-    }
-    #[deprecated(note = "use api::genmore::flux::generate_klein instead")]
-    pub fn generate_klein(&self, job: DataObject) -> DataObject {
-        self::genmore::flux::generate_klein(job)
-    }
-}
-impl old_genmore_genmore {
-    #[deprecated(note = "use api::genmore::genmore::combine_loras instead")]
-    pub fn combine_loras(&self, job: DataObject) -> DataObject {
-        self::genmore::genmore::combine_loras(job)
-    }
-    #[deprecated(note = "use api::genmore::genmore::dataset_to_nsfw_src_dataset instead")]
-    pub fn dataset_to_nsfw_src_dataset(&self, job: DataObject) -> DataObject {
-        self::genmore::genmore::dataset_to_nsfw_src_dataset(job)
-    }
-    #[deprecated(note = "use api::genmore::genmore::generate_images instead")]
-    pub fn generate_images(&self, job: DataObject) -> DataObject {
-        self::genmore::genmore::generate_images(job)
-    }
-    #[deprecated(note = "use api::genmore::genmore::generate_prompts instead")]
-    pub fn generate_prompts(&self, job: DataObject) -> DataObject {
-        self::genmore::genmore::generate_prompts(job)
-    }
-    #[deprecated(note = "use api::genmore::genmore::lora_to_dataset instead")]
-    pub fn lora_to_dataset(&self, job: DataObject) -> DataObject {
-        self::genmore::genmore::lora_to_dataset(job)
-    }
-    #[deprecated(note = "use api::genmore::genmore::install_promptgen instead")]
-    pub fn install_promptgen(&self) -> DataObject {
-        self::genmore::genmore::install_promptgen()
-    }
-    #[deprecated(note = "use api::genmore::genmore::make_dataset_nsfw instead")]
-    pub fn make_dataset_nsfw(&self, job: DataObject) -> DataObject {
-        self::genmore::genmore::make_dataset_nsfw(job)
-    }
-    #[deprecated(note = "use api::genmore::genmore::install_image_edit instead")]
-    pub fn install_image_edit(&self) -> DataObject {
-        self::genmore::genmore::install_image_edit()
-    }
-    #[deprecated(note = "use api::genmore::genmore::image_edit instead")]
-    pub fn image_edit(&self, job: DataObject) -> DataObject {
-        self::genmore::genmore::image_edit(job)
-    }
-    #[deprecated(note = "use api::genmore::genmore::dataset_edit instead")]
-    pub fn dataset_edit(&self, job: DataObject) -> DataObject {
-        self::genmore::genmore::dataset_edit(job)
-    }
-    #[deprecated(note = "use api::genmore::genmore::test_control_job instead")]
-    pub fn test_control_job(&self) -> DataObject {
-        self::genmore::genmore::test_control_job()
-    }
-}
-impl old_genmore_hunyuan {
-    #[deprecated(note = "use api::genmore::hunyuan::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::hunyuan::install()
-    }
-    #[deprecated(note = "use api::genmore::hunyuan::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::hunyuan::generate(job)
-    }
-}
-impl old_genmore_ideogram4 {
-    #[deprecated(note = "use api::genmore::ideogram4::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::ideogram4::install()
-    }
-    #[deprecated(note = "use api::genmore::ideogram4::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::ideogram4::generate(job)
-    }
-}
-impl old_genmore_llm {
-    #[deprecated(note = "use api::genmore::llm::generate_text instead")]
-    pub fn generate_text(&self, prompt: String) -> DataObject {
-        self::genmore::llm::generate_text(prompt)
-    }
-    #[deprecated(note = "use api::genmore::llm::generate_text_sync instead")]
-    pub fn generate_text_sync(&self, prompt: String) -> String {
-        self::genmore::llm::generate_text_sync(prompt)
-    }
-    #[deprecated(note = "use api::genmore::llm::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::llm::install()
-    }
-    #[deprecated(note = "use api::genmore::llm::load instead")]
-    pub fn load(&self) -> bool {
-        self::genmore::llm::load()
-    }
-    #[deprecated(note = "use api::genmore::llm::unload instead")]
-    pub fn unload(&self) -> DataObject {
-        self::genmore::llm::unload()
-    }
-}
-impl old_genmore_ltx2 {
-    #[deprecated(note = "use api::genmore::ltx2::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::ltx2::install()
-    }
-    #[deprecated(note = "use api::genmore::ltx2::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::ltx2::generate(job)
-    }
-}
-impl old_genmore_qweni {
-    #[deprecated(note = "use api::genmore::qweni::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::qweni::install()
-    }
-    #[deprecated(note = "use api::genmore::qweni::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::qweni::generate(job)
-    }
-}
-impl old_genmore_sdxl {
-    #[deprecated(note = "use api::genmore::sdxl::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::sdxl::generate(job)
-    }
-    #[deprecated(note = "use api::genmore::sdxl::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::sdxl::install()
-    }
-    #[deprecated(note = "use api::genmore::sdxl::merge instead")]
-    pub fn merge(&self, job: DataObject) -> DataObject {
-        self::genmore::sdxl::merge(job)
-    }
-}
-impl old_genmore_wan {
-    #[deprecated(note = "use api::genmore::wan::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::wan::install()
-    }
-    #[deprecated(note = "use api::genmore::wan::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::wan::generate(job)
-    }
-}
-impl old_genmore_wan22 {
-    #[deprecated(note = "use api::genmore::wan22::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::wan22::install()
-    }
-    #[deprecated(note = "use api::genmore::wan22::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::wan22::generate(job)
-    }
-}
-impl old_genmore_zimg {
-    #[deprecated(note = "use api::genmore::zimg::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::zimg::generate(job)
-    }
-    #[deprecated(note = "use api::genmore::zimg::image_replace instead")]
-    pub fn image_replace(&self, src_dir: String, dest_dir: String, work_dir: String, subject: String, to_replace: String, replace_with: String, color_source: String, log: DataArray) -> DataObject {
-        self::genmore::zimg::image_replace(src_dir, dest_dir, work_dir, subject, to_replace, replace_with, color_source, log)
-    }
-    #[deprecated(note = "use api::genmore::zimg::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::zimg::install()
-    }
-    #[deprecated(note = "use api::genmore::zimg::install_image_replace instead")]
-    pub fn install_image_replace(&self) -> DataObject {
-        self::genmore::zimg::install_image_replace()
-    }
-    #[deprecated(note = "use api::genmore::zimg::face_swap instead")]
-    pub fn face_swap(&self, src_dir: String, dest_dir: String, work_dir: String, target_person: String, lora_path: String, trigger_word: String, log: DataArray) -> DataObject {
-        self::genmore::zimg::face_swap(src_dir, dest_dir, work_dir, target_person, lora_path, trigger_word, log)
-    }
-}
-impl old_genmore_krea2 {
-    #[deprecated(note = "use api::genmore::krea2::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::krea2::install()
-    }
-    #[deprecated(note = "use api::genmore::krea2::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::krea2::generate(job)
-    }
-    #[deprecated(note = "use api::genmore::krea2::install_control instead")]
-    pub fn install_control(&self) -> DataObject {
-        self::genmore::krea2::install_control()
-    }
-}
-impl old_genmore_moss {
-    #[deprecated(note = "use api::genmore::moss::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::moss::install()
-    }
-    #[deprecated(note = "use api::genmore::moss::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::moss::generate(job)
-    }
-}
-impl old_genmore_h3img {
-    #[deprecated(note = "use api::genmore::h3img::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::genmore::h3img::install()
-    }
-    #[deprecated(note = "use api::genmore::h3img::generate instead")]
-    pub fn generate(&self, job: DataObject) -> DataObject {
-        self::genmore::h3img::generate(job)
-    }
-}
-impl old_grabmore_grabmore {
-    #[deprecated(note = "use api::grabmore::grabmore::crop_raw instead")]
-    pub fn crop_raw(&self, workdir: String, threshold: f64, num_threads: i64, ref_img: Data) -> DataObject {
-        self::grabmore::grabmore::crop_raw(workdir, threshold, num_threads, ref_img)
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::download_from_store instead")]
-    pub fn download_from_store(&self, dir: String, upload_ids: DataArray) -> String {
-        self::grabmore::grabmore::download_from_store(dir, upload_ids)
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::download_video instead")]
-    pub fn download_video(&self, url: String, dir: String, max_downloads: i64, upload_ids: DataArray) -> DataObject {
-        self::grabmore::grabmore::download_video(url, dir, max_downloads, upload_ids)
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::extract_raw instead")]
-    pub fn extract_raw(&self, workdir: String, fps: f64, num_threads: i64, clean: bool, target_count: i64) -> DataObject {
-        self::grabmore::grabmore::extract_raw(workdir, fps, num_threads, clean, target_count)
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::grabmore::grabmore::init()
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::instagram_to_dataset instead")]
-    pub fn instagram_to_dataset(&self, channel: String, count: i64, crop: bool, tag: bool, trigger: String) -> String {
-        self::grabmore::grabmore::instagram_to_dataset(channel, count, crop, tag, trigger)
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::media_info instead")]
-    pub fn media_info(&self, filename: String) -> DataObject {
-        self::grabmore::grabmore::media_info(filename)
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::python_require instead")]
-    pub fn python_require(&self, requirements: DataArray) -> String {
-        self::grabmore::grabmore::python_require(requirements)
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::url_to_dataset instead")]
-    pub fn url_to_dataset(&self, url: String, trigger: String, crop: bool, tag: bool, upload_ids: DataArray) -> String {
-        self::grabmore::grabmore::url_to_dataset(url, trigger, crop, tag, upload_ids)
-    }
-    #[deprecated(note = "use api::grabmore::grabmore::oneshot_data instead")]
-    pub fn oneshot_data(&self, job: DataObject) -> DataObject {
-        self::grabmore::grabmore::oneshot_data(job)
-    }
-}
-impl old_grabmore_imageproc {
-    #[deprecated(note = "use api::grabmore::imageproc::crop_and_sort instead")]
-    pub fn crop_and_sort(&self) -> DataObject {
-        self::grabmore::imageproc::crop_and_sort()
-    }
-    #[deprecated(note = "use api::grabmore::imageproc::prepare_dataset instead")]
-    pub fn prepare_dataset(&self, workdir: String, num_steps: i64) -> DataObject {
-        self::grabmore::imageproc::prepare_dataset(workdir, num_steps)
-    }
-}
-impl old_grabmore_selenium {
-    #[deprecated(note = "use api::grabmore::selenium::install instead")]
-    pub fn install(&self) -> String {
-        self::grabmore::selenium::install()
-    }
-}
-impl old_grabmore_tag {
-    #[deprecated(note = "use api::grabmore::tag::install_tag instead")]
-    pub fn install_tag(&self) -> DataObject {
-        self::grabmore::tag::install_tag()
-    }
-    #[deprecated(note = "use api::grabmore::tag::tag instead")]
-    pub fn tag(&self, dir: String, trigger: String) -> DataObject {
-        self::grabmore::tag::tag(dir, trigger)
-    }
-    #[deprecated(note = "use api::grabmore::tag::load_dataset_tags instead")]
-    pub fn load_dataset_tags(&self, dir: String) -> DataObject {
-        self::grabmore::tag::load_dataset_tags(dir)
-    }
-}
-impl old_grabmore_tasks {
-    #[deprecated(note = "use api::grabmore::tasks::build_dataset instead")]
-    pub fn build_dataset(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::build_dataset(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::build_src_dataset instead")]
-    pub fn build_src_dataset(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::build_src_dataset(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::clean instead")]
-    pub fn clean(&self, job: DataObject) -> bool {
-        self::grabmore::tasks::clean(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::crop instead")]
-    pub fn crop(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::crop(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::download instead")]
-    pub fn download(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::download(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::download_from_instagram instead")]
-    pub fn download_from_instagram(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::download_from_instagram(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::download_from_instagram_with_selenium instead")]
-    pub fn download_from_instagram_with_selenium(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::download_from_instagram_with_selenium(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::download_from_store instead")]
-    pub fn download_from_store(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::download_from_store(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::download_from_url instead")]
-    pub fn download_from_url(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::download_from_url(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::extract instead")]
-    pub fn extract(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::extract(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::instagram_to_dataset instead")]
-    pub fn instagram_to_dataset(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::instagram_to_dataset(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::instagram_to_dataset_with_selenium instead")]
-    pub fn instagram_to_dataset_with_selenium(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::instagram_to_dataset_with_selenium(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::instagram_to_src_dataset instead")]
-    pub fn instagram_to_src_dataset(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::instagram_to_src_dataset(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::instagram_to_src_dataset_with_selenium instead")]
-    pub fn instagram_to_src_dataset_with_selenium(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::instagram_to_src_dataset_with_selenium(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::media_to_dataset instead")]
-    pub fn media_to_dataset(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::media_to_dataset(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::media_to_src_dataset instead")]
-    pub fn media_to_src_dataset(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::media_to_src_dataset(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::src_dataset_to_dataset instead")]
-    pub fn src_dataset_to_dataset(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::src_dataset_to_dataset(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::tag instead")]
-    pub fn tag(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::tag(job)
-    }
-    #[deprecated(note = "use api::grabmore::tasks::import_lora instead")]
-    pub fn import_lora(&self, job: DataObject) -> DataObject {
-        self::grabmore::tasks::import_lora(job)
-    }
-}
-impl old_grabmore_videoproc {
-    #[deprecated(note = "use api::grabmore::videoproc::extract_all_frames instead")]
-    pub fn extract_all_frames(&self, video_files: DataArray, frames_root: String, fps: f64) -> bool {
-        self::grabmore::videoproc::extract_all_frames(video_files, frames_root, fps)
-    }
-    #[deprecated(note = "use api::grabmore::videoproc::extract_raw_frames instead")]
-    pub fn extract_raw_frames(&self, video_files: DataArray, frames_dir: String, output_dir: String, fps: f64, target_image_count: i64) -> String {
-        self::grabmore::videoproc::extract_raw_frames(video_files, frames_dir, output_dir, fps, target_image_count)
-    }
-    #[deprecated(note = "use api::grabmore::videoproc::extract_segments instead")]
-    pub fn extract_segments(&self, video_files: DataArray, ref_img_path: String, output_dir: String, frames_dir: String, fps: f64, max_total_duration: f64, max_clip: f64, is_strict: bool) -> DataArray {
-        self::grabmore::videoproc::extract_segments(video_files, ref_img_path, output_dir, frames_dir, fps, max_total_duration, max_clip, is_strict)
-    }
-    #[deprecated(note = "use api::grabmore::videoproc::generate_auto_reference instead")]
-    pub fn generate_auto_reference(&self, frames_dir: String, root: String, input_ref: Data) -> String {
-        self::grabmore::videoproc::generate_auto_reference(frames_dir, root, input_ref)
-    }
-    #[deprecated(note = "use api::grabmore::videoproc::prepare_source_video instead")]
-    pub fn prepare_source_video(&self, job: DataObject) -> DataObject {
-        self::grabmore::videoproc::prepare_source_video(job)
-    }
-}
-impl old_gudrun_admin {
-    #[deprecated(note = "use api::gudrun::admin::list_jobs instead")]
-    pub fn list_jobs(&self, include_done: bool) -> DataArray {
-        self::gudrun::admin::list_jobs(include_done)
-    }
-    #[deprecated(note = "use api::gudrun::admin::make_job_done instead")]
-    pub fn make_job_done(&self, jobid: String) -> String {
-        self::gudrun::admin::make_job_done(jobid)
-    }
-    #[deprecated(note = "use api::gudrun::admin::read_last_3_days_job_data instead")]
-    pub fn read_last_3_days_job_data(&self) -> DataArray {
-        self::gudrun::admin::read_last_3_days_job_data()
-    }
-    #[deprecated(note = "use api::gudrun::admin::refund_job instead")]
-    pub fn refund_job(&self, job: DataObject) -> String {
-        self::gudrun::admin::refund_job(job)
-    }
-    #[deprecated(note = "use api::gudrun::admin::resubmit instead")]
-    pub fn resubmit(&self, job: DataObject) -> DataObject {
-        self::gudrun::admin::resubmit(job)
-    }
-    #[deprecated(note = "use api::gudrun::admin::set_job_error instead")]
-    pub fn set_job_error(&self, jobid: String, errorcode: String) -> String {
-        self::gudrun::admin::set_job_error(jobid, errorcode)
-    }
-    #[deprecated(note = "use api::gudrun::admin::update_job instead")]
-    pub fn update_job(&self, job: DataObject) -> DataObject {
-        self::gudrun::admin::update_job(job)
-    }
-}
-impl old_gudrun_contact {
-    #[deprecated(note = "use api::gudrun::contact::dm instead")]
-    pub fn dm(&self, msg: DataObject, nn_sessionid: String) -> String {
-        self::gudrun::contact::dm(msg, nn_sessionid)
-    }
-}
-impl old_gudrun_dataset {
-    #[deprecated(note = "use api::gudrun::dataset::thumbnails instead")]
-    pub fn thumbnails(&self, id: String) -> String {
-        self::gudrun::dataset::thumbnails(id)
-    }
-}
-impl old_gudrun_file_upload {
-    #[deprecated(note = "use api::gudrun::file_upload::is_upload_done instead")]
-    pub fn is_upload_done(&self, uid: String) -> bool {
-        self::gudrun::file_upload::is_upload_done(uid)
-    }
-    #[deprecated(note = "use api::gudrun::file_upload::start_upload instead")]
-    pub fn start_upload(&self, filename: String, filesize: i64, nn_sessionid: String) -> String {
-        self::gudrun::file_upload::start_upload(filename, filesize, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::file_upload::upload_chunk instead")]
-    pub fn upload_chunk(&self, upload_id: String, chunk_index: i64, chunk_data: String) -> String {
-        self::gudrun::file_upload::upload_chunk(upload_id, chunk_index, chunk_data)
-    }
-}
-impl old_gudrun_gudrun {
-    #[deprecated(note = "use api::gudrun::gudrun::attach instead")]
-    pub fn attach(&self, jobid: String, filename: String, uuid: String, streamid: i64) -> bool {
-        self::gudrun::gudrun::attach(jobid, filename, uuid, streamid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::balance instead")]
-    pub fn balance(&self, nn_sessionid: String) -> i64 {
-        self::gudrun::gudrun::balance(nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::calculate_price instead")]
-    pub fn calculate_price(&self, job: DataObject) -> i64 {
-        self::gudrun::gudrun::calculate_price(job)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::dataset_thumbnails instead")]
-    pub fn dataset_thumbnails(&self, id: String) -> String {
-        self::gudrun::gudrun::dataset_thumbnails(id)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::deletemyaccount instead")]
-    pub fn deletemyaccount(&self, nn_sessionid: String) -> String {
-        self::gudrun::gudrun::deletemyaccount(nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::download instead")]
-    pub fn download(&self, storeid: String, jobid: String, extension: String) -> String {
-        self::gudrun::gudrun::download(storeid, jobid, extension)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::finish instead")]
-    pub fn finish(&self, id: String, tk: String, data: DataObject) -> String {
-        self::gudrun::gudrun::finish(id, tk, data)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::hold instead")]
-    pub fn hold(&self, id: String, nn_sessionid: String) -> String {
-        self::gudrun::gudrun::hold(id, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::gudrun::gudrun::init()
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::job instead")]
-    pub fn job(&self, permalink: String, jobid: String) -> DataObject {
-        self::gudrun::gudrun::job(permalink, jobid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::jobs instead")]
-    pub fn jobs(&self, permalink: String) -> DataObject {
-        self::gudrun::gudrun::jobs(permalink)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::join instead")]
-    pub fn join(&self, nn_sessionid: String) -> String {
-        self::gudrun::gudrun::join(nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::loras instead")]
-    pub fn loras(&self, nn_sessionid: String) -> DataArray {
-        self::gudrun::gudrun::loras(nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::permalink instead")]
-    pub fn permalink(&self, nn_path: String, nn_sessionid: String) -> String {
-        self::gudrun::gudrun::permalink(nn_path, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::progress instead")]
-    pub fn progress(&self, id: String, tk: String, data: DataObject) -> String {
-        self::gudrun::gudrun::progress(id, tk, data)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::rebuild_index instead")]
-    pub fn rebuild_index(&self) -> DataObject {
-        self::gudrun::gudrun::rebuild_index()
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::register instead")]
-    pub fn register(&self, uuid: String, pubkey: String) -> DataObject {
-        self::gudrun::gudrun::register(uuid, pubkey)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::resubmit instead")]
-    pub fn resubmit(&self, job: DataObject) -> DataObject {
-        self::gudrun::gudrun::resubmit(job)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::status instead")]
-    pub fn status(&self, nn_sessionid: String, permalink: String) -> DataObject {
-        self::gudrun::gudrun::status(nn_sessionid, permalink)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::submit instead")]
-    pub fn submit(&self, job: DataObject, nn_sessionid: String) -> DataObject {
-        self::gudrun::gudrun::submit(job, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::task instead")]
-    pub fn task(&self, id: String, tk: String) -> DataObject {
-        self::gudrun::gudrun::task(id, tk)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::withdraw instead")]
-    pub fn withdraw(&self, amt: i64, nn_sessionid: String) -> String {
-        self::gudrun::gudrun::withdraw(amt, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::dataset_files instead")]
-    pub fn dataset_files(&self, id: String) -> String {
-        self::gudrun::gudrun::dataset_files(id)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::dataset_update instead")]
-    pub fn dataset_update(&self, payload: DataObject, nn_sessionid: String) -> DataObject {
-        self::gudrun::gudrun::dataset_update(payload, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::dataset_captions instead")]
-    pub fn dataset_captions(&self, jobid: String, nn_sessionid: String) -> DataObject {
-        self::gudrun::gudrun::dataset_captions(jobid, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::logout instead")]
-    pub fn logout(&self, nn_sessionid: String) -> String {
-        self::gudrun::gudrun::logout(nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::google_signin instead")]
-    pub fn google_signin(&self, sub: String, email: String, nn_sessionid: String) -> DataObject {
-        self::gudrun::gudrun::google_signin(sub, email, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::google_unlink instead")]
-    pub fn google_unlink(&self, nn_sessionid: String) -> DataObject {
-        self::gudrun::gudrun::google_unlink(nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::google_login instead")]
-    pub fn google_login(&self, nn_sessionid: String) -> String {
-        self::gudrun::gudrun::google_login(nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::google_callback instead")]
-    pub fn google_callback(&self, code: Data, state: String, error: Data, nn_sessionid: String) -> String {
-        self::gudrun::gudrun::google_callback(code, state, error, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::establish instead")]
-    pub fn establish(&self, permalink: String) -> String {
-        self::gudrun::gudrun::establish(permalink)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::characters instead")]
-    pub fn characters(&self, nn_sessionid: String) -> DataObject {
-        self::gudrun::gudrun::characters(nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::character_save instead")]
-    pub fn character_save(&self, nn_sessionid: String, character: DataObject) -> DataObject {
-        self::gudrun::gudrun::character_save(nn_sessionid, character)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::character_portrait instead")]
-    pub fn character_portrait(&self, nn_sessionid: String, id: String) -> String {
-        self::gudrun::gudrun::character_portrait(nn_sessionid, id)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::test_likeness_refund_policy instead")]
-    pub fn test_likeness_refund_policy(&self) -> DataObject {
-        self::gudrun::gudrun::test_likeness_refund_policy()
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::test_mhm_source_dataset instead")]
-    pub fn test_mhm_source_dataset(&self) -> DataObject {
-        self::gudrun::gudrun::test_mhm_source_dataset()
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::character_mhm instead")]
-    pub fn character_mhm(&self, nn_sessionid: String, id: String, jobid: String) -> String {
-        self::gudrun::gudrun::character_mhm(nn_sessionid, id, jobid)
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::test_character_mhm instead")]
-    pub fn test_character_mhm(&self) -> DataObject {
-        self::gudrun::gudrun::test_character_mhm()
-    }
-    #[deprecated(note = "use api::gudrun::gudrun::test_guided_submit instead")]
-    pub fn test_guided_submit(&self) -> DataObject {
-        self::gudrun::gudrun::test_guided_submit()
-    }
-}
-impl old_gudrun_job {
-    #[deprecated(note = "use api::gudrun::job::accept_result_file instead")]
-    pub fn accept_result_file(&self, jobid: String, streamid: i64) -> String {
-        self::gudrun::job::accept_result_file(jobid, streamid)
-    }
-    #[deprecated(note = "use api::gudrun::job::delete_job instead")]
-    pub fn delete_job(&self, jobid: String, nn_sessionid: String) -> bool {
-        self::gudrun::job::delete_job(jobid, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::job::info instead")]
-    pub fn info(&self, jobid: String, nn_sessionid: String) -> DataObject {
-        self::gudrun::job::info(jobid, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::job::lookup_storeid instead")]
-    pub fn lookup_storeid(&self, jobid: String) -> String {
-        self::gudrun::job::lookup_storeid(jobid)
-    }
-    #[deprecated(note = "use api::gudrun::job::lookup_trigger instead")]
-    pub fn lookup_trigger(&self, jobid: String) -> String {
-        self::gudrun::job::lookup_trigger(jobid)
-    }
-    #[deprecated(note = "use api::gudrun::job::update_job instead")]
-    pub fn update_job(&self, job: DataObject) -> DataObject {
-        self::gudrun::job::update_job(job)
-    }
-}
-impl old_gudrun_jobs {
-    #[deprecated(note = "use api::gudrun::jobs::list_jobs instead")]
-    pub fn list_jobs(&self, nn_sessionid: String) -> DataObject {
-        self::gudrun::jobs::list_jobs(nn_sessionid)
-    }
-}
-impl old_gudrun_list_sessions {
-    #[deprecated(note = "use api::gudrun::list_sessions::list_users instead")]
-    pub fn list_users(&self) -> DataArray {
-        self::gudrun::list_sessions::list_users()
-    }
-    #[deprecated(note = "use api::gudrun::list_sessions::unload_users instead")]
-    pub fn unload_users(&self) -> String {
-        self::gudrun::list_sessions::unload_users()
-    }
-    #[deprecated(note = "use api::gudrun::list_sessions::calculate_job_duration_stats instead")]
-    pub fn calculate_job_duration_stats(&self, job_type: String, basemodel: String) -> DataObject {
-        self::gudrun::list_sessions::calculate_job_duration_stats(job_type, basemodel)
-    }
-}
-impl old_gudrun_log {
-    #[deprecated(note = "use api::gudrun::log::log_http_begin instead")]
-    pub fn log_http_begin(&self, timestamp: i64, loc: String, method: String, host: String, path: String, querystring: String, referer: String) -> String {
-        self::gudrun::log::log_http_begin(timestamp, loc, method, host, path, querystring, referer)
-    }
-    #[deprecated(note = "use api::gudrun::log::query_http_logs instead")]
-    pub fn query_http_logs(&self, start_ts: i64, end_ts: i64, group_by: String) -> DataObject {
-        self::gudrun::log::query_http_logs(start_ts, end_ts, group_by)
-    }
-}
-impl old_gudrun_lora_to_image {
-    #[deprecated(note = "use api::gudrun::lora_to_image::load_lora_tags instead")]
-    pub fn load_lora_tags(&self, storeid: String) -> DataObject {
-        self::gudrun::lora_to_image::load_lora_tags(storeid)
-    }
-    #[deprecated(note = "use api::gudrun::lora_to_image::submit instead")]
-    pub fn submit(&self, job: DataObject, nn_sessionid: String) -> DataObject {
-        self::gudrun::lora_to_image::submit(job, nn_sessionid)
-    }
-}
-impl old_gudrun_promo {
-    #[deprecated(note = "use api::gudrun::promo::get_promo_list instead")]
-    pub fn get_promo_list(&self) -> DataArray {
-        self::gudrun::promo::get_promo_list()
-    }
-    #[deprecated(note = "use api::gudrun::promo::submit_promo instead")]
-    pub fn submit_promo(&self, lora_id: String, url: String, displayname: String, nn_sessionid: String) -> String {
-        self::gudrun::promo::submit_promo(lora_id, url, displayname, nn_sessionid)
-    }
-}
-impl old_gudrun_promo_admin {
-    #[deprecated(note = "use api::gudrun::promo_admin::approve_submission instead")]
-    pub fn approve_submission(&self, submission_id: String, img_url: String) -> String {
-        self::gudrun::promo_admin::approve_submission(submission_id, img_url)
-    }
-    #[deprecated(note = "use api::gudrun::promo_admin::decline_submission instead")]
-    pub fn decline_submission(&self, submission_id: String) -> String {
-        self::gudrun::promo_admin::decline_submission(submission_id)
-    }
-    #[deprecated(note = "use api::gudrun::promo_admin::download_promo_images instead")]
-    pub fn download_promo_images(&self) -> DataObject {
-        self::gudrun::promo_admin::download_promo_images()
-    }
-    #[deprecated(note = "use api::gudrun::promo_admin::set_submission_image_url instead")]
-    pub fn set_submission_image_url(&self, submission_id: String, img_url: String) -> String {
-        self::gudrun::promo_admin::set_submission_image_url(submission_id, img_url)
-    }
-}
-impl old_gudrun_social {
-    #[deprecated(note = "use api::gudrun::social::build_model_csv instead")]
-    pub fn build_model_csv(&self) -> String {
-        self::gudrun::social::build_model_csv()
-    }
-    #[deprecated(note = "use api::gudrun::social::build_model_index instead")]
-    pub fn build_model_index(&self) -> DataObject {
-        self::gudrun::social::build_model_index()
-    }
-    #[deprecated(note = "use api::gudrun::social::fetch_all_images instead")]
-    pub fn fetch_all_images(&self) -> DataObject {
-        self::gudrun::social::fetch_all_images()
-    }
-    #[deprecated(note = "use api::gudrun::social::fetch_model_data instead")]
-    pub fn fetch_model_data(&self) -> DataArray {
-        self::gudrun::social::fetch_model_data()
-    }
-    #[deprecated(note = "use api::gudrun::social::list instead")]
-    pub fn list(&self) -> DataArray {
-        self::gudrun::social::list()
-    }
-    #[deprecated(note = "use api::gudrun::social::list_featured instead")]
-    pub fn list_featured(&self) -> DataArray {
-        self::gudrun::social::list_featured()
-    }
-    #[deprecated(note = "use api::gudrun::social::list_model_images instead")]
-    pub fn list_model_images(&self, version_id: String) -> DataArray {
-        self::gudrun::social::list_model_images(version_id)
-    }
-    #[deprecated(note = "use api::gudrun::social::list_models instead")]
-    pub fn list_models(&self) -> DataArray {
-        self::gudrun::social::list_models()
-    }
-    #[deprecated(note = "use api::gudrun::social::list_models_with_stats instead")]
-    pub fn list_models_with_stats(&self) -> DataArray {
-        self::gudrun::social::list_models_with_stats()
-    }
-    #[deprecated(note = "use api::gudrun::social::set_featured instead")]
-    pub fn set_featured(&self, modelid: String, featured: bool) -> String {
-        self::gudrun::social::set_featured(modelid, featured)
-    }
-}
-impl old_gudrun_stats {
-    #[deprecated(note = "use api::gudrun::stats::jobs instead")]
-    pub fn jobs(&self, start: i64, end: i64, exclude: DataArray) -> DataArray {
-        self::gudrun::stats::jobs(start, end, exclude)
-    }
-    #[deprecated(note = "use api::gudrun::stats::pageloads instead")]
-    pub fn pageloads(&self, start: i64, end: i64, step: i64) -> DataArray {
-        self::gudrun::stats::pageloads(start, end, step)
-    }
-    #[deprecated(note = "use api::gudrun::stats::permalinks instead")]
-    pub fn permalinks(&self) -> DataArray {
-        self::gudrun::stats::permalinks()
-    }
-    #[deprecated(note = "use api::gudrun::stats::safetensors instead")]
-    pub fn safetensors(&self) -> DataArray {
-        self::gudrun::stats::safetensors()
-    }
-    #[deprecated(note = "use api::gudrun::stats::sales instead")]
-    pub fn sales(&self, start: i64, end: i64, step: i64) -> DataArray {
-        self::gudrun::stats::sales(start, end, step)
-    }
-    #[deprecated(note = "use api::gudrun::stats::users instead")]
-    pub fn users(&self, start: i64, end: i64) -> DataArray {
-        self::gudrun::stats::users(start, end)
-    }
-}
-impl old_gudrun_tip {
-    #[deprecated(note = "use api::gudrun::tip::prepare_tip instead")]
-    pub fn prepare_tip(&self, jarid: String, tip: String) -> String {
-        self::gudrun::tip::prepare_tip(jarid, tip)
-    }
-    #[deprecated(note = "use api::gudrun::tip::tip instead")]
-    pub fn tip(&self, txcu: String, tipid: String) -> String {
-        self::gudrun::tip::tip(txcu, tipid)
-    }
-}
-impl old_gudrun_tokens {
-    #[deprecated(note = "use api::gudrun::tokens::my_tipjar_id instead")]
-    pub fn my_tipjar_id(&self, nn_sessionid: String) -> String {
-        self::gudrun::tokens::my_tipjar_id(nn_sessionid)
-    }
-}
-impl old_gudrun_lora_to_mhm {
-    #[deprecated(note = "use api::gudrun::lora_to_mhm::submit instead")]
-    pub fn submit(&self, job: DataObject, nn_sessionid: String) -> DataObject {
-        self::gudrun::lora_to_mhm::submit(job, nn_sessionid)
-    }
-    #[deprecated(note = "use api::gudrun::lora_to_mhm::load_lora_tags instead")]
-    pub fn load_lora_tags(&self, storeid: String) -> DataObject {
-        self::gudrun::lora_to_mhm::load_lora_tags(storeid)
-    }
-}
-impl old_gudrun_traffic {
-    #[deprecated(note = "use api::gudrun::traffic::report instead")]
-    pub fn report(&self, root: String, days: i64) -> DataObject {
-        self::gudrun::traffic::report(root, days)
-    }
-}
-impl old_minifig_minifig {
-    #[deprecated(note = "use api::minifig::minifig::check_for_job instead")]
-    pub fn check_for_job(&self, uuid: String, tasks: DataArray) -> DataObject {
-        self::minifig::minifig::check_for_job(uuid, tasks)
-    }
-    #[deprecated(note = "use api::minifig::minifig::composite_job instead")]
-    pub fn composite_job(&self, job: DataObject) -> DataObject {
-        self::minifig::minifig::composite_job(job)
-    }
-    #[deprecated(note = "use api::minifig::minifig::download_from_store instead")]
-    pub fn download_from_store(&self, store_id: String, file_path: String) -> bool {
-        self::minifig::minifig::download_from_store(store_id, file_path)
-    }
-    #[deprecated(note = "use api::minifig::minifig::get_stats instead")]
-    pub fn get_stats(&self) -> DataObject {
-        self::minifig::minifig::get_stats()
-    }
-    #[deprecated(note = "use api::minifig::minifig::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::minifig::minifig::init()
-    }
-    #[deprecated(note = "use api::minifig::minifig::job instead")]
-    pub fn job(&self, data: DataObject) -> DataObject {
-        self::minifig::minifig::job(data)
-    }
-    #[deprecated(note = "use api::minifig::minifig::unlock instead")]
-    pub fn unlock(&self) -> DataObject {
-        self::minifig::minifig::unlock()
-    }
-    #[deprecated(note = "use api::minifig::minifig::upload_to_store instead")]
-    pub fn upload_to_store(&self, file_path: String) -> String {
-        self::minifig::minifig::upload_to_store(file_path)
-    }
-    #[deprecated(note = "use api::minifig::minifig::set_polling instead")]
-    pub fn set_polling(&self, polling: bool) -> String {
-        self::minifig::minifig::set_polling(polling)
-    }
-    #[deprecated(note = "use api::minifig::minifig::get_setup instead")]
-    pub fn get_setup(&self) -> DataObject {
-        self::minifig::minifig::get_setup()
-    }
-    #[deprecated(note = "use api::minifig::minifig::set_setup instead")]
-    pub fn set_setup(&self, setup: DataObject, dry_run: bool) -> DataObject {
-        self::minifig::minifig::set_setup(setup, dry_run)
-    }
-    #[deprecated(note = "use api::minifig::minifig::test_setup instead")]
-    pub fn test_setup(&self, live: bool) -> DataObject {
-        self::minifig::minifig::test_setup(live)
-    }
-}
-impl old_nebula_nebula {
-    #[deprecated(note = "use api::nebula::nebula::add_member instead")]
-    pub fn add_member(&self, servicename: String, peer: String, ipaddress: String, groups: String) -> DataObject {
-        self::nebula::nebula::add_member(servicename, peer, ipaddress, groups)
-    }
-    #[deprecated(note = "use api::nebula::nebula::build_config instead")]
-    pub fn build_config(&self, servicename: String) -> String {
-        self::nebula::nebula::build_config(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::create_network instead")]
-    pub fn create_network(&self, name: String, subnet: String, port: String) -> DataObject {
-        self::nebula::nebula::create_network(name, subnet, port)
-    }
-    #[deprecated(note = "use api::nebula::nebula::info instead")]
-    pub fn info(&self) -> DataObject {
-        self::nebula::nebula::info()
-    }
-    #[deprecated(note = "use api::nebula::nebula::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::nebula::nebula::init()
-    }
-    #[deprecated(note = "use api::nebula::nebula::install_release instead")]
-    pub fn install_release(&self, url: String, version: String) -> String {
-        self::nebula::nebula::install_release(url, version)
-    }
-    #[deprecated(note = "use api::nebula::nebula::install_service instead")]
-    pub fn install_service(&self, servicename: String) -> String {
-        self::nebula::nebula::install_service(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::join_network instead")]
-    pub fn join_network(&self, servicename: String, subnet: String, ipaddress: String, port: String, owner: String, ca_crt: String, host_crt: String, host_key: String, lighthouses: DataObject, groups: String) -> DataObject {
-        self::nebula::nebula::join_network(servicename, subnet, ipaddress, port, owner, ca_crt, host_crt, host_key, lighthouses, groups)
-    }
-    #[deprecated(note = "use api::nebula::nebula::members instead")]
-    pub fn members(&self, servicename: String) -> DataObject {
-        self::nebula::nebula::members(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::restart_service instead")]
-    pub fn restart_service(&self, servicename: String) -> String {
-        self::nebula::nebula::restart_service(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::save_config instead")]
-    pub fn save_config(&self, servicename: String, config: DataObject) -> DataObject {
-        self::nebula::nebula::save_config(servicename, config)
-    }
-    #[deprecated(note = "use api::nebula::nebula::start instead")]
-    pub fn start(&self, servicename: String) -> DataObject {
-        self::nebula::nebula::start(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::start_service instead")]
-    pub fn start_service(&self, servicename: String) -> String {
-        self::nebula::nebula::start_service(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::stop_service instead")]
-    pub fn stop_service(&self, servicename: String) -> String {
-        self::nebula::nebula::stop_service(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::uninstall_service instead")]
-    pub fn uninstall_service(&self, servicename: String) -> String {
-        self::nebula::nebula::uninstall_service(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::remove_member instead")]
-    pub fn remove_member(&self, servicename: String, peer: String) -> DataObject {
-        self::nebula::nebula::remove_member(servicename, peer)
-    }
-    #[deprecated(note = "use api::nebula::nebula::stop instead")]
-    pub fn stop(&self, servicename: String) -> DataObject {
-        self::nebula::nebula::stop(servicename)
-    }
-    #[deprecated(note = "use api::nebula::nebula::set_boot instead")]
-    pub fn set_boot(&self, servicename: String, enabled: bool) -> DataObject {
-        self::nebula::nebula::set_boot(servicename, enabled)
-    }
-    #[deprecated(note = "use api::nebula::nebula::releases instead")]
-    pub fn releases(&self) -> DataObject {
-        self::nebula::nebula::releases()
-    }
-    #[deprecated(note = "use api::nebula::nebula::endpoints instead")]
-    pub fn endpoints(&self, servicename: String, observe: String) -> DataObject {
-        self::nebula::nebula::endpoints(servicename, observe)
-    }
-    #[deprecated(note = "use api::nebula::nebula::update_hosts instead")]
-    pub fn update_hosts(&self, servicename: String, hosts: DataObject) -> DataObject {
-        self::nebula::nebula::update_hosts(servicename, hosts)
-    }
-    #[deprecated(note = "use api::nebula::nebula::port_status instead")]
-    pub fn port_status(&self, port: String) -> DataObject {
-        self::nebula::nebula::port_status(port)
-    }
-    #[deprecated(note = "use api::nebula::nebula::add_phone instead")]
-    pub fn add_phone(&self, servicename: String, device_name: String, groups: String, pubkey: String) -> DataObject {
-        self::nebula::nebula::add_phone(servicename, device_name, groups, pubkey)
-    }
-    #[deprecated(note = "use api::nebula::nebula::update_blocklist instead")]
-    pub fn update_blocklist(&self, servicename: String, blocklist: DataObject) -> DataObject {
-        self::nebula::nebula::update_blocklist(servicename, blocklist)
-    }
-    #[deprecated(note = "use api::nebula::nebula::set_firewall instead")]
-    pub fn set_firewall(&self, servicename: String, mode: String) -> DataObject {
-        self::nebula::nebula::set_firewall(servicename, mode)
-    }
-}
-impl old_peer_peer {
-    #[deprecated(note = "use api::peer::peer::discovery instead")]
-    pub fn discovery(&self) -> DataObject {
-        self::peer::peer::discovery()
-    }
-    #[deprecated(note = "use api::peer::peer::info instead")]
-    pub fn info(&self, nn_sessionid: String, uuid: Data, salt: Data) -> DataObject {
-        self::peer::peer::info(nn_sessionid, uuid, salt)
-    }
-    #[deprecated(note = "use api::peer::peer::local instead")]
-    pub fn local(&self, request: DataObject, nn_session: DataObject, nn_sessionid: String) -> DataObject {
-        self::peer::peer::local(request, nn_session, nn_sessionid)
-    }
-    #[deprecated(note = "use api::peer::peer::peers instead")]
-    pub fn peers(&self) -> DataArray {
-        self::peer::peer::peers()
-    }
-    #[deprecated(note = "use api::peer::peer::remote instead")]
-    pub fn remote(&self, nn_path: String, nn_params: DataObject, nn_headers: DataObject) -> DataBytes {
-        self::peer::peer::remote(nn_path, nn_params, nn_headers)
-    }
-    #[deprecated(note = "use api::peer::peer::peer_key instead")]
-    pub fn peer_key(&self, uuid: String, action: String, publickey: String) -> DataObject {
-        self::peer::peer::peer_key(uuid, action, publickey)
-    }
-    #[deprecated(note = "use api::peer::peer::connect_back instead")]
-    pub fn connect_back(&self, addresses: DataArray, port: i64, nn_session: DataObject) -> DataObject {
-        self::peer::peer::connect_back(addresses, port, nn_session)
-    }
-}
-impl old_peer_reboot {
-    #[deprecated(note = "use api::peer::reboot::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::peer::reboot::init()
-    }
-    #[deprecated(note = "use api::peer::reboot::reboot instead")]
-    pub fn reboot(&self) -> DataObject {
-        self::peer::reboot::reboot()
-    }
-}
-impl old_peer_service {
-    #[deprecated(note = "use api::peer::service::close_stream instead")]
-    pub fn close_stream(&self, uuid: String, streamid: i64, write: bool) -> DataObject {
-        self::peer::service::close_stream(uuid, streamid, write)
-    }
-    #[deprecated(note = "use api::peer::service::discovery instead")]
-    pub fn discovery(&self) -> String {
-        self::peer::service::discovery()
-    }
-    #[deprecated(note = "use api::peer::service::exec instead")]
-    pub fn exec(&self, uuid: String, app: String, cmd: String, params: DataObject) -> DataObject {
-        self::peer::service::exec(uuid, app, cmd, params)
-    }
-    #[deprecated(note = "use api::peer::service::get_stream instead")]
-    pub fn get_stream(&self, uuid: String, stream_id: i64) -> DataBytes {
-        self::peer::service::get_stream(uuid, stream_id)
-    }
-    #[deprecated(note = "use api::peer::service::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::peer::service::init()
-    }
-    #[deprecated(note = "use api::peer::service::listen instead")]
-    pub fn listen(&self, ipaddr: String, port: i64) -> i64 {
-        self::peer::service::listen(ipaddr, port)
-    }
-    #[deprecated(note = "use api::peer::service::listen_udp instead")]
-    pub fn listen_udp(&self, ipaddr: String, port: i64) -> i64 {
-        self::peer::service::listen_udp(ipaddr, port)
-    }
-    #[deprecated(note = "use api::peer::service::maintenance instead")]
-    pub fn maintenance(&self) -> String {
-        self::peer::service::maintenance()
-    }
-    #[deprecated(note = "use api::peer::service::new_stream instead")]
-    pub fn new_stream(&self, uuid: String) -> i64 {
-        self::peer::service::new_stream(uuid)
-    }
-    #[deprecated(note = "use api::peer::service::session_expire instead")]
-    pub fn session_expire(&self, user: DataObject) -> DataObject {
-        self::peer::service::session_expire(user)
-    }
-    #[deprecated(note = "use api::peer::service::stream_write instead")]
-    pub fn stream_write(&self, uuid: String, stream_id: i64, data: DataBytes) -> bool {
-        self::peer::service::stream_write(uuid, stream_id, data)
-    }
-    #[deprecated(note = "use api::peer::service::tcp_connect instead")]
-    pub fn tcp_connect(&self, uuid: String, ipaddr: String, port: i64) -> bool {
-        self::peer::service::tcp_connect(uuid, ipaddr, port)
-    }
-    #[deprecated(note = "use api::peer::service::udp_connect instead")]
-    pub fn udp_connect(&self, ipaddr: String, port: i64) -> DataObject {
-        self::peer::service::udp_connect(ipaddr, port)
-    }
-    #[deprecated(note = "use api::peer::service::connection_status instead")]
-    pub fn connection_status(&self, uuid: String) -> DataArray {
-        self::peer::service::connection_status(uuid)
-    }
-    #[deprecated(note = "use api::peer::service::exec_via instead")]
-    pub fn exec_via(&self, uuid: String, mode: String, app: String, cmd: String, params: DataObject) -> DataObject {
-        self::peer::service::exec_via(uuid, mode, app, cmd, params)
-    }
-}
-impl old_peerchat_peerchat {
-    #[deprecated(note = "use api::peerchat::peerchat::flush instead")]
-    pub fn flush(&self, id: String) -> String {
-        self::peerchat::peerchat::flush(id)
-    }
-    #[deprecated(note = "use api::peerchat::peerchat::receive instead")]
-    pub fn receive(&self, id: String, text: String, time: i64, nn_session: DataObject) -> String {
-        self::peerchat::peerchat::receive(id, text, time, nn_session)
-    }
-    #[deprecated(note = "use api::peerchat::peerchat::send instead")]
-    pub fn send(&self, peer: String, text: String) -> DataObject {
-        self::peerchat::peerchat::send(peer, text)
-    }
-    #[deprecated(note = "use api::peerchat::peerchat::history instead")]
-    pub fn history(&self, peer: String) -> DataArray {
-        self::peerchat::peerchat::history(peer)
-    }
-    #[deprecated(note = "use api::peerchat::peerchat::chats instead")]
-    pub fn chats(&self) -> DataArray {
-        self::peerchat::peerchat::chats()
-    }
-}
-impl old_security_security {
-    #[deprecated(note = "use api::security::security::current_user instead")]
-    pub fn current_user(&self, nn_sessionid: String) -> DataObject {
-        self::security::security::current_user(nn_sessionid)
-    }
-    #[deprecated(note = "use api::security::security::deleteuser instead")]
-    pub fn deleteuser(&self, id: String) -> String {
-        self::security::security::deleteuser(id)
-    }
-    #[deprecated(note = "use api::security::security::groups instead")]
-    pub fn groups(&self) -> DataArray {
-        self::security::security::groups()
-    }
-    #[deprecated(note = "use api::security::security::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::security::security::init()
-    }
-    #[deprecated(note = "use api::security::security::setuser instead")]
-    pub fn setuser(&self, id: String, displayname: String, password: String, groups: DataArray, keepalive: Data, address: Data, port: Data) -> DataObject {
-        self::security::security::setuser(id, displayname, password, groups, keepalive, address, port)
-    }
-    #[deprecated(note = "use api::security::security::users instead")]
-    pub fn users(&self) -> DataObject {
-        self::security::security::users()
-    }
-}
-impl old_storage_storage {
-    #[deprecated(note = "use api::storage::storage::authorize_download instead")]
-    pub fn authorize_download(&self, pub_key: String, store_id: String) -> String {
-        self::storage::storage::authorize_download(pub_key, store_id)
-    }
-    #[deprecated(note = "use api::storage::storage::authorize_upload instead")]
-    pub fn authorize_upload(&self, pub_key: String) -> String {
-        self::storage::storage::authorize_upload(pub_key)
-    }
-    #[deprecated(note = "use api::storage::storage::fetch instead")]
-    pub fn fetch(&self, storeid: String, nn_sessionid: String) -> DataObject {
-        self::storage::storage::fetch(storeid, nn_sessionid)
-    }
-    #[deprecated(note = "use api::storage::storage::get instead")]
-    pub fn get(&self, uuid: String, storeid: String) -> String {
-        self::storage::storage::get(uuid, storeid)
-    }
-    #[deprecated(note = "use api::storage::storage::init instead")]
-    pub fn init(&self) -> DataObject {
-        self::storage::storage::init()
-    }
-    #[deprecated(note = "use api::storage::storage::nfs_mount instead")]
-    pub fn nfs_mount(&self, remote: String) -> DataObject {
-        self::storage::storage::nfs_mount(remote)
-    }
-    #[deprecated(note = "use api::storage::storage::nfs_save instead")]
-    pub fn nfs_save(&self) -> DataObject {
-        self::storage::storage::nfs_save()
-    }
-    #[deprecated(note = "use api::storage::storage::put instead")]
-    pub fn put(&self, uuid: String, path: String) -> String {
-        self::storage::storage::put(uuid, path)
-    }
-    #[deprecated(note = "use api::storage::storage::store instead")]
-    pub fn store(&self, len: i64, nn_sessionid: String) -> DataObject {
-        self::storage::storage::store(len, nn_sessionid)
-    }
-}
-impl old_trainmore_common {
-    #[deprecated(note = "use api::trainmore::common::default_bad_tags instead")]
-    pub fn default_bad_tags(&self) -> DataArray {
-        self::trainmore::common::default_bad_tags()
-    }
-    #[deprecated(note = "use api::trainmore::common::download_checkpoint instead")]
-    pub fn download_checkpoint(&self, checkpoint: String) -> String {
-        self::trainmore::common::download_checkpoint(checkpoint)
-    }
-    #[deprecated(note = "use api::trainmore::common::install_realesrgan instead")]
-    pub fn install_realesrgan(&self) -> DataObject {
-        self::trainmore::common::install_realesrgan()
-    }
-    #[deprecated(note = "use api::trainmore::common::install_smiling_wolf instead")]
-    pub fn install_smiling_wolf(&self) -> DataObject {
-        self::trainmore::common::install_smiling_wolf()
-    }
-    #[deprecated(note = "use api::trainmore::common::load_dataset_tags instead")]
-    pub fn load_dataset_tags(&self, dir: String) -> DataObject {
-        self::trainmore::common::load_dataset_tags(dir)
-    }
-    #[deprecated(note = "use api::trainmore::common::parse_tags instead")]
-    pub fn parse_tags(&self, tags: DataObject, bad_tags: DataArray) -> DataObject {
-        self::trainmore::common::parse_tags(tags, bad_tags)
-    }
-    #[deprecated(note = "use api::trainmore::common::pg_bad_tags instead")]
-    pub fn pg_bad_tags(&self) -> DataArray {
-        self::trainmore::common::pg_bad_tags()
-    }
-    #[deprecated(note = "use api::trainmore::common::pull_dataset instead")]
-    pub fn pull_dataset(&self, job: DataObject) -> DataObject {
-        self::trainmore::common::pull_dataset(job)
-    }
-    #[deprecated(note = "use api::trainmore::common::tags_to_prompt instead")]
-    pub fn tags_to_prompt(&self, o: DataObject, trigger: String, gender: String, num_tags: i64, random: bool) -> String {
-        self::trainmore::common::tags_to_prompt(o, trigger, gender, num_tags, random)
-    }
-    #[deprecated(note = "use api::trainmore::common::write_lora_tags instead")]
-    pub fn write_lora_tags(&self, lora_path: String, tags: DataObject) -> DataObject {
-        self::trainmore::common::write_lora_tags(lora_path, tags)
-    }
-    #[deprecated(note = "use api::trainmore::common::get_gpu_name instead")]
-    pub fn get_gpu_name(&self) -> String {
-        self::trainmore::common::get_gpu_name()
-    }
-    #[deprecated(note = "use api::trainmore::common::capture_captions instead")]
-    pub fn capture_captions(&self, jobid: String, captions: DataObject) -> String {
-        self::trainmore::common::capture_captions(jobid, captions)
-    }
-    #[deprecated(note = "use api::trainmore::common::restore_captions instead")]
-    pub fn restore_captions(&self, storeid: String, jobid: String) -> DataObject {
-        self::trainmore::common::restore_captions(storeid, jobid)
-    }
-    #[deprecated(note = "use api::trainmore::common::ensure_trigger instead")]
-    pub fn ensure_trigger(&self, dir: String, trigger: String) -> DataObject {
-        self::trainmore::common::ensure_trigger(dir, trigger)
-    }
-    #[deprecated(note = "use api::trainmore::common::load_user_captions instead")]
-    pub fn load_user_captions(&self, dir: String) -> DataObject {
-        self::trainmore::common::load_user_captions(dir)
-    }
-    #[deprecated(note = "use api::trainmore::common::qwenvl_captions instead")]
-    pub fn qwenvl_captions(&self, imgdir: String, cached: DataObject, trigger: String, musubi: String, model: String, bashcmd: String) -> DataObject {
-        self::trainmore::common::qwenvl_captions(imgdir, cached, trigger, musubi, model, bashcmd)
-    }
-    #[deprecated(note = "use api::trainmore::common::aitk_datasets instead")]
-    pub fn aitk_datasets(&self, src: String, tiers_root: String, resolutions: DataArray, max_upscale: f64, lowres_tag: String, caption_dropout: f64) -> DataObject {
-        self::trainmore::common::aitk_datasets(src, tiers_root, resolutions, max_upscale, lowres_tag, caption_dropout)
-    }
-}
-impl old_trainmore_ernie {
-    #[deprecated(note = "use api::trainmore::ernie::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::ernie::install()
-    }
-    #[deprecated(note = "use api::trainmore::ernie::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::ernie::train(job)
-    }
-}
-impl old_trainmore_flux {
-    #[deprecated(note = "use api::trainmore::flux::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::flux::install()
-    }
-    #[deprecated(note = "use api::trainmore::flux::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::flux::train(job)
-    }
-}
-impl old_trainmore_flux2 {
-    #[deprecated(note = "use api::trainmore::flux2::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::flux2::install()
-    }
-    #[deprecated(note = "use api::trainmore::flux2::install_klein instead")]
-    pub fn install_klein(&self) -> DataObject {
-        self::trainmore::flux2::install_klein()
-    }
-    #[deprecated(note = "use api::trainmore::flux2::train instead")]
-    pub fn train(&self, job: DataObject) -> DataObject {
-        self::trainmore::flux2::train(job)
-    }
-    #[deprecated(note = "use api::trainmore::flux2::train_klein instead")]
-    pub fn train_klein(&self, job: DataObject) -> String {
-        self::trainmore::flux2::train_klein(job)
-    }
-}
-impl old_trainmore_hunyuan {
-    #[deprecated(note = "use api::trainmore::hunyuan::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::hunyuan::install()
-    }
-    #[deprecated(note = "use api::trainmore::hunyuan::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::hunyuan::train(job)
-    }
-}
-impl old_trainmore_ideogram4 {
-    #[deprecated(note = "use api::trainmore::ideogram4::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::ideogram4::install()
-    }
-    #[deprecated(note = "use api::trainmore::ideogram4::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::ideogram4::train(job)
-    }
-    #[deprecated(note = "use api::trainmore::ideogram4::add_trigger_to_captions instead")]
-    pub fn add_trigger_to_captions(&self, dir: String, trigger: String) -> bool {
-        self::trainmore::ideogram4::add_trigger_to_captions(dir, trigger)
-    }
-}
-impl old_trainmore_ltx2 {
-    #[deprecated(note = "use api::trainmore::ltx2::caption_videos instead")]
-    pub fn caption_videos(&self, job: DataObject) -> DataObject {
-        self::trainmore::ltx2::caption_videos(job)
-    }
-    #[deprecated(note = "use api::trainmore::ltx2::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::ltx2::install()
-    }
-    #[deprecated(note = "use api::trainmore::ltx2::process_dataset instead")]
-    pub fn process_dataset(&self, job: DataObject) -> DataObject {
-        self::trainmore::ltx2::process_dataset(job)
-    }
-    #[deprecated(note = "use api::trainmore::ltx2::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::ltx2::train(job)
-    }
-}
-impl old_trainmore_qweni {
-    #[deprecated(note = "use api::trainmore::qweni::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::qweni::install()
-    }
-    #[deprecated(note = "use api::trainmore::qweni::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::qweni::train(job)
-    }
-    #[deprecated(note = "use api::trainmore::qweni::captions instead")]
-    pub fn captions(&self, imgdir: String, cached: DataObject, trigger: String, musubi: String, model: String, bashcmd: String) -> DataObject {
-        self::trainmore::qweni::captions(imgdir, cached, trigger, musubi, model, bashcmd)
-    }
-}
-impl old_trainmore_sdxl {
-    #[deprecated(note = "use api::trainmore::sdxl::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::sdxl::install()
-    }
-    #[deprecated(note = "use api::trainmore::sdxl::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::sdxl::train(job)
-    }
-}
-impl old_trainmore_trainmore {
-    #[deprecated(note = "use api::trainmore::trainmore::dataset_to_lora instead")]
-    pub fn dataset_to_lora(&self, job: DataObject) -> DataObject {
-        self::trainmore::trainmore::dataset_to_lora(job)
-    }
-}
-impl old_trainmore_wan {
-    #[deprecated(note = "use api::trainmore::wan::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::wan::install()
-    }
-    #[deprecated(note = "use api::trainmore::wan::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::wan::train(job)
-    }
-}
-impl old_trainmore_wan22 {
-    #[deprecated(note = "use api::trainmore::wan22::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::wan22::install()
-    }
-    #[deprecated(note = "use api::trainmore::wan22::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::wan22::train(job)
-    }
-}
-impl old_trainmore_zimg {
-    #[deprecated(note = "use api::trainmore::zimg::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::zimg::install()
-    }
-    #[deprecated(note = "use api::trainmore::zimg::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::zimg::train(job)
-    }
-}
-impl old_trainmore_krea2 {
-    #[deprecated(note = "use api::trainmore::krea2::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::krea2::install()
-    }
-    #[deprecated(note = "use api::trainmore::krea2::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::krea2::train(job)
-    }
-}
-impl old_trainmore_moss {
-    #[deprecated(note = "use api::trainmore::moss::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::moss::install()
-    }
-    #[deprecated(note = "use api::trainmore::moss::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::moss::train(job)
-    }
-}
-impl old_trainmore_h3img {
-    #[deprecated(note = "use api::trainmore::h3img::install instead")]
-    pub fn install(&self) -> DataObject {
-        self::trainmore::h3img::install()
-    }
-    #[deprecated(note = "use api::trainmore::h3img::train instead")]
-    pub fn train(&self, job: DataObject) -> String {
-        self::trainmore::h3img::train(job)
-    }
-}
