@@ -834,13 +834,25 @@ function ringSound(){
 function ringPlay(R, ctx){
   var beep = function(){
     if (RING !== R || R.ctx !== ctx) return;
-    [0, 0.45].forEach(function(at){
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = at ? 520 : 660;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
-      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + at + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.38);
-      o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.4);
+    // "Ring-ring": two short bursts of a fuller chord (triangle waves, an
+    // octave and a fifth over 660 Hz) through a compressor, so it is loud
+    // enough to hear across a room without clipping.
+    if (!ctx.__ringOut) {
+      var comp = ctx.createDynamicsCompressor(), vol = ctx.createGain();
+      comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 8;
+      vol.gain.value = 0.9; comp.connect(vol); vol.connect(ctx.destination);
+      ctx.__ringOut = comp;
+    }
+    [0, 0.5].forEach(function(at){
+      [[660, 0.55], [990, 0.3], [1320, 0.18]].forEach(function(n){
+        var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+        o.type = 'triangle'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(n[1], t + 0.02);
+        g.gain.setValueAtTime(n[1], t + 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+        o.connect(g); g.connect(ctx.__ringOut); o.start(t); o.stop(t + 0.45);
+      });
     });
   };
   R.ctx = ctx; R.timer = setInterval(beep, 2600);
@@ -852,7 +864,7 @@ function ringPlay(R, ctx){
 function ringNotify(inc){
   if (!document.hidden || quietFor(inc.id) || !('Notification' in window) || Notification.permission != 'granted') return;
   var title = inc.name+' is calling', opts = {
-    body: (inc.kind == 'video' ? 'Video call' : 'Audio call')+' · click to answer', tag: 'calls-'+inc.id, requireInteraction: true,
+    body: (inc.kind == 'video' ? 'Video call' : 'Audio call')+' · click to answer', tag: 'calls-'+inc.id, requireInteraction: true, silent: false,
     icon: '../app/asset/calls/calls.svg', data: { id: inc.id, kind: inc.kind, name: inc.name }
   };
   var plain = function(){
