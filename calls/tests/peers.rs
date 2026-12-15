@@ -271,11 +271,15 @@ fn p01_to_p10_calls_between_peers() {
     let d = a.call(&b, "audio", "tab-a");
     assert_eq!(d.get_string("reason"), "not_allowed", "{}", d.to_string());
     assert_eq!(data_list(&b.c.call("calls", "active", &[])).len(), 0, "nothing rang at b");
-    // The switch kept everything else in a's user record at b.
+    // The switch kept everything else in a's user record at b. Newbound no
+    // longer hands out passwords (newbound dabef22f), so the password is
+    // checked in b's users file: still there, not blanked by the switch.
     let users = ok(&b.c.get("/security/users"));
     let ua = users.get_object("data").get_object(&a.id);
     assert_eq!(ua.get_string("displayname"), "peer-a");
-    assert!(!ua.get_string("password").is_empty());
+    assert!(!ua.has("password"), "the users reply carries no password");
+    let rec = std::fs::read_to_string(b.inst.dir.join("users").join(format!("{}.properties", a.id))).unwrap();
+    assert!(rec.lines().any(|l| l.starts_with("password=") && l.len() > "password=".len()), "a's password at b survived the switch");
     // And back on.
     assert!(data(&b.c.call("calls", "set_allow", &[("peer", &a.id), ("allow", "true")])).get_boolean("allow"));
     assert_eq!(data(&a.c.call("calls", "check", &[("peer", &b.id)])).get_string("state"), "ok");

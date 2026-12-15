@@ -141,3 +141,29 @@ fn s08_clear_history_and_save_chat_without_a_call() {
     let d = ok(&c.call("calls", "save_chat", &[("id", "c1"), ("chat", r#"[{"me":true,"t":"hi","at":1}]"#)])).get_object("data");
     assert!(!d.get_boolean("saved"));
 }
+
+#[test]
+fn s09_registers_the_ring_plugin_once() {
+    // The boot timer also registers calls.ring as a plugin on the ⌂ home
+    // control (runtime/dev/plugins.json), so a call rings on any page. If
+    // someone removes it, Calls doesn't put it back.
+    let inst = Instance::start();
+    let f = inst.dir.join("runtime").join("dev").join("plugins.json");
+    let end = Instant::now() + Duration::from_secs(20);
+    loop {
+        if let Ok(t) = std::fs::read_to_string(&f) {
+            if t.contains("calls-ring") {
+                assert!(t.contains(r#""target_ctl": "home""#) && t.contains(r#""plugin_ctl": "ring""#), "{}", t);
+                assert!(t.contains(r#""selector": ".nb-home-plugins""#), "{}", t);
+                break;
+            }
+        }
+        assert!(Instant::now() < end, "calls-ring never registered\n{}", inst.log());
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    let mut c = inst.login_admin();
+    ok(&c.exec_cmd("dev", "code", "remove_plugin", r#"{"name":"calls-ring","author":"","nn_sessionid":""}"#));
+    ok(&c.call("calls", "init", &[]));
+    let t = std::fs::read_to_string(&f).unwrap();
+    assert!(!t.contains("calls-ring"), "removed stays removed: {}", t);
+}
