@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E18.
+// camera and microphone, real WebRTC calls between them. E01-E25.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -389,6 +389,171 @@ async function main() {
     await until('the hint', async () => (await tp.eval(`(${ROOT}.querySelector('.cl-main .cl-blank') || {}).textContent`)) == 'Pick a peer to call.', 10000);
     await tp.ws.close();
   });
+
+  // ---- ring anywhere: calls.ring, a plugin on the ⌂ home control
+  await homeSlot(B);
+  // Calls registers its plugin a moment after start (its init timer).
+  await until('Calls to register its plugin', () => existsSync(join(B.dir, 'runtime', 'dev', 'plugins.json')), 30000);
+  const ringPage = async (path) => {
+    const t = await bb.newTab();
+    await t.cookie(B.base, 'sessionid', B.sid); await t.size(1280, 800);
+    await t.goto(B.base + path);
+    try { await until('the ring listener on ' + path, () => t.eval('!!window.NB_CALLS_RING'), 20000); }
+    catch (e) {
+      console.log('     ring page: slot ' + await t.eval("document.querySelectorAll('.nb-home-plugins').length") + ', mounted ' + await t.eval("Array.from(document.querySelectorAll('[data-nb-plugin]')).map(e=>e.getAttribute('data-nb-plugin')).join(',')") + ', registry ' + JSON.stringify(await t.eval('typeof NB_PLUGINS != "undefined" ? NB_PLUGINS : null')) + ', url ' + await t.eval('location.href'));
+      console.log('     logs: ' + t.logs.slice(-12).join(' || ').slice(0, 2000));
+      throw e;
+    }
+    t.targetId = (await (await fetch(`http://127.0.0.1:${bb.port}/json/list`)).json()).find((x) => x.type == 'page' && x.url.endsWith(path)).id;
+    return t;
+  };
+  const rs = (t) => t.eval('window.NB_CALLS_RING.state()');
+  const banner = (t) => t.eval(`(function(){var e=document.querySelector('.cr-root .cr'); return e ? e.className + ' | ' + e.textContent : ''})()`);
+  const aCalls = async (kind) => {
+    await selectPeer(ta, B.id);
+    await ta.click(`[data-call="${kind}"]`);
+  };
+  const tr = await ringPage('/security/index.html');
+
+  await test('E19 a call rings on another Newbound page; Answer opens Calls and connects', async () => {
+    await reset();
+    await aCalls('video');
+    await until('the banner', async () => (await banner(tr)).includes('Video call'), 15000);
+    assert((await banner(tr)).includes('alex-desktop'), 'the caller is named: ' + await banner(tr));
+    assert((await st(tb)).incoming, 'the Calls tab rings too, with its own card');
+    await sleep(400); await shot(tr, 'E19-b-banner');
+    const before = await bb.pageIds();
+    await tr.click('.cr-root [data-cr="answer"]');
+    const tc = await bb.opened(before);
+    await until('the new Calls tab answers', async () => { try { return (await st(tc)).phase == 'live'; } catch (e) { return false; } }, 25000);
+    await until('a live', async () => (await st(ta)).phase == 'live', 20000);
+    await until('the old Calls tab stops ringing', async () => !(await st(tb)).incoming, 10000);
+    assert(!(await banner(tr)), 'the banner is gone');
+    await shot(tc, 'E19-b-answered');
+    await ta.click('[data-act="hangup"]');
+    await until('b ended', async () => (await st(tc)).phase == 'ended', 10000);
+    await bb.closeTab(tc);
+  });
+
+  await test('E20 Decline on the banner', async () => {
+    await reset();
+    await aCalls('audio');
+    await until('the banner', async () => (await banner(tr)).includes('Audio call'), 15000);
+    assert(!(await tr.eval(`!!document.querySelector('.cr-root [data-cr="audio"]')`)), 'no "Audio only" for an audio call');
+    await tr.click('.cr-root [data-cr="decline"]');
+    await until('a sees declined', async () => (await st(ta)).reason == 'declined', 10000);
+    await until('"Call declined"', async () => (await banner(tr)).includes('Call declined'), 5000);
+    await shot(tr, 'E20-b-declined');
+    await until('the note fades', async () => !(await banner(tr)), 6000);
+    await ta.click('[data-act="closecall"]');
+  });
+
+  await test('E21 stop ringing here, then a missed call with Call back', async () => {
+    await reset();
+    await aCalls('video');
+    await until('the banner', async () => (await banner(tr)).includes('Video call'), 15000);
+    await tr.click('.cr-root [data-cr="ignore"]');
+    await until('the banner hides', async () => !(await banner(tr)), 5000);
+    assert((await rs(tr)).cur, 'still ringing for the caller');
+    assert((await st(ta)).phase == 'calling', 'the caller isn’t told');
+    await ta.click('[data-act="hangup"]');  // the caller gives up
+    await until('the missed card', async () => (await banner(tr)).includes('Missed video call'), 10000);
+    await shot(tr, 'E21-b-missed');
+    const before = await bb.pageIds();
+    await tr.click('.cr-root [data-cr="callback"]');
+    const tc = await bb.opened(before);
+    await until('a rings back', async () => (await st(ta)).incoming, 20000);
+    assert(!(await banner(tr)), 'the missed card is gone');
+    await ta.click('[data-act="decline"]');
+    await until('the call back ends', async () => { try { return (await st(tc)).reason == 'declined'; } catch (e) { return false; } }, 10000);
+    await bb.closeTab(tc);
+  });
+
+  await test('E22 answered in the Calls tab: the banner says so and goes', async () => {
+    await reset();
+    await aCalls('audio');
+    await until('the banner', async () => (await banner(tr)).includes('Audio call'), 15000);
+    await until('b rings', async () => (await st(tb)).incoming, 10000);
+    await tb.click('[data-act="accept"]');
+    await until('"Answered in another tab"', async () => (await banner(tr)).includes('Answered in another tab'), 10000);
+    await until('the note fades', async () => !(await banner(tr)), 6000);
+    await ta.click('[data-act="hangup"]');
+    await until('b ended', async () => (await st(tb)).phase == 'ended', 10000);
+    await tb.click('[data-act="closecall"]');
+  });
+
+  await test('E23 one tab plays the ringtone; Mute on one page silences every page', async () => {
+    await reset();
+    const tr2 = await ringPage('/app/index.html');
+    await aCalls('video');
+    await until('both banners', async () => (await banner(tr)).includes('Video call') && (await banner(tr2)).includes('Video call'), 15000);
+    await sleep(800);
+    const ringing = (await rs(tr)).ringing + (await rs(tr2)).ringing;
+    assert(ringing <= 1, 'at most one page plays the ringtone, got ' + ringing);
+    await tr.click('.cr-root [data-cr="mute"]');
+    await until('the other page shows muted', () => tr2.eval(`(document.querySelector('.cr-root [data-cr="mute"]')||{}).getAttribute && document.querySelector('.cr-root [data-cr="mute"]').getAttribute('aria-pressed') == 'true'`), 5000);
+    assert(!(await rs(tr)).ringing && !(await rs(tr2)).ringing, 'no page rings after Mute');
+    assert((await banner(tr2)).includes('ringing silently'), 'it says so');
+    await shot(tr2, 'E23-b-muted');
+    await tr2.size(390, 844, true); await sleep(400); await shot(tr2, 'E23-b-phone-width');
+    const fit = await tr2.eval(`(function(){var r=document.querySelector('.cr-root .cr').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth + 1})()`);
+    assert(fit, 'the banner fits a phone-width page');
+    await tr2.size(1280, 800);
+    await tr2.click('.cr-root [data-cr="decline"]');
+    await until('a sees declined', async () => (await st(ta)).reason == 'declined', 10000);
+    await ta.click('[data-act="closecall"]');
+    await bb.closeTab(tr2);
+  });
+
+  await test('E24 the notification\'s hand-off: a new Calls tab answers a call waiting in the cache', async () => {
+    // What the service worker does when no Calls tab is open: it leaves the
+    // answer in the Cache and opens Calls (a notification click can't be
+    // scripted, so this test leaves the answer itself).
+    await reset();
+    const reg = await tr.eval(`navigator.serviceWorker.register('../calls/sw.js', { scope: '../calls/' }).then(function(r){ return r.scope; })`);
+    assert(/\/calls\/$/.test(reg), 'the service worker registers from any page: ' + reg);
+    await aCalls('video');
+    await until('the banner', async () => (await banner(tr)).includes('Video call'), 15000);
+    const id = (await rs(tr)).cur.id;
+    await tr.eval(`caches.open('calls').then(function(c){ return c.put('/calls/handoff', new Response(JSON.stringify({ id: ${JSON.stringify(id)}, kind: 'audio', at: Date.now() }))); })`);
+    const tc = await bb.newTab();
+    await tc.cookie(B.base, 'sessionid', B.sid);
+    await tc.goto(B.base + '/calls/index.html');
+    await until('it answers, audio only', async () => { try { const s = await st(tc); return s.phase == 'live' || s.phase == 'connecting'; } catch (e) { return false; } }, 20000);
+    assert(await tc.eval(`${ROOT}.CALLS.call.audioOnly === true`), 'answered as audio only');
+    await until('a live', async () => (await st(ta)).phase == 'live', 20000);
+    await ta.click('[data-act="hangup"]');
+    await until('b ended', async () => (await st(tc)).phase == 'ended', 10000);
+    await tc.ws.close();
+  });
+
+  await test('E25 a stale hand-off answers nothing', async () => {
+    await reset();
+    await aCalls('audio');
+    await until('the banner', async () => (await banner(tr)).includes('Audio call'), 15000);
+    const id = (await rs(tr)).cur.id;
+    await tr.eval(`localStorage.setItem('calls.handoff', JSON.stringify({ id: ${JSON.stringify(id)}, kind: 'audio', at: Date.now() - 60000 }))`);
+    const tc = await bb.newTab();
+    await tc.cookie(B.base, 'sessionid', B.sid);
+    await tc.goto(B.base + '/calls/index.html');
+    await until('the page', () => tc.eval(`!!(${ROOT}) && ${ROOT}.CALLS.loaded`), 20000);
+    await sleep(2500);
+    assert(!(await st(tc)).phase, 'no call was answered');
+    assert((await st(ta)).phase == 'calling', 'still ringing at the caller');
+    await ta.click('[data-act="hangup"]');
+    await tc.ws.close();
+  });
+}
+
+// Newbound before the app:home plugin slot (mraiser/newbound, claude/plugin-empty-selector)
+// has nothing in ⌂ a plugin can mount into; add it on this throwaway instance.
+async function homeSlot(n) {
+  const f = join(n.dir, 'data', 'app', 'lqjg', 'sq1a', '03ef', '4542', 'lqjgsq1a03ef45425nf.html');
+  const html = readFileSync(f, 'utf8');
+  if (html.includes('nb-home-plugins')) return;
+  const old = html.trim();
+  const out = nb(n.dir, 'call', 'dev', 'code', 'patch_control_facet', JSON.stringify({ lib: 'app', ctl: 'home', facet: 'html', old_snippet: old, new_snippet: old + "<span class='nb-home-plugins' hidden></span>", base: '', label: 'test: plugin slot', author: '', nn_sessionid: '' }));
+  if (!/"status":"ok"/.test(out)) throw new Error('home slot: ' + out);
 }
 
 try { await main(); }

@@ -12,9 +12,14 @@ anyone's. Calls uses no outside servers at all.
 
 - A list of your peers with their last call and missed calls.
 - Audio or video calls; the other side can answer with **Audio only**.
-- Every Calls tab open on that device rings; the first to answer gets the call.
-  A browser notification shows when the tab is in the background
-  (turn on **call alerts** once).
+- **It rings on any open Newbound page**, not just in Calls: a banner with
+  **Answer**, **Audio only**, **Decline**, 🔔 mute and ✕ (stop ringing here
+  without telling the caller). Answer opens Calls with the call live. If
+  nobody answers, a missed-call card offers **Call back**. Only one tab plays
+  the ringtone. Muting on one page mutes them all.
+- When Newbound is behind other windows, a system notification with
+  **Answer** / **Decline** (allow alerts once; one Allow covers every app).
+- Every open Calls tab rings too; the first to answer gets the call.
 - During a call: mute, camera on/off, switch microphone, camera or speaker,
   chat, hang up. The other side sees when you're muted or your camera is off.
 - **Direct · encrypted** badge; its tooltip shows the path the call takes.
@@ -34,6 +39,10 @@ Both ends of a call need Calls installed.
 2. Restart Newbound once. Later updates hot-load without a restart.
 3. Open `/calls/index.html` (add `calls` to the `apps=` line of
    `config.properties` if it isn't in the app list).
+
+Ringing on other pages needs the ⌂ home control's plugin slot (Newbound
+master after the app.home slot change). Calls registers its banner there at
+start; on an older Newbound it simply rings in Calls only.
 
 ## Who can call you
 
@@ -60,6 +69,11 @@ says so when it isn't.
 - `runtime/calls/history.json`: up to 500 calls (and their chat, if saved).
 - `runtime/calls/settings.json`: `save_chat` (false), `ring_sound` (true).
 - Your microphone, camera and speaker choice: in the browser.
+- `runtime/dev/plugins.json`: the `calls-ring` entry Calls adds once at start
+  (`runtime/calls/ring_plugin_added` remembers that). Remove it in
+  Development → Plugins and it stays removed.
+- Mute / stop-ringing-here and an Answer handed to Calls: in the browser's
+  local storage, for that call only.
 
 ## How it works
 
@@ -73,6 +87,17 @@ One library, `calls`, with two controls:
   `remote_hangup`, `remote_signal`. A door takes the caller from the
   authenticated peer connection, never from the message.
 - **`calls.tile`**: the Peers dashboard tile.
+- **`calls.ring`**: the ring banner. Its `plugin` facet declares it for the
+  ⌂ home control (`app.home`, slot `.nb-home-plugins`), so it loads on every
+  page that has ⌂. It polls `active` / `state` and listens to the `CALL`
+  event. Answer leaves the call id in local storage and opens Calls, which
+  answers it. A browser lock lets one tab play the ringtone.
+- **`sw.js`** (in the app bundle): a service worker that only handles the
+  notification's Answer / Decline buttons. It brings an open Calls tab
+  forward and tells it to answer, or opens Calls with the answer left in the
+  Cache. An answer handed over is only taken within 15 s, and only from this
+  origin (local storage, the Cache, the service worker), so a link can't
+  answer a call.
 
 The caller's page makes a WebRTC offer (all candidates in one message, no ICE
 servers), `call` rings the other device through its `ring` door, a tab there
@@ -92,9 +117,9 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 
 | Suite | Runs | Command |
 |---|---|---|
-| `calls/tests/smoke.rs` S01–S08 | one instance: settings, permissions, refusals, tile | `cargo test --release --features=serde_support --test smoke` |
+| `calls/tests/smoke.rs` S01–S09 | one instance: settings, permissions, refusals, tile, ring plugin registered once | `cargo test --release --features=serde_support --test smoke` |
 | `calls/tests/peers.rs` P01–P13 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
-| `tests/e2e/calls.mjs` E01–E18 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint | `tests/e2e/run.sh` |
+| `tests/e2e/calls.mjs` E01–E25 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off | `tests/e2e/run.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
 | `tests/e2e/qa.mjs` | 16 screens at 4 widths with a layout audit | see the file header |
 
@@ -126,5 +151,8 @@ Node 22+ and Chrome; they use no npm packages.
 - One-to-one calls; one call at a time per device.
 - No screen sharing, group calls or public connection helpers yet (Phase 3).
 - A call doesn't survive a Newbound restart.
-- Ringing needs a Calls tab open on the device being called (the phone app,
-  later, will ring without one).
+- Ringing needs at least one Newbound page open in the browser (Calls, or any
+  app with ⌂). Peerchat, Files and Nebula get ⌂ separately. With the browser
+  closed nothing rings (the phone app, later, will ring without one).
+- The notification's Answer / Decline buttons need Chrome or Edge; Firefox
+  and Safari show the notification without them (a click still answers).

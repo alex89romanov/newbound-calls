@@ -149,3 +149,20 @@ cards, one pane at a time under 640 px. The `calls:tile` control is a 150 px ico
 - An end card left on screen gives way to a new incoming call.
 - The first-run independent review's 13 findings were fixed or answered; see the README's
   "Notes for Marc" for the two that belong to the platform.
+
+## Ring on any page (2026-12-15)
+
+Alex approved the mockup `docs/mockup-ring-anywhere.html` on 2026-12-15.
+
+| Decision | What |
+|---|---|
+| Where it rings | Every Newbound page with the ⌂ home control. `calls.ring` is a plugin on `app.home`, in the hidden slot `.nb-home-plugins` that a small Newbound change adds. Calls' own page keeps its incoming card. |
+| Banner | Decline (tells the caller), Audio only (video calls), Answer, 🔔 mute (silent, still answerable), ✕ stop ringing here (the caller isn't told; it becomes a missed call). |
+| After | "Call declined", "Answered in another tab" (both fade), or a missed-call card with Call back, which stays until dismissed. |
+| Answer | Leaves `{id, kind, at}` in local storage (`calls.handoff`) and opens `../calls/index.html` in the tab named `nb-calls`. Calls takes it at load if it is under 15 s old and the call still rings. |
+| Ringtone | One tab plays it (Web Locks `calls-ringer`, shared with Calls' page). Mute and stop-ringing are local-storage flags per call, so every tab follows. |
+| Background | Behind other windows: a system notification (tag `calls-<id>`). Through `sw.js` it has Answer / Decline. Answer focuses an open Calls tab and posts the answer to it, or opens Calls with the answer in the Cache (`/calls/handoff`). Decline calls `/calls/decline`. |
+| Alerts | "Turn on alerts" on the banner asks the browser once. |
+| Not local | Opened from another device's address, the banner says to answer on the computer itself and offers Decline only. |
+| Registration | `calls.init` calls `dev.code.set_plugin` once and writes `runtime/calls/ring_plugin_added`, so a plugin removed in Development stays removed. |
+| Not admin | The banner stays silent where the page can't use Calls' commands. |
