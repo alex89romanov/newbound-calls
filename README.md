@@ -3,6 +3,8 @@
 Audio and video calls between [Newbound](https://github.com/mraiser/newbound)
 peers. Pick a peer, press **Audio call** or **Video call**; their Calls rings.
 
+Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md).
+
 Newbound only sets the call up, over the peer network you already have. The
 sound, the picture and the in-call chat go **straight from one browser to the
 other** (WebRTC), encrypted, with no server in the middle — not ours, not
