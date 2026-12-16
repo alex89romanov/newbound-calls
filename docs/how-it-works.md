@@ -10,7 +10,7 @@ Calls is one library, `calls`, with a Rust crate behind its commands. Newbound c
 | `calls.ring` | The ringing banner. Its `plugin` facet puts it in the ⌂ home control (`app.home`, slot `.nb-home-plugins`), so it loads on every page that has ⌂ |
 | `calls.tile` | The **Call** tile for the Peers dashboard (`calls:tile`) |
 
-The app bundle also ships `sw.js`, a service worker that only handles the notification's **Answer** and **Decline** buttons.
+The app bundle also includes `sw.js`, a service worker that only handles the notification's **Answer** and **Decline** buttons.
 
 ### Page commands (admin only)
 
@@ -19,13 +19,13 @@ The app bundle also ships `sw.js`, a service worker that only handles the notifi
 | `peers` | Every known peer: `{id, name, connected, allow, admin, last, missed}` |
 | `check(peer)` | Asks the peer's `hello` door: `ok`, `offline`, `not_allowed`, `not_installed` or `busy` |
 | `call(peer, kind, offer, tab)` | Starts an outgoing call and rings the peer |
-| `answer(id, sdp, tab)` | Answers an incoming call. The first tab wins |
+| `answer(id, sdp, tab)` | Answers an incoming call. If several tabs answer, the first one gets the call |
 | `decline(id)` | Declines an incoming call |
 | `hangup(id, reason)` | Ends a call |
 | `signal(id, type, sdp)` | Sends an ICE-restart offer or answer to the other side |
 | `state(id)` | One call, including its SDP. The page polls it every 3 s during a call |
 | `media(id)` | The page reports that the browsers connected. From here the call counts as answered |
-| `active` | Calls in progress on this device, so a freshly opened tab can show a ringing call |
+| `active` | Calls in progress on this device, so a newly opened tab can show a ringing call |
 | `history(peer)` | History, newest first; all peers when `peer` is empty. Marks missed calls as seen |
 | `save_chat(id, chat)` | Stores the call's chat in its history row, only when the setting is on |
 | `settings`, `set_setting(key, value)` | `save_chat` and `ring_sound` |
@@ -36,13 +36,13 @@ The app bundle also ships `sw.js`, a service worker that only handles the notifi
 
 ### Doors (called by other peers)
 
-Doors are the commands another Newbound calls over the peer link with `peer.service.exec`. Their readers are `["calls"]`.
+Doors are the commands that another Newbound device runs on this one over the peer link, with `peer.service.exec`. Their readers are `["calls"]`.
 
 | Door | Does |
 |---|---|
 | `hello` | Answers `calls <version> idle` or `busy` |
 | `ring(id, kind, offer)` | An incoming call. Replies `RINGING`, `BUSY`, or `GLARE` when both sides are calling each other |
-| `answered(id, answer)` | The other side answered my call |
+| `answered(id, answer)` | The other side answered this device's call |
 | `remote_hangup(id, reason)` | The other side hung up, cancelled or declined |
 | `remote_signal(id, type, sdp)` | An ICE-restart offer or answer |
 
@@ -54,17 +54,17 @@ Doors are the commands another Newbound calls over the peer link with `peer.serv
 4. A tab answers with `calls.answer`. The answer goes back through the caller's `answered` door.
 5. The browsers connect directly. The page reports `media`, and the call counts as answered from then.
 
-The DTLS key fingerprints are inside the SDP, which travels over Newbound's authenticated, encrypted peer link. So nobody can sit in the middle of the WebRTC encryption.
+The DTLS key fingerprints are inside the SDP, which travels over Newbound's authenticated, encrypted peer link. So nobody between the two browsers can swap in their own keys and decrypt the call.
 
 Chat is a negotiated data channel (`id 0` on both sides), so it needs no extra signaling.
 
 **Reconnect.** When ICE is `disconnected` for more than 3 s or `failed`, the caller restarts ICE: a new offer goes through `signal` / `remote_signal`, and the other page answers the same way. After 30 s without success the call ends as lost.
 
-**Over the internet.** Two devices in the same Nebula network see each other's Nebula address as a host candidate, so a Nebula call is a direct call too. With no working candidate pair, the call ends with a plain reason.
+**Over the internet.** Two devices in the same Nebula network see each other's Nebula address as a host candidate, so a Nebula call is a direct call too. With no working candidate pair, the call ends and the page shows the reason in plain words.
 
-**Glare.** If both devices call each other at once, the device with the smaller call id keeps its call. The other drops its own and lets the incoming one ring.
+**Glare.** If both devices call each other at once, the device with the smaller call id keeps its call. The other cancels its own call and lets the incoming one ring.
 
-**Ringing on other pages.** The banner polls `active` / `state` and listens for `CALL`. **Answer** leaves `{id, kind, at}` in local storage (`calls.handoff`) and opens Calls in the tab named `nb-calls`, which answers if the hand-off is under 15 s old and the call is still ringing. One tab plays the ringtone, using the Web Lock `calls-ringer`. Mute and stop-ringing are local-storage flags per call, so every tab follows them. The notification's **Answer** brings an open Calls tab forward, or opens Calls with the answer left in the Cache (`/calls/handoff`). A hand-off is only taken from this origin, so a link can't answer a call.
+**Ringing on other pages.** The banner polls `active` / `state` and listens for `CALL`. **Answer** leaves `{id, kind, at}` in local storage (`calls.handoff`) and opens Calls in the tab named `nb-calls`, which answers if the hand-off is under 15 s old and the call is still ringing. One tab plays the ringtone, using the Web Lock `calls-ringer`. Mute and stop-ringing are local-storage flags per call, so every tab follows them. The notification's **Answer** switches to an open Calls tab, or opens Calls with the hand-off stored in the Cache API (`/calls/handoff`). A hand-off is only taken from this origin, so a link can't answer a call.
 
 The page polls as well as listening to events, because `api.js` doesn't reconnect its websocket. It checks its own call every 3 s (which also tells the server the page is alive) and `active` every 5 s when idle.
 
@@ -107,7 +107,7 @@ Any other key is refused with "unknown setting".
 | What | Value | Where it's set |
 |---|---|---|
 | Caller's page gives up on an unanswered call | 45 s | `RING_MS` in `calls.calls` JS |
-| Server ends a ringing call (if the page vanished) | 60 s | `RING_MS` in `about.rs` |
+| Server ends a ringing call (if the page was closed) | 60 s | `RING_MS` in `about.rs` |
 | Answered, but the browsers never connect | 20 s | `CONNECT_MS` in JS |
 | Reconnect window after a drop | 30 s | `RECONNECT_MS` in JS |
 | ICE gathering cap | 3 s | `ICE_WAIT_MS` in JS |
@@ -116,7 +116,7 @@ Any other key is refused with "unknown setting".
 | Rings per peer per minute | 6 | `MAX_RINGS_PER_MIN` |
 | History rows | 500 | `MAX_HISTORY` |
 
-Other limits: one-to-one calls, one call at a time per device, and a call doesn't survive a Newbound restart. Ringing needs an open Newbound page with Calls or ⌂. The notification's buttons need Chrome or Edge.
+Other limits: one-to-one calls, one call at a time per device, and restarting Newbound ends any call in progress. Ringing needs an open Newbound page with Calls or ⌂. The notification's buttons need Chrome or Edge.
 
 ## Feature checks
 
@@ -135,13 +135,13 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-09` | Block the network path between A and B; call | Call ends with **Couldn't connect** and the reason | E11 |
 | `CALLS-10` | On B open another app with ⌂ (not Calls); call B | The banner rings on that page | E19 |
 | `CALLS-11` | Press **Answer** on the banner | Calls opens and the call connects | E19 |
-| `CALLS-12` | Press ✕ on the banner | Ringing stops on B, A keeps ringing; then B shows a missed call with **Call back** | E21 |
+| `CALLS-12` | Press ✕ on the banner | Ringing stops on B, A's call keeps ringing; then B shows a missed call with **Call back** | E21 |
 | `CALLS-13` | Two Newbound tabs open on B; call B; silence one | One tab plays the ringtone; silencing one silences both | E23 |
 | `CALLS-14` | No Calls tab open on B; B's Newbound behind other windows; call B | System notification; in Chrome, **Answer** opens Calls and connects | E24 |
-| `CALLS-15` | On B, Settings → Alerts → **Incoming calls** off; call B | No banner on other pages; Calls on B still rings; a missed call lands in "While you were away" | E26, P08b |
+| `CALLS-15` | On B, Settings → Alerts → **Incoming calls** off; call B | No banner on other pages; Calls on B still rings; a missed call appears in "While you were away" | E26, P08b |
 | `CALLS-16` | During a call, use each button | Mute, camera, devices, chat and hang up each work | E02, E03 |
 | `CALLS-17` | Mute and turn the camera off on A | B shows A muted and camera off | E03 |
-| `CALLS-18` | Point at **Direct · encrypted** | Tooltip shows the path | *none* |
+| `CALLS-18` | Hold the mouse over **Direct · encrypted** | Tooltip shows the route | *none* |
 | `CALLS-19` | During a call, cut the network path for under 30 s, then restore it | "Reconnecting…", then the call continues | E10 |
 | `CALLS-20` | Chat during a call, hang up, open Peerchat | The chat isn't in Peerchat | *none* |
 | `CALLS-21` | Make more than 500 calls | History keeps the newest 500 | *none* |
