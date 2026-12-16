@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E25.
+// camera and microphone, real WebRTC calls between them. E01-E28.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -575,6 +575,48 @@ async function main() {
     await until('the banner', async () => (await banner(tr)).includes('Audio call'), 15000);
     await ta.click('[data-act="hangup"]');
     await until('the banner goes', async () => !(await banner(tr)).includes('Audio call'), 10000);
+  });
+
+  // ---- Calls 6: the ctl channel (share screen, groups and recording build on it)
+  const cv = (t, expr) => t.eval(`(function(){var c=${ROOT}.CALLS.call; return c ? (${expr}) : null})()`);
+  async function liveVideoCall() {
+    await reset();
+    await aCalls('video');
+    await until('b rings', async () => (await st(tb)).incoming, 15000);
+    await tb.click('[data-act="accept"]');
+    await until('both live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
+  }
+
+  await test('E27 Calls 6 on both sides: a track added mid-call travels over ctl, not the signal door', async () => {
+    await liveVideoCall();
+    await until('both know the other is Calls 6', async () => (await cv(ta, 'c.peerV')) == 6 && (await cv(tb, 'c.peerV')) == 6, 10000);
+    const id = (await st(ta)).id;
+    const sig0 = (await api(A, '/calls/state?id=' + id)).data.signal;
+    assert((await cv(tb, 'c.remote.getVideoTracks().length')) == 1, 'b has one remote video track to begin with');
+    await ta.eval(`(function(){var c=${ROOT}.CALLS.call; var cv=document.createElement('canvas'); cv.width=320; cv.height=180; var g=cv.getContext('2d'), n=0;
+      window.__e27 = setInterval(function(){ g.fillStyle = (n++ % 2) ? '#f0a63c' : '#56a3d9'; g.fillRect(0, 0, 320, 180); }, 100);
+      var s = cv.captureStream(10); c.pc.addTrack(s.getVideoTracks()[0], s); return 1})()`);
+    await until('b receives a second video track', async () => (await cv(tb, 'c.remote.getVideoTracks().length')) == 2, 10000);
+    await until('frames on the new track', async () => (await tb.eval(`(async function(){var c=${ROOT}.CALLS.call, s=await c.pc.getStats(), n=0; s.forEach(function(x){ if(x.type=='inbound-rtp'&&x.kind=='video') n++; }); return n})()`)) >= 2, 10000);
+    const sig1 = (await api(A, '/calls/state?id=' + id)).data.signal;
+    assert(sig1 == sig0, 'no renegotiation went through the signal door: ' + sig0 + ' then ' + sig1);
+    assert((await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 'the call stays live');
+    await ta.eval('clearInterval(window.__e27)');
+    await ta.click('[data-act="hangup"]');
+  });
+
+  await test('E28 against an older Calls (no ctl): the call works and the newer side knows', async () => {
+    await tb.eval("localStorage.setItem('calls.no_ctl', '1')");
+    try {
+      await liveVideoCall();
+      await until('a counts b as older (no hi within 3 s)', async () => (await cv(ta, 'c.peerV')) === 0, 8000);
+      assert((await cv(tb, 'c.ctl')) === null, 'b plays an older Calls: no ctl channel');
+      await until('video frames both ways', async () => { const ma = await media(ta), mb = await media(tb); return ma.video > 20 && mb.video > 20; }, 20000);
+      assert((await cv(ta, 'c.negPending')) === false, 'nothing waits to renegotiate');
+      await ta.click('[data-act="hangup"]');
+    } finally {
+      await tb.eval("localStorage.removeItem('calls.no_ctl')");
+    }
   });
 }
 

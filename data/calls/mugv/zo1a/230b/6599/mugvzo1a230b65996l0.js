@@ -11,7 +11,12 @@ var CONNECT_MS = 20000;     // answered but no media path: give up
 var RECONNECT_MS = 30000;   // a dropped call gets this long to come back
 var ICE_WAIT_MS = 3000;     // gathering cap (host candidates only: fast)
 try { if (+localStorage.getItem('calls.ring_ms') > 0) RING_MS = +localStorage.getItem('calls.ring_ms'); } catch (e) {}
-var HANDOFF_MS = 15000;     // an Answer clicked on another Newbound page (calls.ring) waits this long for us
+var HANDOFF_MS = 15000;
+// Calls 6: every connection has a second data channel, `ctl`, for renegotiation
+// and the newer features. Both sides send {t:'hi', v} when it opens; an older
+// Calls has no ctl and says nothing, so after HI_WAIT_MS it counts as old.
+var CALLS_V = 6;
+var HI_WAIT_MS = 3000;     // an Answer clicked on another Newbound page (calls.ring) waits this long for us
 // The ring banner on other pages opens this tab by name, so a Calls tab it
 // opened before is reused rather than a new one each time. Only a top-level
 // tab (not Development's preview frame), and only while Calls is in it.
@@ -238,7 +243,8 @@ function waitIce(pc){
 function newCall(o){
   return { id: o.id || null, peer: o.peer, name: o.name || nameOf(o.peer), kind: o.kind, dir: o.dir, phase: o.phase,
            mic: true, cam: o.kind == 'video', chatOpen: false, msgs: [], unread: 0, start: 0, sigSeen: 0,
-           timers: {}, pc: null, dc: null, stream: null, remote: null, reason: '', detail: '', quality: 3 };
+           timers: {}, pc: null, dc: null, stream: null, remote: null, reason: '', detail: '', quality: 3,
+           ctl: null, peerV: null, polite: o.dir == 'in', makingOffer: false, negPending: false };
 }
 function clearTimers(c){ for (var k in c.timers) { clearTimeout(c.timers[k]); clearInterval(c.timers[k]); } c.timers = {}; }
 
@@ -268,7 +274,71 @@ function makePC(c){
     attachRemote(c);
   };
   pc.oniceconnectionstatechange = function(){ onIce(c); };
+  // Tests set calls.no_ctl to play an older Calls, which has no ctl channel.
+  if (store('no_ctl') != '1') {
+    c.ctl = pc.createDataChannel('ctl', { negotiated: true, id: 1 });
+    c.ctl.onopen = function(){
+      ctlSend(c, { t: 'hi', v: CALLS_V });
+      c.timers.hi = setTimeout(function(){ if (c.peerV == null) { c.peerV = 0; if (S.call === c) renderCall(); } }, HI_WAIT_MS);
+    };
+    c.ctl.onmessage = function(e){ onCtl(c, e.data); };
+  }
+  pc.onnegotiationneeded = function(){ if (c.start) negotiate(c); };
   return pc;
+}
+
+// ---- the control channel (Calls 6)
+function ctlSend(c, m){
+  if (!c.ctl || c.ctl.readyState != 'open') return false;
+  try { c.ctl.send(JSON.stringify(m)); return true; } catch (e) { return false; }
+}
+// The newer features need Calls 6 on both sides.
+function newOK(c){ return !!c && c.peerV >= CALLS_V; }
+// ctl travels over the call's own media path: use it only while that path is up.
+// A dropped call restarts through the signal door instead (restartIce).
+function ctlReady(c){
+  var s = c.pc && c.pc.iceConnectionState;
+  return newOK(c) && !!c.ctl && c.ctl.readyState == 'open' && (s == 'connected' || s == 'completed');
+}
+function onCtl(c, data){
+  if (S.call !== c) return;
+  var m; try { m = JSON.parse(data); } catch (x) { return; }
+  if (!m || typeof m.t != 'string') return;
+  if (m.t == 'hi') {
+    var v = Math.floor(+m.v) || 0;
+    clearTimeout(c.timers.hi); delete c.timers.hi;
+    if (c.peerV !== v) { c.peerV = v; renderCall(); }
+    if (c.negPending) negotiate(c);
+    return;
+  }
+  if (m.t == 'sdp' && m.d && (m.d.type == 'offer' || m.d.type == 'answer') && typeof m.d.sdp == 'string') onCtlSdp(c, m.d);
+}
+// Renegotiation while connected ("perfect negotiation"): either side may offer;
+// when both offer at once, the side that answered the call (polite) gives way.
+function negotiate(c){
+  if (S.call !== c || !c.pc || c.pc.signalingState == 'closed') return;
+  if (!ctlReady(c)) { c.negPending = true; return; }
+  c.negPending = false;
+  c.makingOffer = true;
+  var pc = c.pc;
+  pc.createOffer()
+    .then(function(o){ if (pc.signalingState != 'stable') return; return pc.setLocalDescription(o); })
+    .then(function(){ if (pc.localDescription && pc.signalingState == 'have-local-offer') ctlSend(c, { t: 'sdp', d: { type: 'offer', sdp: pc.localDescription.sdp } }); })
+    .catch(function(){})
+    .then(function(){ c.makingOffer = false; });
+}
+function onCtlSdp(c, d){
+  var pc = c.pc; if (!pc || pc.signalingState == 'closed') return;
+  var collision = d.type == 'offer' && (c.makingOffer || pc.signalingState != 'stable');
+  if (collision && !c.polite) return;   // ours wins; theirs is dropped
+  var ready = collision && pc.signalingState == 'have-local-offer'
+    ? pc.setLocalDescription({ type: 'rollback' }).then(function(){ return pc.setRemoteDescription(d); })
+    : pc.setRemoteDescription(d);
+  ready.then(function(){
+    if (d.type != 'offer') return;
+    return pc.createAnswer().then(function(a){ return pc.setLocalDescription(a); })
+      .then(function(){ ctlSend(c, { t: 'sdp', d: { type: 'answer', sdp: pc.localDescription.sdp } }); });
+  }).catch(function(){});
 }
 
 function onIce(c){
@@ -280,6 +350,7 @@ function onIce(c){
     if (!c.start) { c.start = Date.now(); if (c.id) send_media(c.id, function(){}); }
     if (c.phase != 'live') { c.phase = 'live'; renderCall(); }
     watchQuality(c);
+    if (c.negPending) negotiate(c);
   }
   else if (s == 'disconnected') {
     if (c.phase == 'live' && !c.timers.drop) c.timers.drop = setTimeout(function(){ delete c.timers.drop; reconnect(c); }, 3000);
