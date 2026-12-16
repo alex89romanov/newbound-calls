@@ -182,3 +182,27 @@ On a Newbound with Alerts (mraiser/newbound#76, merged 2026-12-16). Nothing chan
 | Turn on alerts | The banner's link goes through `NBAlerts.ask()`. |
 | Tests | P08b (peers.rs) checks both missed calls land in Alerts; E26 the switch. Both skip on an older Newbound. |
 
+
+## Calls 6: the control channel and share screen (2026-12-16)
+
+Alex approved the mockup `~/Desktop/newbound-work/specs/calls-next/mockup-call-screen.html` on
+2026-12-16; the full plan (groups, recording, AI notes, phone) is
+`~/Desktop/newbound-work/specs/calls-next/SPEC.md`. These are phases C0, C1 and Q1 as built.
+
+| What | How |
+|---|---|
+| Version | `hello` says `calls 6` (the `VERSION` constant was "1"). |
+| `ctl` channel | A second negotiated data channel, `id: 1`, next to `chat` (`id: 0`). JSON messages `{t: 'hi' \| 'sdp' \| 'share', …}`. |
+| Who is new | Each page sends `{t:'hi', v:6}` when `ctl` opens. No `hi` within 3 s = an older Calls (`c.peerV = 0`). `newOK(c)` gates the new features. Test hook: `localStorage calls.no_ctl = 1` plays an older Calls. |
+| Renegotiation | Perfect negotiation over `ctl`, only while connected (`ctlReady`). Polite = the side that answered. `onnegotiationneeded` before the call first connects is ignored (the first offer/answer covers it); a need while `ctl` isn't ready waits (`negPending`) until it is. |
+| ICE restart | Unchanged: through the `signal` door. `ctl` rides the path that just dropped, so a message sent on it then is lost. |
+| Share button | Shown where `getDisplayMedia` exists (not on phones). Disabled until the call is live and the other side's version is known, and while the other side shares. `getDisplayMedia` is called straight from the click (Safari needs the gesture). Video only, `contentHint: 'detail'`. |
+| Sending | The first share adds one transceiver (`sendonly`, with the screen's stream). Later shares `replaceTrack` on it; Stop `replaceTrack(null)`. No new SDP lines after the first share. |
+| Telling | `{t:'share', on, stream}`: the stream id the other side sees (the first share's). |
+| Receiving | The other side's first stream is its camera (`camSid`); any other stream goes to `c.extra[id]` and never into the camera's element. The share message and `ontrack` may come in either order. |
+| Layout | Others: the screen in `.cl-screen` big, both cameras small on the right; `.cl-call.present`. The sharer: a "You're showing your screen to <name>" card with Stop sharing, and a "You're sharing · Stop" pill in the top bar. The narrow layout (a CSS container query on `.cl-stage`, so it also applies with chat open in a small window): the screen on top, the cameras in a row above the controls, the Direct badge hidden. |
+| Stop | Our button, the pill, the card, or the browser's own bar (`ended`). |
+| One at a time | Share waits while the other side shares. If both start at once, the side that answered stops and sees "<name> is already sharing." |
+| Messages | Older Calls: "<name>'s Calls is older. Ask them to update to share your screen." A Mac blocking screen recording: where to allow it. Cancelling the picker says nothing. |
+| Keyboard | While the call screen is up, the list and peer pane behind it are `inert`, so Tab stays in the call (fixed in Q1; older than Calls 6). |
+| Tests | E27 (a track mid-call over `ctl`, the door untouched), E28 (older Calls), E29 (share, stop, share again, stop from the browser's bar). QA: 86 shots clean at 1440, 1024, 768, 390 and 200%. Not tested: a real Mac's permission prompt, Safari, Firefox, two people pressing Share at the same instant. |
