@@ -51,6 +51,21 @@ async function allFlow(pages, n, what) {
   });
 }
 async function shot(t, name) { await t.shot(join(OUT, name + '.png')); }
+// The grid: one tile per person, every other person's video playing.
+const tiles = (t) => t.eval(`Array.from(${ROOT}.querySelectorAll('.cl-grid .cl-tile')).map(function(e){var v=e.querySelector('video'); return {k:e.getAttribute('data-tile'), w:v.videoWidth, cam:!e.classList.contains('camoff'), name:e.querySelector('.cl-tnm').textContent, box:[Math.round(e.offsetWidth),Math.round(e.offsetHeight)]};})`);
+// Screens at 1440 and 390, with the People panel too.
+async function shots(t, name) {
+  if (await t.eval(`!${ROOT}.querySelector('.cl-people').hidden`)) await t.click('.cl-people [data-act="people"]');
+  for (const [w, h, m] of [[1440, 900, false], [390, 844, true]]) {
+    await t.size(w, h, m); await sleep(600);
+    await shot(t, `${name}-${w}`);
+    await t.click(w < 600 ? '[data-act="more"]' : '[data-act="people"]');
+    if (w < 600) { await sleep(200); await shot(t, `${name}-${w}-more`); await t.click('.cl-sheet [data-act="people"]'); }
+    await sleep(400); await shot(t, `${name}-${w}-people`);
+    await t.click('.cl-people [data-act="people"]'); await sleep(200);
+  }
+  await t.size(1280, 800);
+}
 async function add(t, who) {
   await until('the People button', () => t.eval(`!!${ROOT}.querySelector('[data-act="people"]')`), 10000);
   if (!(await t.eval(`!${ROOT}.querySelector('.cl-people').hidden`))) await t.click('[data-act="people"]');
@@ -93,7 +108,11 @@ async function main() {
     const ra = (await api(A, '/calls/active')).data, rb = (await api(B, '/calls/active')).data;
     assert(ra.length == 2 && ra.every((x) => x.room), "a's two legs Newbound rang belong to the room: " + JSON.stringify(ra.map((x) => x.room)));
     assert(rb.length == 1 && rb[0].room, "b's one leg is in the room too");
-    await shot(ta, 'G01-a'); await shot(tc, 'G01-c');
+    const ga = await tiles(ta);
+    assert(ga.length == 3 && ga.filter((x) => x.k != 'me').every((x) => x.w > 0 && x.cam), "a's grid: three tiles, the other two playing video: " + JSON.stringify(ga));
+    assert(new Set(ga.map((x) => x.box.join('x'))).size == 1, 'every tile the same size: ' + JSON.stringify(ga.map((x) => x.box)));
+    assert((await ta.eval(`${ROOT}.querySelector('.cl-cname').textContent`)).includes('3 people'), 'the top bar says how many');
+    await shots(ta, 'G01-a'); await shot(tc, 'G01-c');
     await hangAll([ta, tb, tc]);
     await until('nothing going on', async () => {
       for (const n of [A, B, C]) if ((await api(n, '/calls/active')).data.length) return false;
@@ -111,7 +130,9 @@ async function main() {
     await Promise.all([tc.click('[data-act="accept"]'), td.click('[data-act="accept"]')]);
     await allFlow([ta, tb, tc, td], 3, 'everyone connected to everyone');
     for (const t of [ta, tb, tc, td]) console.log('     ' + (await summary(t)));
-    await shot(ta, 'G02-a-people');
+    const gd = await tiles(td);
+    assert(gd.length == 4 && gd.filter((x) => x.k != 'me').every((x) => x.w > 0), "d's grid: four tiles, three playing: " + JSON.stringify(gd));
+    await shots(ta, 'G02-a');
     await hangAll([ta, tb, tc, td]);
   });
 }

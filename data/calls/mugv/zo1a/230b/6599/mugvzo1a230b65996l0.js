@@ -40,6 +40,8 @@ var P = {
   in: '<path d="M17 7 7 17m0-8v8h8"/>',
   out: '<path d="M7 17 17 7m-8 0h8v8"/>',
   send: '<path d="M4 12 20 4l-4 16-4-7Z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
   present: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 13V7.5M9 10l3-3 3 3"/>',
   stopshare: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9.5 7.5l5 5m0-5-5 5"/>'
@@ -105,7 +107,7 @@ function checkPeer(p){
   S.check[p] = { state: 'checking', at: Date.now() };
   renderMain();
   send_check(p, function(r){
-    S.check[p] = { state: ok(r) && r.data ? r.data.state : 'error', detail: ok(r) && r.data ? r.data.detail : (r && r.msg), at: Date.now() };
+    S.check[p] = { state: ok(r) && r.data ? r.data.state : 'error', detail: ok(r) && r.data ? r.data.detail : (r && r.msg), version: ok(r) && r.data ? r.data.version : '', at: Date.now() };
     if (S.sel == p) renderMain();
   });
 }
@@ -784,24 +786,146 @@ function legAudio(c, L){
   if (!a) { a = document.createElement('audio'); a.autoplay = true; a.hidden = true; a.setAttribute('data-leg', L.peer); box.appendChild(a); }
   if (a.srcObject !== L.remote) { a.srcObject = L.remote; var spk = store('spk'); if (spk && a.setSinkId) a.setSinkId(spk).catch(function(){}); }
 }
-// The temporary People panel (C5 brings the designed one).
+// ---------------------------------------------------------------- the group screen (Calls 6, C5)
+function isGroup(c){ return !!c && (!!c.room || legList(c).length > 1); }
+function hueOf(id){ var h = 0; for (var i = 0; i < (id || '').length; i++) h = (h * 31 + id.charCodeAt(i)) % 360; return h; }
+function groupTitle(c){
+  var n = legList(c).map(function(L){ return L.name; });
+  return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+}
+// Narrow call area (a phone, or chat open in a small window): fewer buttons, the rest under More.
+function narrowNow(){ var st = q('.cl-stage'); return !!st && st.clientWidth < 560; }
+function legVideoOn(L){
+  if (!L.remote || L.remoteCam === false) return false;
+  return L.remote.getVideoTracks().some(function(t){ return t.readyState == 'live' && !t.muted; });
+}
+function legStatus(c, L){
+  if (L.dropped) return 'Reconnecting…';
+  if (!L.start) return L.invitee && !L.answered ? 'Ringing…' : 'Connecting…';
+  return '';
+}
+// One tile per person, kept in place between redraws (so videos don't restart).
+function renderGrid(c){
+  var box = q('.cl-grid'), root = q('.cl-call');
+  if (!box || !root) return;
+  var on = c.phase != 'ended' && isGroup(c) && !(c.share == 'me' || theirScreen(c));
+  root.classList.toggle('group', on);
+  box.hidden = !on;
+  if (!on) { Array.from(box.querySelectorAll('video')).forEach(function(v){ v.srcObject = null; }); box.innerHTML = ''; return; }
+  var hasCam = c.stream && c.stream.getVideoTracks().length;
+  var want = [{ key: 'me', name: 'You', stream: c.stream, cam: !!(hasCam && c.cam), mic: c.mic, h: hueOf(S.me), st: '' }]
+    .concat(legList(c).map(function(L){ return { key: L.peer, name: L.name, stream: L.remote, cam: legVideoOn(L), mic: L.remoteMic !== false, h: hueOf(L.peer), st: legStatus(c, L) }; }));
+  Array.from(box.children).forEach(function(el){
+    if (!want.some(function(w){ return w.key == el.getAttribute('data-tile'); })) { var v = el.querySelector('video'); if (v) v.srcObject = null; el.remove(); }
+  });
+  want.forEach(function(w){
+    var el = box.querySelector('[data-tile="'+w.key+'"]');
+    if (!el) {
+      el = document.createElement('div');
+      el.setAttribute('data-tile', w.key);
+      el.innerHTML = '<video autoplay playsinline muted></video><div class="cl-tava" aria-hidden="true"></div><div class="cl-tst"></div><span class="cl-tnm"></span>';
+      box.appendChild(el);
+    }
+    el.className = 'cl-tile' + (w.key == 'me' ? ' me' : '') + (w.cam && !w.st ? '' : ' camoff') + (w.st ? ' waiting' : '');
+    el.style.setProperty('--h', w.h);
+    var v = el.querySelector('video');
+    if (v.srcObject !== (w.stream || null)) v.srcObject = w.stream || null;
+    el.querySelector('.cl-tava').textContent = initial(w.name);
+    el.querySelector('.cl-tst').textContent = w.st;
+    el.querySelector('.cl-tnm').innerHTML = (w.mic ? '' : ic('micoff')) + esc(w.name);
+    el.setAttribute('aria-label', w.name + (w.mic ? '' : ', muted') + (w.st ? ', ' + w.st : ''));
+  });
+  layoutGrid();
+}
+// Each tile gets the largest size that fits: 16:9 on desktop, 3:4 in a narrow call area.
+function layoutGrid(){
+  var box = q('.cl-grid');
+  if (!box || box.hidden) return;
+  var tiles = box.children, n = tiles.length, W = box.clientWidth, H = box.clientHeight, gap = 10;
+  if (!n || !W || !H) return;
+  var ar = narrowNow() ? 3 / 4 : 16 / 9, best = 0;
+  for (var cols = 1; cols <= n; cols++) {
+    var rows = Math.ceil(n / cols), w = Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows) * ar);
+    if (w > best) best = w;
+  }
+  best = Math.floor(best) - 1;
+  for (var i = 0; i < n; i++) { tiles[i].style.width = best + 'px'; tiles[i].style.height = Math.floor(best / ar) + 'px'; }
+}
+// What can't be added, and why (the People panel's Add list).
+function addWhy(c, p){
+  if (!p.connected) return 'Offline';
+  var k = S.check[p.id];
+  if (k && k.state == 'not_allowed') return 'Hasn’t let you call';
+  if (k && k.state == 'not_installed') return 'No Calls app';
+  if (k && k.state == 'busy') return 'On another call';
+  if (k && k.version && +k.version < CALLS_V) return 'Older Calls: ask them to update';
+  if (peopleIn(c) >= groupCap(c)) return 'The call is full';
+  return '';
+}
 function renderPeople(){
   var c = S.call, box = q('.cl-people');
   if (!c || !box) return;
   box.hidden = !(c.peopleOpen && c.phase != 'ended');
   if (box.hidden) return;
-  var inCall = legList(c).map(function(L){
-    return '<div class="cl-pp"><span class="cl-pp-n">'+esc(L.name)+'</span><span class="cl-pp-s">'+(L.start ? 'In the call' : L.invitee && !L.answered ? 'Ringing…' : 'Connecting…')+'</span></div>';
-  }).join('');
-  var full = peopleIn(c) >= groupCap(c);
-  var add = S.peers.filter(function(p){ return !c.legs[p.id]; }).map(function(p){
-    var why = !p.connected ? 'Offline' : full ? 'The call is full' : '';
-    return '<div class="cl-pp"><span class="cl-pp-n">'+esc(p.name)+'</span><span class="cl-pp-s">'+esc(why)+'</span>'
-      + '<button class="cl-btn small" data-act="add" data-peer="'+esc(p.id)+'"'+(why ? ' disabled' : '')+'>Add</button></div>';
+  var row = function(id, name, sub, tail, cls){
+    return '<div class="cl-pp'+(cls || '')+'" style="--h:'+hueOf(id)+'"><span class="cl-pp-ava" aria-hidden="true">'+esc(initial(name))+'</span>'
+      + '<span class="cl-pp-t"><span class="cl-pp-n">'+esc(name)+'</span><span class="cl-pp-s">'+sub+'</span></span>'+(tail || '')+'</div>';
+  };
+  var inCall = row(S.me, 'You', c.host && c.host == S.me ? 'Started the call' : 'In the call', c.mic ? '' : ic('micoff'))
+    + legList(c).map(function(L){
+      var st = legStatus(c, L);
+      var sub = st ? '<span class="'+(st == 'Ringing…' ? 'ring' : '')+'">'+st+'</span>' : (c.host && c.host == L.peer ? 'Started the call' : 'In the call');
+      var tail = L.invitee && !L.answered && L.id ? '<button class="cl-btn small" data-act="cancel-add" data-peer="'+esc(L.peer)+'">Cancel</button>' : (L.remoteMic === false ? ic('micoff') : '');
+      return row(L.peer, L.name, sub, tail);
+    }).join('');
+  var add = S.peers.filter(function(p){ return !c.legs[p.id] && p.id != S.me; }).map(function(p){
+    var why = addWhy(c, p);
+    return row(p.id, p.name, esc(why || 'Online'), '<button class="cl-btn small" data-act="add" data-peer="'+esc(p.id)+'"'+(why ? ' disabled' : '')+'>'+ic('plus')+'Add</button>', why && why != 'The call is full' ? ' dis' : '');
   }).join('');
   box.innerHTML = '<header class="cl-bar"><span class="cl-title">People</span><button class="cl-iconbtn" data-act="people" title="Close" aria-label="Close people">'+ic('close')+'</button></header>'
-    + '<div class="cl-msgs"><div class="lbl">In this call · '+peopleIn(c)+' of '+groupCap(c)+'</div>'+inCall
-    + '<div class="lbl" style="margin-top:14px">Add someone</div>'+(add || '<div class="cl-note">Nobody else to add.</div>')+'</div>';
+    + '<div class="cl-msgs">'
+    + '<div class="cl-pp-sect"><span class="lbl">In this call · '+peopleIn(c)+' of '+groupCap(c)+'</span>'+inCall+'</div>'
+    + '<div class="cl-pp-sect"><span class="lbl">Add someone</span>'+(add || '<div class="cl-note">Nobody else to add.</div>')
+    + '<div class="cl-pp-cap">They ring like any call and join everyone. Video calls fit '+GROUP_VIDEO_MAX+' people; audio-only calls fit '+GROUP_AUDIO_MAX+'.</div></div></div>'
+    + '<div class="cl-pp-foot">Everyone connects to everyone directly: no server in the middle. So each person must be able to reach the others (same network or the same Nebula).</div>';
+}
+// Opening People checks the peers it lists once, for the reasons above.
+function checkForPeople(c){
+  S.peers.forEach(function(p){
+    if (!p.connected || c.legs[p.id] || (S.check[p.id] && Date.now() - S.check[p.id].at < 60000)) return;
+    S.check[p.id] = { state: 'checking', at: Date.now() };
+    send_check(p.id, function(r){
+      S.check[p.id] = { state: ok(r) && r.data ? r.data.state : 'error', version: ok(r) && r.data ? r.data.version : '', at: Date.now() };
+      if (S.call === c) renderPeople();
+    });
+  });
+}
+// The More sheet in a narrow call area.
+function renderSheet(){
+  var c = S.call, box = q('.cl-sheetroot');
+  if (!c || !box) return;
+  if (!(c.sheet && c.phase != 'ended' && c.phase != 'calling')) { box.innerHTML = ''; return; }
+  var row = function(act, icon, t, s, dis){ return '<button class="cl-si" data-act="'+act+'"'+(dis ? ' disabled' : '')+'>'+ic(icon)+'<span class="t">'+t+(s ? '<span class="s">'+s+'</span>' : '')+'</span></button>'; };
+  var theirs = !!c.share && c.share != 'me';
+  box.innerHTML = '<div class="cl-scrim" data-act="more"></div><div class="cl-sheet" role="dialog" aria-label="More"><div class="cl-grab"></div>'
+    + (S.me ? row('people', 'people', 'People', peopleIn(c)+' in the call · add someone') : '')
+    + row('chat', 'chat', 'Chat', c.unread ? 'New message' : '')
+    + (canShare() ? row('share', c.share == 'me' ? 'stopshare' : 'present', c.share == 'me' ? 'Stop sharing' : 'Share screen', theirs ? sharerName(c)+' is sharing' : '', theirs || c.phase != 'live' || c.peerV == null) : '')
+    + row('settings', 'gear', 'Devices', 'Microphone, camera, speaker')
+    + '</div>';
+}
+var CALLRO = null;
+function watchSize(){
+  if (CALLRO) CALLRO.disconnect();
+  var st = q('.cl-stage');
+  if (!st || !window.ResizeObserver) return;
+  CALLRO = new ResizeObserver(function(){
+    var c = S.call; if (!c) return;
+    var n = narrowNow();
+    if (n !== c.narrow) { c.narrow = n; if (!n) c.sheet = false; renderControls(); renderSheet(); renderGrid(c); }
+    layoutGrid();
+  });
+  CALLRO.observe(st);
 }
 
 function startCall(peer, kind){
@@ -993,6 +1117,7 @@ function closeCall(quiet){
   S.call = null;
   if (c) { clearTimers(c); stopStream(c.stream); stopStream(c.screen); legList(c).forEach(closeLegPC); }
   q('.cl-callroot').innerHTML = '';
+  if (CALLRO) { CALLRO.disconnect(); CALLRO = null; }
   setBehind(false);
   if (quiet) return renderMain();
   if (c && !S.sel) select(c.peer);
@@ -1012,11 +1137,12 @@ function openCall(){
   var root = q('.cl-callroot');
   root.innerHTML = '<div class="cl-call" role="dialog" aria-label="Call with '+esc(c.name)+'"><div class="cl-stage">'
     + '<div class="cl-top"></div><div class="cl-banner" hidden></div>'
-    + '<div class="cl-video"><video class="cl-screen" autoplay playsinline muted hidden></video><video class="cl-remote" autoplay playsinline hidden></video><audio class="cl-remote-audio" autoplay hidden></audio><div class="cl-center"></div></div>'
+    + '<div class="cl-video"><div class="cl-grid" hidden></div><video class="cl-screen" autoplay playsinline muted hidden></video><video class="cl-remote" autoplay playsinline hidden></video><audio class="cl-remote-audio" autoplay hidden></audio><div class="cl-center"></div></div>'
     + '<div class="cl-self" hidden><video autoplay playsinline muted></video><div class="cl-off" hidden>'+ic('videooff')+'</div><span class="cl-cap">You</span></div>'
-    + '<div class="cl-ctl"></div></div><aside class="cl-chat" hidden></aside><aside class="cl-chat cl-people" hidden></aside></div>';
+    + '<div class="cl-ctl"></div><div class="cl-sheetroot"></div></div><aside class="cl-chat" hidden></aside><aside class="cl-chat cl-people" hidden></aside></div>';
   if (c.dir == 'out') document.title = 'Calling '+c.name+' — Calls';
   setBehind(true);
+  watchSize();
   renderCall();
 }
 // While the call screen is up, the list and peer pane behind it are out of reach
@@ -1097,6 +1223,8 @@ function renderCall(){
   renderControls();
   renderChat();
   renderPeople();
+  renderGrid(c);
+  renderSheet();
 }
 
 function renderTop(){
@@ -1104,8 +1232,9 @@ function renderTop(){
   if (!c || !top) return;
   if (c.phase == 'ended') { top.innerHTML = ''; return; }
   var t = c.start ? dur((Date.now() - c.start) / 1000) : '';
-  top.innerHTML = '<span class="cl-cname">'+esc(c.name)+'</span>'
-    + (c.remoteMic === false && c.phase != 'calling' ? '<span class="cl-rmute" title="'+esc(c.name)+' is muted" aria-label="'+esc(c.name)+' is muted">'+ic('micoff')+'</span>' : '')
+  var grp = isGroup(c);
+  top.innerHTML = '<span class="cl-cname">'+esc(grp ? groupTitle(c) : c.name)+(grp ? ' <span class="cl-cn">· '+peopleIn(c)+' people</span>' : '')+'</span>'
+    + (!grp && c.remoteMic === false && c.phase != 'calling' ? '<span class="cl-rmute" title="'+esc(c.name)+' is muted" aria-label="'+esc(c.name)+' is muted">'+ic('micoff')+'</span>' : '')
     + '<span class="cl-ctime">'+t+'</span>'
     + (c.share == 'me' ? '<button class="cl-pill" data-act="share" title="Stop sharing your screen">'+ic('present')+'You’re sharing · Stop</button>'
       : c.share && c.share != 'me' && theirScreen(c) ? '<span class="cl-pill">'+ic('present')+esc(sharerName(c))+' is sharing</span>' : '')
@@ -1127,14 +1256,24 @@ function renderControls(){
   }
   var hasCam = c.stream && c.stream.getVideoTracks().length;
   var camTitle = hasCam ? (c.cam ? 'Turn camera off' : 'Turn camera on') : (c.noCamera ? 'No camera found' : c.audioOnly ? 'You answered without your camera' : 'Audio call');
-  ctl.innerHTML =
-      '<div class="cl-rbw"><button class="cl-rb'+(c.mic ? '' : ' off')+'" data-act="mic" aria-pressed="'+(!c.mic)+'" title="'+(c.mic ? 'Mute' : 'Unmute')+'">'+ic(c.mic ? 'mic' : 'micoff')+'</button>'+(c.mic ? 'Mute' : 'Unmute')+'</div>'
-    + '<div class="cl-rbw"><button class="cl-rb'+(hasCam && !c.cam ? ' off' : '')+'" data-act="cam" title="'+camTitle+'"'+(hasCam ? ' aria-pressed="'+(!c.cam)+'"' : ' disabled')+'>'+ic(hasCam && c.cam ? 'video' : 'videooff')+'</button>'+(hasCam && c.cam ? 'Camera' : 'Camera off')+'</div>'
+  var dot = c.unread && !c.chatOpen ? '<span class="cl-dotn" aria-label="New message"></span>' : '';
+  var mic = '<div class="cl-rbw"><button class="cl-rb'+(c.mic ? '' : ' off')+'" data-act="mic" aria-pressed="'+(!c.mic)+'" title="'+(c.mic ? 'Mute' : 'Unmute')+'">'+ic(c.mic ? 'mic' : 'micoff')+'</button>'+(c.mic ? 'Mute' : 'Unmute')+'</div>';
+  var cam = '<div class="cl-rbw"><button class="cl-rb'+(hasCam && !c.cam ? ' off' : '')+'" data-act="cam" title="'+camTitle+'"'+(hasCam ? ' aria-pressed="'+(!c.cam)+'"' : ' disabled')+'>'+ic(hasCam && c.cam ? 'video' : 'videooff')+'</button>'+(hasCam && c.cam ? 'Camera' : 'Camera off')+'</div>';
+  var end = '<div class="cl-rbw"><button class="cl-rb end" data-act="hangup" aria-label="Hang up">'+ic('hang')+'</button>Hang up</div>';
+  c.narrow = narrowNow();
+  if (c.narrow) {
+    // A narrow call area: the rest is under More.
+    ctl.innerHTML = mic + cam
+      + '<div class="cl-rbw"><button class="cl-rb'+(c.sheet ? ' on' : '')+'" data-act="more" aria-expanded="'+!!c.sheet+'" title="More: people, chat, devices">'+ic('more')+dot+'</button>More</div>'
+      + end;
+    return;
+  }
+  ctl.innerHTML = mic + cam
     + (canShare() ? shareButton(c) : '')
     + (S.me ? '<div class="cl-rbw"><button class="cl-rb'+(c.peopleOpen ? ' on' : '')+'" data-act="people" aria-pressed="'+c.peopleOpen+'" title="People: who is in the call, and add someone">'+ic('people')+'<span class="n">'+peopleIn(c)+'</span></button>People</div>' : '')
-    + '<div class="cl-rbw"><button class="cl-rb'+(c.chatOpen ? ' on' : '')+'" data-act="chat" aria-pressed="'+c.chatOpen+'" title="Chat">'+ic('chat')+(c.unread && !c.chatOpen ? '<span class="cl-dotn" aria-label="New message"></span>' : '')+'</button>Chat</div>'
+    + '<div class="cl-rbw"><button class="cl-rb'+(c.chatOpen ? ' on' : '')+'" data-act="chat" aria-pressed="'+c.chatOpen+'" title="Chat">'+ic('chat')+dot+'</button>Chat</div>'
     + '<div class="cl-rbw"><button class="cl-rb" data-act="settings" title="Microphone, camera and speaker">'+ic('gear')+'</button>Devices</div>'
-    + '<div class="cl-rbw"><button class="cl-rb end" data-act="hangup" aria-label="Hang up">'+ic('hang')+'</button>Hang up</div>';
+    + end;
 }
 
 function shareButton(c){
@@ -1535,7 +1674,7 @@ $(ME).on('click', function(e){
   else switch (d.act) {
     case 'back': S.sel = null; renderList(); renderMain(); break;
     case 'recheck': checkPeer(S.sel); break;
-    case 'settings': S.modal = 'settings'; loadSettings(); renderModal(); break;
+    case 'settings': if (S.call && S.call.sheet) { S.call.sheet = false; renderControls(); renderSheet(); } S.modal = 'settings'; loadSettings(); renderModal(); break;
     case 'closemodal': S.modal = null; stopPreview(); renderModal(); break;
     case 'allow':
       var p = peerById(S.sel); if (!p || p.admin) break;
@@ -1553,9 +1692,14 @@ $(ME).on('click', function(e){
     case 'alerts': if ('Notification' in window) Notification.requestPermission().then(function(p){ if (p == 'granted') registerWorker(); renderFoot(); }); break;
     case 'mic': if (S.call && S.call.stream) { S.call.mic = !S.call.mic; S.call.stream.getAudioTracks().forEach(function(t){ t.enabled = S.call.mic; }); sendState(S.call); renderControls(); } break;
     case 'cam': if (S.call && S.call.stream) { S.call.cam = !S.call.cam; S.call.stream.getVideoTracks().forEach(function(t){ t.enabled = S.call.cam; }); sendState(S.call); renderCall(); } break;
-    case 'chat': if (S.call) { S.call.chatOpen = !S.call.chatOpen; S.call.unread = 0; S.call.focusChat = S.call.chatOpen; renderControls(); renderChat(); } break;
-    case 'share': if (S.call) { if (S.call.share == 'me') shareStop(S.call); else shareStart(S.call); } break;
-    case 'people': if (S.call) { S.call.peopleOpen = !S.call.peopleOpen; if (S.call.peopleOpen) S.call.chatOpen = false; renderCall(); } break;
+    case 'chat': if (S.call) { S.call.sheet = false; renderSheet(); if (!S.call.chatOpen && S.call.peopleOpen) { S.call.peopleOpen = false; renderPeople(); } S.call.chatOpen = !S.call.chatOpen; S.call.unread = 0; S.call.focusChat = S.call.chatOpen; renderControls(); renderChat(); } break;
+    case 'share': if (S.call) { if (S.call.sheet) { S.call.sheet = false; renderSheet(); } if (S.call.share == 'me') shareStop(S.call); else shareStart(S.call); } break;
+    case 'people': if (S.call) { S.call.sheet = false; S.call.peopleOpen = !S.call.peopleOpen; if (S.call.peopleOpen) { S.call.chatOpen = false; checkForPeople(S.call); } renderCall(); } break;
+    case 'more': if (S.call) { S.call.sheet = !S.call.sheet; renderControls(); renderSheet(); } break;
+    case 'cancel-add':
+      var cx = S.call, LX = cx && d.peer && cx.legs[d.peer];
+      if (LX && LX.invitee && !LX.answered) { if (LX.id) send_hangup(LX.id, 'cancelled', function(){}); closeLeg(cx, LX); }
+      break;
     case 'add': if (S.call && d.peer) addPerson(S.call, d.peer); break;
     case 'hangup': hangup(); break;
     case 'closecall': closeCall(); break;
