@@ -166,3 +166,19 @@ Alex approved the mockup `docs/mockup-ring-anywhere.html` on 2026-12-15.
 | Not local | Opened from another device's address, the banner says to answer on the computer itself and offers Decline only. |
 | Registration | `calls.init` calls `dev.code.set_plugin` once and writes `runtime/calls/ring_plugin_added`, so a plugin removed in Development stays removed. |
 | Not admin | The banner stays silent where the page can't use Calls' commands. |
+
+## Newbound's Alerts (2026-12-16)
+
+On a Newbound with Alerts (mraiser/newbound#76, merged 2026-12-16). Nothing changes on an older one.
+
+| What | How |
+|---|---|
+| Kinds | `data/calls/_ASSETS/alerts.json`: `calls.ring` "Incoming calls" (on, rings: Alerts asks for permission again after install) and `calls.missed` "Missed calls" (on). |
+| Missed call | `add_history` of a `missed` row fires `app NOTIFY` with `{kind: calls.missed, title: "Missed audio/video call from <name>", url: ../calls/index.html#call=<peer>, tag: calls-missed-<peer>, record_only: true}`: no pop-up (the banner already showed it), only "While you were away". |
+| Incoming calls off | The banner doesn't ring on other pages (`NBAlerts.kinds()` says `calls.ring` is off). Calls' own page still rings. |
+| Alerts turned off in Settings | No system notification from the banner either. |
+| Volume | Ring gain × Alerts volume / 70 % (the default is full ring volume). |
+| No tab can sound | When `NBAlerts.canSound()` is false (no Newbound tab clicked yet), the system notification shows even with the page in front, and the banner says "This page can’t play sound until you click it." |
+| Turn on alerts | The banner's link goes through `NBAlerts.ask()`. |
+| Tests | P08b (peers.rs) checks both missed calls land in Alerts; E26 the switch. Both skip on an older Newbound. |
+
