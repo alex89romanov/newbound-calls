@@ -1,0 +1,130 @@
+// End-to-end, group calls (Calls 6): three and four instances, one headless
+// Chrome each, real WebRTC between every pair. G01-G02.
+//
+// Run it through tests/e2e/run-groups.sh (a private network namespace, as
+// run.sh gives calls.mjs):
+//
+//   CALLS_TEST_HOST=/path/to/newbound-host tests/e2e/run-groups.sh [filter]
+
+import { Browser, until, sleep } from './cdp.mjs';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { api, instance, know, link, ROOT, page, st, selectPeer, workIn } from './lib.mjs';
+
+const OUT = process.env.CALLS_E2E_OUT || mkdtempSync(join(tmpdir(), 'calls-groups-out-'));
+const FILTER = process.argv[2] || '';
+const WORK = mkdtempSync(join(tmpdir(), 'calls-groups-'));
+mkdirSync(OUT, { recursive: true });
+workIn(WORK);
+
+const results = [];
+async function test(name, fn) {
+  if (FILTER && !name.includes(FILTER)) return;
+  const t0 = Date.now();
+  try { await fn(); results.push([name, 'pass']); console.log('ok   ' + name + '  (' + Math.round((Date.now() - t0) / 1000) + ' s)'); }
+  catch (e) { results.push([name, 'FAIL', e.message]); console.log('FAIL ' + name + '\n     ' + e.stack.split('\n').slice(0, 3).join('\n     ')); }
+}
+function assert(c, msg) { if (!c) throw new Error(msg); }
+
+// Every leg of this page's call: who, connected, relayed, frames and audio packets received.
+const legs = (t) => t.eval(`(async function(){var c=${ROOT}.CALLS.call; if(!c) return null; var out=[];
+  for (var k in c.legs){ var L=c.legs[k], v=0, a=0;
+    if (L.pc) { var s = await L.pc.getStats(); s.forEach(function(x){ if(x.type=='inbound-rtp'&&x.kind=='video') v=Math.max(v,x.framesDecoded||0); if(x.type=='inbound-rtp'&&x.kind=='audio') a=Math.max(a,x.packetsReceived||0); }); }
+    out.push({peer:L.peer, name:L.name, start:!!L.start, relayed:!!L.relayed, v:v, a:a}); }
+  return out;})()`);
+const summary = async (t) => JSON.stringify((await legs(t) || []).map((l) => l.name + (l.relayed ? '(r)' : '') + ':' + (l.start ? 'up' : 'down') + ' v' + l.v + ' a' + l.a));
+// Each page connected to each of `others`, with sound and pictures arriving on every leg.
+async function allFlow(pages, n, what) {
+  await until(what, async () => {
+    for (const t of pages) {
+      const ls = await legs(t);
+      if (!ls || ls.length != n || !ls.every((l) => l.start && l.v > 20 && l.a > 20)) return false;
+    }
+    return true;
+  }, 60000).catch(async (e) => {
+    for (const t of pages) {
+      console.log('     ' + (await summary(t)));
+      console.log('       ' + JSON.stringify(await t.eval(`(function(){var S=${ROOT}.CALLS, c=S.call; return c && {me: S.me && S.me.slice(0,8), room: c.room, host: c.host && c.host.slice(0,8), myAt: c.myAt, roster: Object.keys(c.roster).map(function(k){return k.slice(0,8)+'@'+c.roster[k].at}), invited: Object.keys(c.invited).map(function(k){return k.slice(0,8)}), legs: Object.keys(c.legs).map(function(k){var L=c.legs[k]; return k.slice(0,8)+(L.relayed?'r':'')+(L.start?'+':'-')+'/v'+L.peerV;})}})()`)));
+    }
+    throw e;
+  });
+}
+async function shot(t, name) { await t.shot(join(OUT, name + '.png')); }
+async function add(t, who) {
+  await until('the People button', () => t.eval(`!!${ROOT}.querySelector('[data-act="people"]')`), 10000);
+  if (!(await t.eval(`!${ROOT}.querySelector('.cl-people').hidden`))) await t.click('[data-act="people"]');
+  await until('the Add button', () => t.eval(`!!${ROOT}.querySelector('[data-act="add"][data-peer="${who.id}"]:not([disabled])')`), 10000);
+  await t.click(`[data-act="add"][data-peer="${who.id}"]`);
+}
+async function hangAll(pages) {
+  for (const t of pages) await t.eval(`(function(){var r=${ROOT}; var b=r.querySelector('[data-act="hangup"]'); if(b) b.click(); var c=r.querySelector('[data-act="closecall"]'); if(c) c.click(); return 1})()`);
+  await sleep(800);
+  for (const t of pages) await t.eval(`(function(){var r=${ROOT}; var c=r.querySelector('[data-act="closecall"]'); if(c) c.click(); return 1})()`);
+}
+
+const nodes = [], browsers = [], tabs = [];
+async function main() {
+  console.log('work ' + WORK + '\nout  ' + OUT);
+  const names = ['alex-desktop', 'marc-laptop', 'eyevea', 'studio-mac'];
+  for (let i = 0; i < 4; i++) nodes.push(await instance(names[i], 34511 + i));
+  for (const a of nodes) for (const b of nodes) if (a !== b) await know(a, b, ['calls']);
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) await link(nodes[i], nodes[j]);
+  for (let i = 0; i < 4; i++) { const b = await Browser.launch({ name: 'g' + i, extra: ['--no-sandbox'] }); browsers.push(b); tabs.push(await page(b, nodes[i])); }
+  const [A, B, C, D] = nodes, [ta, tb, tc, td] = tabs;
+  const connect = async () => {
+    await selectPeer(ta, B.id);
+    await ta.click('[data-call="video"]');
+    await until('b rings', async () => (await st(tb)).incoming, 15000);
+    await tb.click('[data-act="accept"]');
+    await until('a and b live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
+  };
+
+  await test('G01 a calls b, adds c: c rings, joins, and connects to b through a', async () => {
+    await connect();
+    await add(ta, C);
+    await until('c rings', async () => (await st(tc)).incoming, 15000);
+    const inc = await tc.eval(`${ROOT}.CALLS.incoming`);
+    assert(inc.room && inc.group && inc.group.members.length == 2, 'c is rung into a group with a and b: ' + JSON.stringify(inc.group));
+    await tc.click('[data-act="accept"]');
+    await allFlow([ta, tb, tc], 2, 'all three connected, pictures and sound on every leg');
+    const lb = await legs(tb), lc = await legs(tc);
+    assert(lb.find((l) => l.peer == C.id).relayed && lc.find((l) => l.peer == B.id).relayed, 'b and c connected page to page, through a');
+    const ra = (await api(A, '/calls/active')).data, rb = (await api(B, '/calls/active')).data;
+    assert(ra.length == 2 && ra.every((x) => x.room), "a's two legs Newbound rang belong to the room: " + JSON.stringify(ra.map((x) => x.room)));
+    assert(rb.length == 1 && rb[0].room, "b's one leg is in the room too");
+    await shot(ta, 'G01-a'); await shot(tc, 'G01-c');
+    await hangAll([ta, tb, tc]);
+    await until('nothing going on', async () => {
+      for (const n of [A, B, C]) if ((await api(n, '/calls/active')).data.length) return false;
+      return true;
+    }, 70000);
+    const h = (await api(A, '/calls/history?peer=')).data;
+    assert(h[0].members && h[0].members.length == 2, 'one history row with both members: ' + JSON.stringify(h[0]));
+  });
+
+  await test('G02 four people: a adds c while b adds d at the same moment; all six connections come up', async () => {
+    await sleep(2000);
+    await connect();
+    await Promise.all([add(ta, C), add(tb, D)]);
+    await until('c and d ring', async () => (await st(tc)).incoming && (await st(td)).incoming, 15000);
+    await Promise.all([tc.click('[data-act="accept"]'), td.click('[data-act="accept"]')]);
+    await allFlow([ta, tb, tc, td], 3, 'everyone connected to everyone');
+    for (const t of [ta, tb, tc, td]) console.log('     ' + (await summary(t)));
+    await shot(ta, 'G02-a-people');
+    await hangAll([ta, tb, tc, td]);
+  });
+}
+
+try { await main(); }
+catch (e) { console.log('SETUP FAILED: ' + e.stack); results.push(['setup', 'FAIL', e.message]); }
+finally {
+  for (const t of tabs) for (const l of t.logs.filter((l) => /EXCEPTION/.test(l))) console.log('page: ' + l);
+  for (const b of browsers) await b.close();
+  for (const n of nodes) { try { n.proc.kill('SIGKILL'); } catch (e) {} }
+  await sleep(500);
+  if (!process.env.CALLS_E2E_KEEP) rmSync(WORK, { recursive: true, force: true });
+}
+const failed = results.filter((r) => r[1] != 'pass');
+console.log(`\n${results.length - failed.length}/${results.length} passed` + (failed.length ? '; failed: ' + failed.map((f) => f[0]).join(', ') : ''));
+process.exit(failed.length ? 1 : 0);

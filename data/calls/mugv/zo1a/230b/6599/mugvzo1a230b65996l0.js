@@ -40,6 +40,7 @@ var P = {
   in: '<path d="M17 7 7 17m0-8v8h8"/>',
   out: '<path d="M7 17 17 7m-8 0h8v8"/>',
   send: '<path d="M4 12 20 4l-4 16-4-7Z"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
   present: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 13V7.5M9 10l3-3 3 3"/>',
   stopshare: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9.5 7.5l5 5m0-5-5 5"/>'
 };
@@ -250,7 +251,10 @@ function newCall(o){
            share: null, screen: null,
            // Calls 6 groups: one leg per person (pc, chat, ctl, streams), by peer id. The leg
            // Newbound rang first is the main one (c.peer, c.id). room = '' for a one-to-one call.
-           legs: {}, room: '', host: '', members: [] };
+           legs: {}, room: '', host: '', members: [],
+           // roster: everyone in the room I know of (id -> {id, name, v, at}); invited: who a member
+           // announced (id -> the member); myAt: when I joined, as the person who added me said
+           roster: {}, invited: {}, myAt: 0, peopleOpen: false };
   newLeg(c, { peer: o.peer, name: c.name, id: c.id, dir: o.dir });
   // The main leg's connection, as one-to-one code (and the tests) read it: c.pc, c.remote, c.peerV ...
   LEG_FIELDS.forEach(function(k){
@@ -291,6 +295,7 @@ function closeLeg(c, L){
   closeLegPC(L);
   delete c.legs[L.peer];
   if (c.share == L.peer) c.share = null;
+  var a = q('.cl-video audio[data-leg="'+L.peer+'"]'); if (a) { a.srcObject = null; a.remove(); }
   if (S.call === c) renderCall();
 }
 
@@ -327,7 +332,7 @@ function makePC(c, L){
     // A video track starts muted and unmutes when frames arrive; the other
     // side turning its camera off mutes it again. Redraw on both.
     e.track.onunmute = e.track.onmute = e.track.onended = function(){ if (S.call === c) renderCall(); };
-    attachRemote(c);
+    if (L === mainLeg(c)) attachRemote(c); else legAudio(c, L);
   };
   pc.oniceconnectionstatechange = function(){ onIce(c, L); };
   // Tests set calls.no_ctl to play an older Calls, which has no ctl channel.
@@ -366,10 +371,14 @@ function onCtl(c, L, data){
     clearTimeout(L.timers.hi); delete L.timers.hi;
     if (L.peerV !== v) { L.peerV = v; renderCall(); }
     if (L.negPending) negotiate(c, L);
+    // ctl opens a moment after the connection: who is in the room goes out now.
+    if (c.room && v >= CALLS_V) ctlSend(L, roomMsg(c));
     return;
   }
   if (m.t == 'sdp' && m.d && (m.d.type == 'offer' || m.d.type == 'answer') && typeof m.d.sdp == 'string') onCtlSdp(c, L, m.d);
   if (m.t == 'share') onShareMsg(c, L, !!m.on, typeof m.stream == 'string' ? m.stream.slice(0, 100) : '');
+  if (m.t == 'room') onRoomMsg(c, L, m);
+  if (m.t == 'relay') onRelay(c, L, m);
 }
 
 // ---- share screen (Calls 6): one sharer at a time
@@ -482,6 +491,9 @@ function onIce(c, L){
     if (!c.start) c.start = L.start;
     L.dropped = false;
     if (c.phase != 'live' && !legList(c).some(function(x){ return x.dropped; })) { c.phase = 'live'; }
+    // Someone I added is connected: they join the room with a join time, and everyone hears of it.
+    if (L.invitee && !(c.roster[L.peer] && c.roster[L.peer].at)) c.roster[L.peer] = { id: L.peer, name: L.name, v: L.peerV || 0, at: Date.now() };
+    if (c.room) tellRoom(c);
     renderCall();
     watchQuality(c, L);
     if (L.negPending) negotiate(c, L);
@@ -561,6 +573,237 @@ function watchQuality(c, L){
   }, 3000);
 }
 
+// ---------------------------------------------------------------- groups (Calls 6)
+// Everyone connects to everyone. Newbound rings only the person being added
+// (invite -> their ring_group door). Every other connection is set up page to
+// page: its offer and answer travel as {t:'relay'} over the ctl channel of a
+// member connected to both. For each pair not yet connected, the person who
+// joined later offers (join time `at`, set by whoever added them; ties: the
+// larger id), so two offers for one pair never cross.
+var GROUP_VIDEO_MAX = 4, GROUP_AUDIO_MAX = 8, JOIN_MS = 20000, RELAY_RETRY_MS = 4000;
+var PEER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var ROOM_ID = /^[A-Za-z0-9-]{1,64}$/;
+function groupCap(c){ return c.kind == 'video' ? GROUP_VIDEO_MAX : GROUP_AUDIO_MAX; }
+function peopleIn(c){ return legList(c).length + 1; }
+// Everyone in the room as this page knows it, me included: sent to every leg after any change.
+function rosterOut(c){
+  var out = [];
+  // Connected people and everyone known; not someone still ringing (they join with a time once in).
+  legList(c).forEach(function(L){ var r = c.roster[L.peer]; if (L.start || r) out.push({ id: L.peer, name: L.name, v: L.peerV || 0, at: r ? r.at : 0 }); });
+  Object.keys(c.roster).forEach(function(id){ if (!c.legs[id]) out.push(c.roster[id]); });
+  if (S.me) out.push({ id: S.me, name: '', v: CALLS_V, at: c.myAt || 0 });
+  return out;
+}
+function roomMsg(c){ return { t: 'room', room: c.room, host: c.host, members: rosterOut(c) }; }
+function tellRoom(c){
+  if (!c.room) return;
+  var m = roomMsg(c);
+  legList(c).forEach(function(L){ ctlSend(L, m); });
+}
+function onRoomMsg(c, L, m){
+  if (typeof m.room != 'string' || !ROOM_ID.test(m.room)) return;
+  if (!c.room) {
+    // Someone in this one-to-one call added a person: it is a group call now.
+    if (m.room != c.id && m.room != L.id) return;
+    c.room = m.room; c.host = typeof m.host == 'string' && PEER_ID.test(m.host) ? m.host : '';
+  }
+  if (m.room != c.room) return;
+  if (typeof m.invited == 'string' && PEER_ID.test(m.invited)) c.invited[m.invited] = L.peer;
+  if (Array.isArray(m.members)) {
+    var changed = false;
+    m.members.slice(0, GROUP_AUDIO_MAX + 1).forEach(function(x){
+      if (!x || typeof x.id != 'string' || !PEER_ID.test(x.id)) return;
+      var at = Math.max(0, +x.at || 0);
+      if (x.id == S.me) { if (at > (c.myAt || 0)) { c.myAt = at; changed = true; } return; }
+      var r = c.roster[x.id];
+      var name = (c.legs[x.id] && c.legs[x.id].name) || String(x.name || '').slice(0, 64) || nameOf(x.id);
+      if (!r) { c.roster[x.id] = { id: x.id, name: name, v: Math.max(0, +x.v || 0), at: at }; changed = true; }
+      else if (at > r.at) { r.at = at; changed = true; }
+    });
+    if (changed) tellRoom(c);
+    connectMissing(c);
+  }
+  renderCall();
+}
+// Offer to every member I'm not connected to yet, where I joined later.
+function connectMissing(c){
+  if (c.phase == 'ended' || !S.me || !c.room) return;
+  Object.keys(c.roster).forEach(function(id){
+    if (c.legs[id] || id == S.me) return;
+    var r = c.roster[id], mine = c.myAt || 0;
+    if (!(mine > r.at || (mine == r.at && S.me > id))) return;   // they offer to me
+    if (peopleIn(c) >= groupCap(c)) return;
+    relayOffer(c, r);
+  });
+}
+function addLocalTracks(c, L){
+  if (!c.stream) return;
+  c.stream.getTracks().forEach(function(t){ L.pc.addTrack(t, c.stream); });
+  if (c.kind == 'video' && !c.stream.getVideoTracks().length) L.pc.addTransceiver('video', { direction: 'recvonly' });
+}
+// The members a relay can go through: connected, Calls 6, not the target itself.
+function relayVia(c, L){
+  var ls = legList(c).filter(function(x){ return x !== L && x.start && ctlReady(x); });
+  ls.sort(function(a, b){ return (a.peer == L.via ? -1 : 0) - (b.peer == L.via ? -1 : 0); });
+  return ls.length ? ls[(L.relayTry++ || 0) % ls.length] : null;
+}
+function sendRelay(c, L, sdp){
+  var v = relayVia(c, L);
+  if (v) ctlSend(v, { t: 'relay', to: L.peer, room: c.room, sdp: sdp });
+}
+function relayOffer(c, r){
+  var L = newLeg(c, { peer: r.id, name: r.name, id: null, dir: 'out' });
+  L.relayed = true; L.relayTry = 0; L.via = c.peer;
+  var pc = makePC(c, L);
+  addLocalTracks(c, L);
+  pc.createOffer().then(function(o){ return pc.setLocalDescription(o); })
+    .then(function(){ return waitIce(pc); })
+    .then(function(){
+      if (S.call !== c || c.legs[L.peer] !== L) return;
+      var d = { type: 'offer', sdp: pc.localDescription.sdp };
+      sendRelay(c, L, d);
+      // The member in the middle may not reach them yet (two people added at once): try again.
+      L.timers.relay = setInterval(function(){ if (!L.answered && pc.signalingState == 'have-local-offer') sendRelay(c, L, d); }, RELAY_RETRY_MS);
+    }).catch(function(){ closeLeg(c, L); });
+  L.timers.join = setTimeout(function(){ if (!L.start) joinFailed(c, L); }, JOIN_MS);
+  renderCall();
+}
+function joinFailed(c, L){
+  var name = L.name;
+  closeLeg(c, L);
+  showNote(c, 'Couldn’t connect to '+name+'. Everyone must be able to reach everyone (same network or the same Nebula).');
+}
+// A relayed offer or answer, or one to pass on. L is the leg it arrived on.
+function onRelay(c, L, m){
+  if (!c.room || m.room != c.room) return;
+  var sdp = m.sdp;
+  if (!sdp || (sdp.type != 'offer' && sdp.type != 'answer') || typeof sdp.sdp != 'string' || sdp.sdp.length > 128000) return;
+  if (m.to != null) {
+    // Pass it on. Who it is from is the leg it came on, never what the message says.
+    if (typeof m.to != 'string') return;
+    var T = c.legs[m.to];
+    if (T && T !== L) ctlSend(T, { t: 'relay', from: L.peer, room: c.room, sdp: sdp });
+    return;
+  }
+  var from = m.from;
+  if (typeof from != 'string' || !PEER_ID.test(from) || from == S.me) return;
+  if (sdp.type == 'answer') {
+    var X = c.legs[from];
+    if (X && X.relayed && !X.answered && X.pc && X.pc.signalingState == 'have-local-offer') {
+      X.answered = true;
+      X.pc.setRemoteDescription(sdp).catch(function(){ joinFailed(c, X); });
+    }
+    return;
+  }
+  // An offer: only from someone a member brought into this call.
+  if (!c.roster[from] && !c.invited[from]) return;
+  var N = c.legs[from];
+  if (N) {
+    // Already answered: the answer may have been lost on the way; send it again.
+    if (N.relayed && N.dir == 'in' && N.pc && N.pc.localDescription && N.pc.localDescription.type == 'answer') {
+      ctlSend(L, { t: 'relay', to: from, room: c.room, sdp: { type: 'answer', sdp: N.pc.localDescription.sdp } });
+    }
+    return;
+  }
+  if (peopleIn(c) >= groupCap(c)) return;
+  N = newLeg(c, { peer: from, name: (c.roster[from] && c.roster[from].name) || nameOf(from), id: null, dir: 'in' });
+  N.relayed = true; N.via = L.peer;
+  var pc = makePC(c, N);
+  pc.setRemoteDescription(sdp)
+    .then(function(){ addLocalTracks(c, N); return pc.createAnswer(); })
+    .then(function(a){ return pc.setLocalDescription(a); })
+    .then(function(){ return waitIce(pc); })
+    .then(function(){
+      if (S.call !== c || c.legs[from] !== N) return;
+      ctlSend(L, { t: 'relay', to: from, room: c.room, sdp: { type: 'answer', sdp: pc.localDescription.sdp } });
+    }).catch(function(){ closeLeg(c, N); });
+  N.timers.join = setTimeout(function(){ if (!N.start) joinFailed(c, N); }, JOIN_MS);
+  renderCall();
+}
+// Add someone to this call: Newbound rings them; when they connect, everyone else connects to them.
+function addPerson(c, peer){
+  if (!c || c.phase != 'live' || c.legs[peer] || peer == S.me || !c.stream || !PEER_ID.test(peer)) return;
+  if (!newOK(c)) { var old = legList(c).filter(function(L){ return !legOK(L); })[0] || mainLeg(c); showNote(c, old.name+'’s Calls is older. Ask them to update to add people.'); return; }
+  if (peopleIn(c) >= groupCap(c)) { showNote(c, 'This call is full.'); return; }
+  var room = c.room || c.id;
+  var L = newLeg(c, { peer: peer, name: nameOf(peer), id: null, dir: 'out' });
+  L.invitee = true;
+  var pc = makePC(c, L);
+  addLocalTracks(c, L);
+  renderCall();
+  pc.createOffer().then(function(o){ return pc.setLocalDescription(o); })
+    .then(function(){ return waitIce(pc); })
+    .then(function(){
+      if (S.call !== c || c.legs[peer] !== L) return;
+      send_invite(room, peer, c.kind, pc.localDescription.sdp, TAB, function(r){
+        if (S.call !== c || c.legs[peer] !== L) { if (ok(r) && r.data && r.data.state == 'ringing') send_hangup(r.data.id, 'cancelled', function(){}); return; }
+        if (!ok(r) || !r.data || r.data.state != 'ringing') {
+          closeLeg(c, L);
+          var why = r && r.data && r.data.reason, n = L.name;
+          showNote(c, why == 'busy' ? n+' is in another call.' : why == 'old' ? n+'’s Calls is older. Ask them to update.'
+            : why == 'not_allowed' ? n+' hasn’t let you call.' : why == 'offline' ? n+' is offline.' : (r && r.msg) || 'Couldn’t add '+n+'.');
+          return;
+        }
+        L.id = r.data.id;
+        if (!c.room) { c.room = room; c.host = (r.data.group && r.data.group.host) || ''; }
+        // The others accept this person's connection when it comes (through a member).
+        legList(c).forEach(function(x){ if (x !== L) ctlSend(x, { t: 'room', room: c.room, host: c.host, invited: peer }); });
+        L.timers.ring = setTimeout(function(){
+          if (c.legs[peer] === L && !L.answered) { send_hangup(L.id, 'no_answer', function(){}); closeLeg(c, L); showNote(c, L.name+' didn’t answer.'); }
+        }, RING_MS);
+        renderCall();
+      });
+    }).catch(function(){ closeLeg(c, L); });
+}
+// What Newbound says about a leg it rang that isn't the main one (someone added to the call).
+function legEvent(c, L, d){
+  if (d.state == 'ended') {
+    if (!L.start && L.invitee) {
+      var r = d.reason, n = L.name;
+      showNote(c, r == 'busy' ? n+' is in another call.' : r == 'declined' ? n+' declined.' : r == 'no_answer' || r == 'cancelled' ? n+' didn’t answer.' : n+' couldn’t join.');
+    }
+    closeLeg(c, L);
+    return;
+  }
+  if (d.signal > L.sigSeen) onSignal(c, L);
+  if (L.dir == 'out' && d.state == 'live' && !L.answered) {
+    L.answered = true; clearTimeout(L.timers.ring);
+    send_state(L.id, function(s){
+      if (S.call !== c || c.legs[L.peer] !== L || !ok(s) || !s.data || !s.data.answer) return;
+      L.pc.setRemoteDescription({ type: 'answer', sdp: s.data.answer }).catch(function(){ closeLeg(c, L); });
+    });
+    L.timers.connect = setTimeout(function(){
+      if (c.legs[L.peer] === L && !L.start) { send_hangup(L.id, 'failed', function(){}); closeLeg(c, L); showNote(c, 'Couldn’t connect to '+L.name+'.'); }
+    }, CONNECT_MS);
+  }
+}
+// The sound of everyone but the main leg (whose sound plays in .cl-remote / .cl-remote-audio).
+function legAudio(c, L){
+  var box = q('.cl-video'); if (!box || !L.remote) return;
+  var a = box.querySelector('audio[data-leg="'+L.peer+'"]');
+  if (!a) { a = document.createElement('audio'); a.autoplay = true; a.hidden = true; a.setAttribute('data-leg', L.peer); box.appendChild(a); }
+  if (a.srcObject !== L.remote) { a.srcObject = L.remote; var spk = store('spk'); if (spk && a.setSinkId) a.setSinkId(spk).catch(function(){}); }
+}
+// The temporary People panel (C5 brings the designed one).
+function renderPeople(){
+  var c = S.call, box = q('.cl-people');
+  if (!c || !box) return;
+  box.hidden = !(c.peopleOpen && c.phase != 'ended');
+  if (box.hidden) return;
+  var inCall = legList(c).map(function(L){
+    return '<div class="cl-pp"><span class="cl-pp-n">'+esc(L.name)+'</span><span class="cl-pp-s">'+(L.start ? 'In the call' : L.invitee && !L.answered ? 'Ringing…' : 'Connecting…')+'</span></div>';
+  }).join('');
+  var full = peopleIn(c) >= groupCap(c);
+  var add = S.peers.filter(function(p){ return !c.legs[p.id]; }).map(function(p){
+    var why = !p.connected ? 'Offline' : full ? 'The call is full' : '';
+    return '<div class="cl-pp"><span class="cl-pp-n">'+esc(p.name)+'</span><span class="cl-pp-s">'+esc(why)+'</span>'
+      + '<button class="cl-btn small" data-act="add" data-peer="'+esc(p.id)+'"'+(why ? ' disabled' : '')+'>Add</button></div>';
+  }).join('');
+  box.innerHTML = '<header class="cl-bar"><span class="cl-title">People</span><button class="cl-iconbtn" data-act="people" title="Close" aria-label="Close people">'+ic('close')+'</button></header>'
+    + '<div class="cl-msgs"><div class="lbl">In this call · '+peopleIn(c)+' of '+groupCap(c)+'</div>'+inCall
+    + '<div class="lbl" style="margin-top:14px">Add someone</div>'+(add || '<div class="cl-note">Nobody else to add.</div>')+'</div>';
+}
+
 function startCall(peer, kind){
   if (S.call || !SECURE) return;
   var c = S.call = newCall({ peer: peer, kind: kind, dir: 'out', phase: 'calling' });
@@ -598,6 +841,7 @@ function onMyCall(c, d){
   // Which leg: a group call has one per person Newbound rang.
   var L = (d.id && legById(c, d.id)) || mainLeg(c);
   if (!L) return;
+  if (L !== mainLeg(c)) { legEvent(c, L, d); return; }
   if (d.state == 'ended' && !solo(c)) {
     // One person left a group call; the others carry on.
     if (L.peer == c.peer) promoteMain(c, L);
@@ -654,6 +898,13 @@ function accept(video){
   hideIncoming();
   if (!SECURE) { send_decline(inc.id, function(){}); return; }
   var c = S.call = newCall({ id: inc.id, peer: inc.peer, name: inc.name, kind: inc.kind, dir: 'in', phase: 'connecting' });
+  // Rung into a group call: who else is in it (they connect to me, or I to them, once I'm in).
+  if (inc.room && inc.group) {
+    c.room = inc.room; c.host = inc.group.host || '';
+    (inc.group.members || []).forEach(function(m){
+      if (m && PEER_ID.test(m.id || '') && m.id != S.me && m.id != inc.peer) c.roster[m.id] = { id: m.id, name: String(m.name || '').slice(0, 64) || nameOf(m.id), v: +m.v || 0, at: 0 };
+    });
+  }
   c.cam = inc.kind == 'video' && video;
   c.audioOnly = inc.kind == 'video' && !video;
   openCall();
@@ -763,7 +1014,7 @@ function openCall(){
     + '<div class="cl-top"></div><div class="cl-banner" hidden></div>'
     + '<div class="cl-video"><video class="cl-screen" autoplay playsinline muted hidden></video><video class="cl-remote" autoplay playsinline hidden></video><audio class="cl-remote-audio" autoplay hidden></audio><div class="cl-center"></div></div>'
     + '<div class="cl-self" hidden><video autoplay playsinline muted></video><div class="cl-off" hidden>'+ic('videooff')+'</div><span class="cl-cap">You</span></div>'
-    + '<div class="cl-ctl"></div></div><aside class="cl-chat" hidden></aside></div>';
+    + '<div class="cl-ctl"></div></div><aside class="cl-chat" hidden></aside><aside class="cl-chat cl-people" hidden></aside></div>';
   if (c.dir == 'out') document.title = 'Calling '+c.name+' — Calls';
   setBehind(true);
   renderCall();
@@ -845,6 +1096,7 @@ function renderCall(){
   banner.textContent = c.phase == 'reconnecting' ? 'Connection dropped. Reconnecting…' : c.note;
   renderControls();
   renderChat();
+  renderPeople();
 }
 
 function renderTop(){
@@ -879,6 +1131,7 @@ function renderControls(){
       '<div class="cl-rbw"><button class="cl-rb'+(c.mic ? '' : ' off')+'" data-act="mic" aria-pressed="'+(!c.mic)+'" title="'+(c.mic ? 'Mute' : 'Unmute')+'">'+ic(c.mic ? 'mic' : 'micoff')+'</button>'+(c.mic ? 'Mute' : 'Unmute')+'</div>'
     + '<div class="cl-rbw"><button class="cl-rb'+(hasCam && !c.cam ? ' off' : '')+'" data-act="cam" title="'+camTitle+'"'+(hasCam ? ' aria-pressed="'+(!c.cam)+'"' : ' disabled')+'>'+ic(hasCam && c.cam ? 'video' : 'videooff')+'</button>'+(hasCam && c.cam ? 'Camera' : 'Camera off')+'</div>'
     + (canShare() ? shareButton(c) : '')
+    + (S.me ? '<div class="cl-rbw"><button class="cl-rb'+(c.peopleOpen ? ' on' : '')+'" data-act="people" aria-pressed="'+c.peopleOpen+'" title="People: who is in the call, and add someone">'+ic('people')+'<span class="n">'+peopleIn(c)+'</span></button>People</div>' : '')
     + '<div class="cl-rbw"><button class="cl-rb'+(c.chatOpen ? ' on' : '')+'" data-act="chat" aria-pressed="'+c.chatOpen+'" title="Chat">'+ic('chat')+(c.unread && !c.chatOpen ? '<span class="cl-dotn" aria-label="New message"></span>' : '')+'</button>Chat</div>'
     + '<div class="cl-rbw"><button class="cl-rb" data-act="settings" title="Microphone, camera and speaker">'+ic('gear')+'</button>Devices</div>'
     + '<div class="cl-rbw"><button class="cl-rb end" data-act="hangup" aria-label="Hang up">'+ic('hang')+'</button>Hang up</div>';
@@ -1302,6 +1555,8 @@ $(ME).on('click', function(e){
     case 'cam': if (S.call && S.call.stream) { S.call.cam = !S.call.cam; S.call.stream.getVideoTracks().forEach(function(t){ t.enabled = S.call.cam; }); sendState(S.call); renderCall(); } break;
     case 'chat': if (S.call) { S.call.chatOpen = !S.call.chatOpen; S.call.unread = 0; S.call.focusChat = S.call.chatOpen; renderControls(); renderChat(); } break;
     case 'share': if (S.call) { if (S.call.share == 'me') shareStop(S.call); else shareStart(S.call); } break;
+    case 'people': if (S.call) { S.call.peopleOpen = !S.call.peopleOpen; if (S.call.peopleOpen) S.call.chatOpen = false; renderCall(); } break;
+    case 'add': if (S.call && d.peer) addPerson(S.call, d.peer); break;
     case 'hangup': hangup(); break;
     case 'closecall': closeCall(); break;
     case 'again': callAgain(); break;
@@ -1369,6 +1624,9 @@ me.ready = function(){
   loadSettings();
   if ('Notification' in window && Notification.permission == 'granted') registerWorker();
   loadPeers(function(){ deepLink(); checkHandoff(); poll(); });
+  // This device's own id: group calls name everyone by id.
+  fetch('../app/deviceid', { credentials: 'same-origin' }).then(function(r){ return r.json(); })
+    .then(function(j){ if (j && PEER_ID.test(j.msg || '')) { S.me = j.msg; if (S.call) renderCall(); } }).catch(function(){});
   subscribe();
   setInterval(function(){ if (!busyNow()) loadPeers(); }, 20000);
   setInterval(function(){ if (busyNow()) poll(); }, 3000);

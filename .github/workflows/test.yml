@@ -122,6 +122,13 @@ jobs:
           CALLS_E2E_OUT: ${{ runner.temp }}/e2e
         run: tests/e2e/run.sh
 
+      - name: Group calls end-to-end (four Chromes, everyone to everyone)
+        if: runner.os == 'Linux'
+        working-directory: repo
+        env:
+          CALLS_E2E_OUT: ${{ runner.temp }}/e2e
+        run: tests/e2e/run-groups.sh
+
       - name: Call over a real Nebula network
         if: runner.os == 'Linux'
         working-directory: repo
