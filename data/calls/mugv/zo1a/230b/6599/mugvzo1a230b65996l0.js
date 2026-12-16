@@ -243,99 +243,144 @@ function waitIce(pc){
 
 // ---------------------------------------------------------------- the call
 function newCall(o){
-  return { id: o.id || null, peer: o.peer, name: o.name || nameOf(o.peer), kind: o.kind, dir: o.dir, phase: o.phase,
-           mic: true, cam: o.kind == 'video', chatOpen: false, msgs: [], unread: 0, start: 0, sigSeen: 0,
-           timers: {}, pc: null, dc: null, stream: null, remote: null, reason: '', detail: '', quality: 3,
-           ctl: null, peerV: null, polite: o.dir == 'in', makingOffer: false, negPending: false,
-           // share screen: share = null | 'me' | 'them'; camSid = the other side's camera stream id;
-           // extra = their other streams by id (a screen); rshare = their last {on, stream} message
-           share: null, screen: null, screenTx: null, screenSid: '', camSid: '', extra: {}, rshare: null, note: '' };
+  var c = { id: o.id || null, peer: o.peer, name: o.name || nameOf(o.peer), kind: o.kind, dir: o.dir, phase: o.phase,
+           mic: true, cam: o.kind == 'video', chatOpen: false, msgs: [], unread: 0, start: 0,
+           timers: {}, stream: null, reason: '', detail: '', note: '',
+           // share screen: share = null | 'me' | the sharing peer's id; screen = my shared stream
+           share: null, screen: null,
+           // Calls 6 groups: one leg per person (pc, chat, ctl, streams), by peer id. The leg
+           // Newbound rang first is the main one (c.peer, c.id). room = '' for a one-to-one call.
+           legs: {}, room: '', host: '', members: [] };
+  newLeg(c, { peer: o.peer, name: c.name, id: c.id, dir: o.dir });
+  // The main leg's connection, as one-to-one code (and the tests) read it: c.pc, c.remote, c.peerV ...
+  LEG_FIELDS.forEach(function(k){
+    Object.defineProperty(c, k, { enumerable: false, configurable: true,
+      get: function(){ var L = mainLeg(c); return L ? L[k] : undefined; },
+      set: function(v){ var L = mainLeg(c); if (L) L[k] = v; } });
+  });
+  return c;
 }
-function clearTimers(c){ for (var k in c.timers) { clearTimeout(c.timers[k]); clearInterval(c.timers[k]); } c.timers = {}; }
+var LEG_FIELDS = ['pc', 'dc', 'ctl', 'remote', 'extra', 'camSid', 'rshare', 'peerV', 'polite', 'makingOffer', 'negPending',
+                  'sigSeen', 'quality', 'route', 'remoteCam', 'remoteMic', 'screenTx', 'screenSid'];
+function newLeg(c, o){
+  var L = { peer: o.peer, name: o.name || nameOf(o.peer), id: o.id || null, dir: o.dir, polite: o.dir == 'in',
+            pc: null, dc: null, ctl: null, remote: null, camSid: '', extra: {}, rshare: null, peerV: null,
+            makingOffer: false, negPending: false, sigSeen: 0, quality: 3, route: '', remoteCam: undefined, remoteMic: undefined,
+            screenTx: null, screenSid: '', start: 0, timers: {} };
+  c.legs[o.peer] = L;
+  return L;
+}
+function mainLeg(c){ return c && c.legs ? c.legs[c.peer] : null; }
+function legList(c){ return c && c.legs ? Object.keys(c.legs).map(function(k){ return c.legs[k]; }) : []; }
+function legById(c, id){ return legList(c).filter(function(L){ return L.id && L.id == id; })[0] || null; }
+function solo(c){ return legList(c).length <= 1; }
+function clearLegTimers(L){ for (var k in L.timers) { clearTimeout(L.timers[k]); clearInterval(L.timers[k]); } L.timers = {}; }
+function clearTimers(c){
+  for (var k in c.timers) { clearTimeout(c.timers[k]); clearInterval(c.timers[k]); } c.timers = {};
+  legList(c).forEach(clearLegTimers);
+}
+function closeLegPC(L){
+  clearLegTimers(L);
+  try { if (L.dc) L.dc.close(); } catch (e) {}
+  try { if (L.ctl) L.ctl.close(); } catch (e) {}
+  try { if (L.pc) L.pc.close(); } catch (e) {}
+}
+// One person's connection ended while others go on (groups): drop just that leg.
+function closeLeg(c, L){
+  if (!c.legs[L.peer] || L.peer == c.peer && solo(c)) return;
+  closeLegPC(L);
+  delete c.legs[L.peer];
+  if (c.share == L.peer) c.share = null;
+  if (S.call === c) renderCall();
+}
 
-function makePC(c){
+function makePC(c, L){
+  L = L || mainLeg(c);
   var pc = new RTCPeerConnection({ iceServers: [] }); // Phases 1-2: no outside servers
-  c.pc = pc;
-  c.dc = pc.createDataChannel('chat', { negotiated: true, id: 0 });
-  c.dc.onopen = function(){ sendState(c); };
-  c.dc.onmessage = function(e){
+  L.pc = pc;
+  L.dc = pc.createDataChannel('chat', { negotiated: true, id: 0 });
+  L.dc.onopen = function(){ sendState(c, L); };
+  L.dc.onmessage = function(e){
     var m; try { m = JSON.parse(e.data); } catch (x) { return; }
     if (m && m.state && typeof m.state == 'object') {
-      c.remoteCam = m.state.cam !== false; c.remoteMic = m.state.mic !== false;
+      L.remoteCam = m.state.cam !== false; L.remoteMic = m.state.mic !== false;
       if (S.call === c) renderCall();
       return;
     }
     if (!m || typeof m.t != 'string' || !m.t) return;
-    c.msgs.push({ me: false, t: m.t.slice(0, 4000), at: Date.now() });
+    c.msgs.push({ me: false, t: m.t.slice(0, 4000), at: Date.now(), from: L.peer });
     if (!c.chatOpen) c.unread++;
     if (S.call === c) { renderChat(); renderControls(); }
   };
   pc.ontrack = function(e){
     // Their first stream is their camera (and mic); a later, different stream is a screen.
     var s = e.streams && e.streams[0];
-    if (s && !c.camSid) c.camSid = s.id;
-    if (s && s.id != c.camSid) {
-      c.extra[s.id] = s;
+    if (s && !L.camSid) L.camSid = s.id;
+    if (s && s.id != L.camSid) {
+      L.extra[s.id] = s;
       e.track.onunmute = e.track.onmute = e.track.onended = function(){ if (S.call === c) renderCall(); };
       if (S.call === c) renderCall();
       return;
     }
-    if (!c.remote) c.remote = new MediaStream();
-    if (c.remote.getTracks().indexOf(e.track) < 0) c.remote.addTrack(e.track);
+    if (!L.remote) L.remote = new MediaStream();
+    if (L.remote.getTracks().indexOf(e.track) < 0) L.remote.addTrack(e.track);
     // A video track starts muted and unmutes when frames arrive; the other
     // side turning its camera off mutes it again. Redraw on both.
     e.track.onunmute = e.track.onmute = e.track.onended = function(){ if (S.call === c) renderCall(); };
     attachRemote(c);
   };
-  pc.oniceconnectionstatechange = function(){ onIce(c); };
+  pc.oniceconnectionstatechange = function(){ onIce(c, L); };
   // Tests set calls.no_ctl to play an older Calls, which has no ctl channel.
   if (store('no_ctl') != '1') {
-    c.ctl = pc.createDataChannel('ctl', { negotiated: true, id: 1 });
-    c.ctl.onopen = function(){
-      ctlSend(c, { t: 'hi', v: CALLS_V });
-      c.timers.hi = setTimeout(function(){ if (c.peerV == null) { c.peerV = 0; if (S.call === c) renderCall(); } }, HI_WAIT_MS);
+    L.ctl = pc.createDataChannel('ctl', { negotiated: true, id: 1 });
+    L.ctl.onopen = function(){
+      ctlSend(L, { t: 'hi', v: CALLS_V });
+      L.timers.hi = setTimeout(function(){ if (L.peerV == null) { L.peerV = 0; if (S.call === c) renderCall(); } }, HI_WAIT_MS);
     };
-    c.ctl.onmessage = function(e){ onCtl(c, e.data); };
+    L.ctl.onmessage = function(e){ onCtl(c, L, e.data); };
   }
-  pc.onnegotiationneeded = function(){ if (c.start) negotiate(c); };
+  pc.onnegotiationneeded = function(){ if (L.start) negotiate(c, L); };
   return pc;
 }
 
-// ---- the control channel (Calls 6)
-function ctlSend(c, m){
-  if (!c.ctl || c.ctl.readyState != 'open') return false;
-  try { c.ctl.send(JSON.stringify(m)); return true; } catch (e) { return false; }
+// ---- the control channel (Calls 6), one per leg
+function ctlSend(L, m){
+  if (!L || !L.ctl || L.ctl.readyState != 'open') return false;
+  try { L.ctl.send(JSON.stringify(m)); return true; } catch (e) { return false; }
 }
-// The newer features need Calls 6 on both sides.
-function newOK(c){ return !!c && c.peerV >= CALLS_V; }
-// ctl travels over the call's own media path: use it only while that path is up.
-// A dropped call restarts through the signal door instead (restartIce).
-function ctlReady(c){
-  var s = c.pc && c.pc.iceConnectionState;
-  return newOK(c) && !!c.ctl && c.ctl.readyState == 'open' && (s == 'connected' || s == 'completed');
+// The newer features need Calls 6 on both sides of every leg.
+function legOK(L){ return !!L && L.peerV >= CALLS_V; }
+function newOK(c){ var ls = legList(c); return ls.length > 0 && ls.every(legOK); }
+// ctl travels over the leg's own media path: use it only while that path is up.
+// A dropped leg restarts through the signal door instead (restartIce).
+function ctlReady(L){
+  var s = L.pc && L.pc.iceConnectionState;
+  return legOK(L) && !!L.ctl && L.ctl.readyState == 'open' && (s == 'connected' || s == 'completed');
 }
-function onCtl(c, data){
-  if (S.call !== c) return;
+function onCtl(c, L, data){
+  if (S.call !== c || c.legs[L.peer] !== L) return;
   var m; try { m = JSON.parse(data); } catch (x) { return; }
   if (!m || typeof m.t != 'string') return;
   if (m.t == 'hi') {
     var v = Math.floor(+m.v) || 0;
-    clearTimeout(c.timers.hi); delete c.timers.hi;
-    if (c.peerV !== v) { c.peerV = v; renderCall(); }
-    if (c.negPending) negotiate(c);
+    clearTimeout(L.timers.hi); delete L.timers.hi;
+    if (L.peerV !== v) { L.peerV = v; renderCall(); }
+    if (L.negPending) negotiate(c, L);
     return;
   }
-  if (m.t == 'sdp' && m.d && (m.d.type == 'offer' || m.d.type == 'answer') && typeof m.d.sdp == 'string') onCtlSdp(c, m.d);
-  if (m.t == 'share') onShareMsg(c, !!m.on, typeof m.stream == 'string' ? m.stream.slice(0, 100) : '');
+  if (m.t == 'sdp' && m.d && (m.d.type == 'offer' || m.d.type == 'answer') && typeof m.d.sdp == 'string') onCtlSdp(c, L, m.d);
+  if (m.t == 'share') onShareMsg(c, L, !!m.on, typeof m.stream == 'string' ? m.stream.slice(0, 100) : '');
 }
 
 // ---- share screen (Calls 6): one sharer at a time
 function canShare(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); }
 function theirScreen(c){
-  if (!c || !c.rshare || !c.rshare.on) return null;
-  var s = c.extra[c.rshare.stream];
+  var L = c && c.share && c.share != 'me' ? c.legs[c.share] : null;
+  if (!L || !L.rshare || !L.rshare.on) return null;
+  var s = L.extra[L.rshare.stream];
   return s && s.getVideoTracks().length ? s : null;
 }
+function sharerName(c){ var L = c && c.share && c.share != 'me' ? c.legs[c.share] : null; return L ? L.name : c.name; }
 function showNote(c, text){
   c.note = text; clearTimeout(c.timers.note);
   c.timers.note = setTimeout(function(){ c.note = ''; if (S.call === c) renderCall(); }, 6000);
@@ -344,24 +389,20 @@ function showNote(c, text){
 // Called straight from the click: Safari only opens its picker from the user's own click.
 function shareStart(c){
   if (!c || c.phase != 'live' || c.share || !canShare()) return;
-  if (!newOK(c)) { showNote(c, c.name+'’s Calls is older. Ask them to update to share your screen.'); return; }
+  if (!newOK(c)) {
+    var old = legList(c).filter(function(L){ return !legOK(L); })[0] || mainLeg(c);
+    showNote(c, old.name+'’s Calls is older. Ask them to update to share your screen.'); return;
+  }
   var p;
   try { p = navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }); } catch (e) { p = Promise.reject(e); }
   p.then(function(s){
     var t = s.getVideoTracks()[0];
     if (S.call !== c || c.phase == 'ended' || !t) { stopStream(s); return; }
-    if (c.share == 'them') { stopStream(s); showNote(c, c.name+' is already sharing.'); return; }
+    if (c.share && c.share != 'me') { stopStream(s); showNote(c, sharerName(c)+' is already sharing.'); return; }
     try { t.contentHint = 'detail'; } catch (e) {}
     c.screen = s; c.share = 'me';
     t.onended = function(){ shareStop(c); };   // the browser's own "Stop sharing" bar
-    if (!c.screenTx) {
-      // The first share adds one sending slot; later shares reuse it (no new SDP lines).
-      c.screenSid = s.id;
-      c.screenTx = c.pc.addTransceiver(t, { direction: 'sendonly', streams: [s] });
-    } else {
-      c.screenTx.sender.replaceTrack(t).catch(function(){});
-    }
-    ctlSend(c, { t: 'share', on: true, stream: c.screenSid });
+    legList(c).forEach(function(L){ legShare(L, s, t); });
     renderCall();
   }).catch(function(e){
     if (S.call !== c) return;
@@ -371,116 +412,139 @@ function shareStart(c){
     else if (!(e && (e.name == 'NotAllowedError' || e.name == 'AbortError'))) showNote(c, 'Couldn’t share your screen.');
   });
 }
+// My screen onto one leg: its first share adds one sending slot; later shares reuse it (no new SDP lines).
+function legShare(L, s, t){
+  if (!L.pc) return;
+  if (!L.screenTx) {
+    L.screenSid = s.id;
+    L.screenTx = L.pc.addTransceiver(t, { direction: 'sendonly', streams: [s] });
+  } else {
+    L.screenTx.sender.replaceTrack(t).catch(function(){});
+  }
+  ctlSend(L, { t: 'share', on: true, stream: L.screenSid });
+}
 function shareStop(c){
   if (!c || c.share != 'me') return;
   c.share = null;
-  if (c.screenTx) c.screenTx.sender.replaceTrack(null).catch(function(){});
+  legList(c).forEach(function(L){
+    if (L.screenTx) L.screenTx.sender.replaceTrack(null).catch(function(){});
+    ctlSend(L, { t: 'share', on: false, stream: L.screenSid });
+  });
   stopStream(c.screen); c.screen = null;
-  ctlSend(c, { t: 'share', on: false, stream: c.screenSid });
   if (S.call === c) renderCall();
 }
-function onShareMsg(c, on, stream){
-  c.rshare = { on: on, stream: stream };
+function onShareMsg(c, L, on, stream){
+  L.rshare = { on: on, stream: stream };
   if (on && c.share == 'me') {
     // Both started at once: the side that answered the call gives way.
-    if (c.polite) { shareStop(c); showNote(c, c.name+' is already sharing.'); }
+    if (L.polite) { shareStop(c); showNote(c, L.name+' is already sharing.'); }
     else return renderCall();
   }
-  if (on) c.share = 'them'; else if (c.share == 'them') c.share = null;
+  if (on) c.share = L.peer; else if (c.share == L.peer) c.share = null;
   renderCall();
 }
 // Renegotiation while connected ("perfect negotiation"): either side may offer;
 // when both offer at once, the side that answered the call (polite) gives way.
-function negotiate(c){
-  if (S.call !== c || !c.pc || c.pc.signalingState == 'closed') return;
-  if (!ctlReady(c)) { c.negPending = true; return; }
-  c.negPending = false;
-  c.makingOffer = true;
-  var pc = c.pc;
+function negotiate(c, L){
+  if (S.call !== c || !L.pc || L.pc.signalingState == 'closed') return;
+  if (!ctlReady(L)) { L.negPending = true; return; }
+  L.negPending = false;
+  L.makingOffer = true;
+  var pc = L.pc;
   pc.createOffer()
     .then(function(o){ if (pc.signalingState != 'stable') return; return pc.setLocalDescription(o); })
-    .then(function(){ if (pc.localDescription && pc.signalingState == 'have-local-offer') ctlSend(c, { t: 'sdp', d: { type: 'offer', sdp: pc.localDescription.sdp } }); })
+    .then(function(){ if (pc.localDescription && pc.signalingState == 'have-local-offer') ctlSend(L, { t: 'sdp', d: { type: 'offer', sdp: pc.localDescription.sdp } }); })
     .catch(function(){})
-    .then(function(){ c.makingOffer = false; });
+    .then(function(){ L.makingOffer = false; });
 }
-function onCtlSdp(c, d){
-  var pc = c.pc; if (!pc || pc.signalingState == 'closed') return;
-  var collision = d.type == 'offer' && (c.makingOffer || pc.signalingState != 'stable');
-  if (collision && !c.polite) return;   // ours wins; theirs is dropped
+function onCtlSdp(c, L, d){
+  var pc = L.pc; if (!pc || pc.signalingState == 'closed') return;
+  var collision = d.type == 'offer' && (L.makingOffer || pc.signalingState != 'stable');
+  if (collision && !L.polite) return;   // ours wins; theirs is dropped
   var ready = collision && pc.signalingState == 'have-local-offer'
     ? pc.setLocalDescription({ type: 'rollback' }).then(function(){ return pc.setRemoteDescription(d); })
     : pc.setRemoteDescription(d);
   ready.then(function(){
     if (d.type != 'offer') return;
     return pc.createAnswer().then(function(a){ return pc.setLocalDescription(a); })
-      .then(function(){ ctlSend(c, { t: 'sdp', d: { type: 'answer', sdp: pc.localDescription.sdp } }); });
+      .then(function(){ ctlSend(L, { t: 'sdp', d: { type: 'answer', sdp: pc.localDescription.sdp } }); });
   }).catch(function(){});
 }
 
-function onIce(c){
-  if (S.call !== c || !c.pc) return;
-  var s = c.pc.iceConnectionState;
+function onIce(c, L){
+  if (S.call !== c || !L.pc || c.legs[L.peer] !== L) return;
+  var s = L.pc.iceConnectionState;
   if (s == 'connected' || s == 'completed') {
-    clearTimeout(c.timers.connect); clearTimeout(c.timers.drop); clearTimeout(c.timers.lost); clearInterval(c.timers.retry);
-    delete c.timers.connect; delete c.timers.drop; delete c.timers.lost; delete c.timers.retry;
-    if (!c.start) { c.start = Date.now(); if (c.id) send_media(c.id, function(){}); }
-    if (c.phase != 'live') { c.phase = 'live'; renderCall(); }
-    watchQuality(c);
-    if (c.negPending) negotiate(c);
+    clearTimeout(c.timers.connect); delete c.timers.connect;
+    clearTimeout(L.timers.drop); clearTimeout(L.timers.lost); clearInterval(L.timers.retry);
+    delete L.timers.drop; delete L.timers.lost; delete L.timers.retry;
+    if (!L.start) { L.start = Date.now(); if (L.id) send_media(L.id, function(){}); }
+    if (!c.start) c.start = L.start;
+    L.dropped = false;
+    if (c.phase != 'live' && !legList(c).some(function(x){ return x.dropped; })) { c.phase = 'live'; }
+    renderCall();
+    watchQuality(c, L);
+    if (L.negPending) negotiate(c, L);
   }
   else if (s == 'disconnected') {
-    if (c.phase == 'live' && !c.timers.drop) c.timers.drop = setTimeout(function(){ delete c.timers.drop; reconnect(c); }, 3000);
+    if (L.start && !L.timers.drop) L.timers.drop = setTimeout(function(){ delete L.timers.drop; reconnect(c, L); }, 3000);
   }
   else if (s == 'failed') {
-    if (!c.start) giveUp(c, 'failed', 'no_route');
-    else reconnect(c);
+    if (!L.start) { if (solo(c)) giveUp(c, 'failed', 'no_route'); else { if (L.id) send_hangup(L.id, 'failed', function(){}); closeLeg(c, L); } }
+    else reconnect(c, L);
   }
 }
 
-// Phase 2: a dropped call comes back by an ICE restart, which the caller drives.
-function reconnect(c){
-  if (S.call !== c || c.phase == 'reconnecting' || c.phase == 'ended') return;
-  c.phase = 'reconnecting';
+// Phase 2: a dropped leg comes back by an ICE restart, which the side that placed it drives.
+function reconnect(c, L){
+  if (S.call !== c || c.phase == 'ended' || L.dropped) return;
+  L.dropped = true;
+  if (solo(c)) c.phase = 'reconnecting';
   renderCall();
-  c.timers.lost = setTimeout(function(){ giveUp(c, 'lost', 'lost'); }, RECONNECT_MS);
-  if (c.dir == 'out') {
-    restartIce(c);
-    c.timers.retry = setInterval(function(){ restartIce(c); }, 8000);
+  L.timers.lost = setTimeout(function(){
+    if (solo(c)) giveUp(c, 'lost', 'lost');
+    else { if (L.id) send_hangup(L.id, 'lost', function(){}); closeLeg(c, L); }
+  }, RECONNECT_MS);
+  if (L.dir == 'out') {
+    restartIce(c, L);
+    L.timers.retry = setInterval(function(){ restartIce(c, L); }, 8000);
   }
 }
-function restartIce(c){
-  if (S.call !== c || !c.pc || c.pc.signalingState == 'closed') return;
-  if (c.pc.signalingState != 'stable') { try { c.pc.setLocalDescription({ type: 'rollback' }); } catch (e) {} }
-  c.pc.createOffer({ iceRestart: true }).then(function(o){ return c.pc.setLocalDescription(o); })
-    .then(function(){ return waitIce(c.pc); })
-    .then(function(){ if (S.call === c) send_signal(c.id, 'offer', c.pc.localDescription.sdp, function(){}); })
+function restartIce(c, L){
+  if (S.call !== c || !L.pc || L.pc.signalingState == 'closed' || !L.id) return;
+  var pc = L.pc;
+  if (pc.signalingState != 'stable') { try { pc.setLocalDescription({ type: 'rollback' }); } catch (e) {} }
+  pc.createOffer({ iceRestart: true }).then(function(o){ return pc.setLocalDescription(o); })
+    .then(function(){ return waitIce(pc); })
+    .then(function(){ if (S.call === c) send_signal(L.id, 'offer', pc.localDescription.sdp, function(){}); })
     .catch(function(){});
 }
-// The other side's renegotiation message arrived (CALL event with a new signal count).
-function onSignal(c){
-  send_state(c.id, function(r){
-    if (S.call !== c || !ok(r) || !r.data || r.data.signal <= c.sigSeen) return;
-    c.sigSeen = r.data.signal;
-    var t = r.data.signal_type, sdp = r.data.signal_sdp;
+// The other side's renegotiation message arrived through the door (CALL event with a new signal count).
+function onSignal(c, L){
+  send_state(L.id, function(r){
+    if (S.call !== c || !ok(r) || !r.data || r.data.signal <= L.sigSeen) return;
+    L.sigSeen = r.data.signal;
+    var t = r.data.signal_type, sdp = r.data.signal_sdp, pc = L.pc;
+    if (!pc) return;
     if (t == 'offer') {
-      c.pc.setRemoteDescription({ type: 'offer', sdp: sdp })
-        .then(function(){ return c.pc.createAnswer(); })
-        .then(function(a){ return c.pc.setLocalDescription(a); })
-        .then(function(){ return waitIce(c.pc); })
-        .then(function(){ if (S.call === c) send_signal(c.id, 'answer', c.pc.localDescription.sdp, function(){}); })
+      pc.setRemoteDescription({ type: 'offer', sdp: sdp })
+        .then(function(){ return pc.createAnswer(); })
+        .then(function(a){ return pc.setLocalDescription(a); })
+        .then(function(){ return waitIce(pc); })
+        .then(function(){ if (S.call === c) send_signal(L.id, 'answer', pc.localDescription.sdp, function(){}); })
         .catch(function(){});
     }
-    else if (t == 'answer' && c.pc.signalingState == 'have-local-offer') {
-      c.pc.setRemoteDescription({ type: 'answer', sdp: sdp }).catch(function(){});
+    else if (t == 'answer' && pc.signalingState == 'have-local-offer') {
+      pc.setRemoteDescription({ type: 'answer', sdp: sdp }).catch(function(){});
     }
   });
 }
 
-function watchQuality(c){
-  if (c.timers.quality) return;
-  c.timers.quality = setInterval(function(){
-    if (S.call !== c || !c.pc) return;
-    c.pc.getStats().then(function(stats){
+function watchQuality(c, L){
+  if (L.timers.quality) return;
+  L.timers.quality = setInterval(function(){
+    if (S.call !== c || !L.pc) return;
+    L.pc.getStats().then(function(stats){
       var rtt = null, lost = 0, got = 0, route = '';
       stats.forEach(function(s){
         if (s.type == 'candidate-pair' && s.nominated && s.state == 'succeeded') {
@@ -492,7 +556,7 @@ function watchQuality(c){
       var loss = got + lost > 0 ? lost / (got + lost) : 0;
       var qn = 3;
       if ((rtt != null && rtt > 0.4) || loss > 0.08) qn = 1; else if ((rtt != null && rtt > 0.2) || loss > 0.03) qn = 2;
-      if (qn != c.quality || route != c.route) { c.quality = qn; c.route = route; renderTop(); }
+      if (qn != L.quality || route != L.route) { L.quality = qn; L.route = route; renderTop(); }
     }).catch(function(){});
   }, 3000);
 }
@@ -516,7 +580,7 @@ function startCall(peer, kind){
         send_call(peer, kind, pc.localDescription.sdp, TAB, function(r){
           if (S.call !== c) { if (ok(r) && r.data && r.data.state == 'ringing') send_hangup(r.data.id, 'cancelled', function(){}); return; }
           if (!ok(r) || !r.data) return endLocal(c, 'error', r && r.msg);
-          c.id = r.data.id;
+          c.id = mainLeg(c).id = r.data.id;
           if (r.data.state == 'ended') return endLocal(c, r.data.reason || 'failed');
           c.timers.ring = setTimeout(function(){
             if (S.call === c && c.phase == 'calling') { send_hangup(c.id, 'no_answer', function(){}); endLocal(c, 'no_answer'); }
@@ -531,6 +595,15 @@ function startCall(peer, kind){
 // The state of my own call changed on the server.
 function onMyCall(c, d){
   if (S.call !== c) return;
+  // Which leg: a group call has one per person Newbound rang.
+  var L = (d.id && legById(c, d.id)) || mainLeg(c);
+  if (!L) return;
+  if (d.state == 'ended' && !solo(c)) {
+    // One person left a group call; the others carry on.
+    if (L.peer == c.peer) promoteMain(c, L);
+    closeLeg(c, L);
+    return;
+  }
   if (d.state == 'ended') {
     if (c.phase == 'ended') return;
     var r = d.reason;
@@ -543,7 +616,7 @@ function onMyCall(c, d){
     if (c.dir == 'in') return endLocal(c, r == 'cancelled' || r == 'no_answer' ? 'they_cancelled' : 'ended');
     return endLocal(c, r || 'ended');
   }
-  if (d.signal > c.sigSeen) onSignal(c);
+  if (d.signal > L.sigSeen) onSignal(c, L);
   if (c.dir == 'out' && d.state == 'live' && c.phase == 'calling') {
     clearTimeout(c.timers.ring);
     c.phase = 'connecting';
@@ -619,9 +692,20 @@ function decline(){
 function hangup(){
   var c = S.call; if (!c) return;
   if (c.phase == 'ended') return closeCall();
-  var reason = c.id ? (c.phase == 'calling' ? 'cancelled' : 'hangup') : null;
-  if (c.id) send_hangup(c.id, reason, function(){});
+  if (c.room) send_leave(c.room, 'hangup', function(){});
+  else {
+    var reason = c.id ? (c.phase == 'calling' ? 'cancelled' : 'hangup') : null;
+    if (c.id) send_hangup(c.id, reason, function(){});
+  }
   endLocal(c, c.phase == 'calling' ? 'cancelled_by_me' : 'ended');
+}
+// Who is in this group call, as the page says to the server (`room`).
+function roomMembers(c){ return legList(c).map(function(L){ return { id: L.peer, name: L.name, v: L.peerV || 0 }; }); }
+// The main leg's person left a group call: another leg becomes the main one.
+function promoteMain(c, L){
+  var next = legList(c).filter(function(x){ return x !== L; })[0];
+  if (!next) return;
+  c.peer = next.peer; c.name = next.name; c.id = next.id || c.id;
 }
 function giveUp(c, serverReason, localReason){
   if (S.call !== c || c.phase == 'ended') return;
@@ -634,8 +718,7 @@ function endLocal(c, reason, detail){
   c.phase = 'ended'; c.reason = reason; c.detail = detail || '';
   clearTimers(c);
   stopStream(c.stream); stopStream(c.screen); c.screen = null; c.share = null;
-  try { if (c.dc) c.dc.close(); } catch (e) {}
-  try { if (c.pc) c.pc.close(); } catch (e) {}
+  legList(c).forEach(closeLegPC);
   if (c.id && c.msgs.length && S.settings.save_chat) {
     var chat = c.msgs.map(function(m){ return { me: m.me, t: m.t, at: m.at }; });
     // The history row is written when the server ends the call, which may land
@@ -657,7 +740,7 @@ function endLocal(c, reason, detail){
 function closeCall(quiet){
   var c = S.call;
   S.call = null;
-  if (c) { clearTimers(c); stopStream(c.stream); stopStream(c.screen); try { if (c.pc) c.pc.close(); } catch (e) {} }
+  if (c) { clearTimers(c); stopStream(c.stream); stopStream(c.screen); legList(c).forEach(closeLegPC); }
   q('.cl-callroot').innerHTML = '';
   setBehind(false);
   if (quiet) return renderMain();
@@ -712,9 +795,10 @@ function remoteHasVideo(c){
   return !!(c.remote && c.remote.getVideoTracks().some(function(t){ return t.readyState == 'live' && !t.muted; }));
 }
 // Tell the other side whether my camera and microphone are on (the data channel).
-function sendState(c){
+function sendState(c, L){
   var hasCam = c.stream && c.stream.getVideoTracks().length;
-  try { if (c.dc && c.dc.readyState == 'open') c.dc.send(JSON.stringify({ state: { cam: !!(hasCam && c.cam), mic: !!c.mic } })); } catch (e) {}
+  var msg = JSON.stringify({ state: { cam: !!(hasCam && c.cam), mic: !!c.mic } });
+  (L ? [L] : legList(c)).forEach(function(x){ try { if (x.dc && x.dc.readyState == 'open') x.dc.send(msg); } catch (e) {} });
 }
 
 function renderCall(){
@@ -725,7 +809,7 @@ function renderCall(){
   var showVideo = c.phase != 'ended' && remoteHasVideo(c);
   rv.hidden = !showVideo;
   // Someone shares: the screen big, the cameras small beside it.
-  var theirs = c.phase != 'ended' && c.share == 'them' ? theirScreen(c) : null, mine = c.phase != 'ended' && c.share == 'me';
+  var theirs = c.phase != 'ended' && c.share && c.share != 'me' ? theirScreen(c) : null, mine = c.phase != 'ended' && c.share == 'me';
   root.classList.toggle('present', !!(theirs || mine));
   var sv = q('.cl-screen');
   if (sv) {
@@ -772,7 +856,7 @@ function renderTop(){
     + (c.remoteMic === false && c.phase != 'calling' ? '<span class="cl-rmute" title="'+esc(c.name)+' is muted" aria-label="'+esc(c.name)+' is muted">'+ic('micoff')+'</span>' : '')
     + '<span class="cl-ctime">'+t+'</span>'
     + (c.share == 'me' ? '<button class="cl-pill" data-act="share" title="Stop sharing your screen">'+ic('present')+'You’re sharing · Stop</button>'
-      : c.share == 'them' && theirScreen(c) ? '<span class="cl-pill">'+ic('present')+esc(c.name)+' is sharing</span>' : '')
+      : c.share && c.share != 'me' && theirScreen(c) ? '<span class="cl-pill">'+ic('present')+esc(sharerName(c))+' is sharing</span>' : '')
     + (c.start ? '<span class="cl-safe" tabindex="0">'+ic('lock')+'Direct · encrypted'
       + '<span class="cl-tip" role="tooltip">Your sound, picture and chat go straight between your device and '+esc(c.name)+'’s, encrypted. No server is in the middle; Newbound only set up the call.'+(c.route ? '<br><br>Path: straight to '+esc(c.route)+'.' : '')+'</span></span>' : '')
     + (c.start ? '<span class="cl-bars q'+c.quality+'" title="Connection: '+(['poor','poor','fair','good'][c.quality])+'"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span>' : '');
@@ -801,8 +885,8 @@ function renderControls(){
 }
 
 function shareButton(c){
-  var mine = c.share == 'me', theirs = c.share == 'them';
-  var title = mine ? 'Stop sharing your screen' : theirs ? c.name+' is sharing. One screen at a time.'
+  var mine = c.share == 'me', theirs = !!c.share && c.share != 'me';
+  var title = mine ? 'Stop sharing your screen' : theirs ? sharerName(c)+' is sharing. One screen at a time.'
     : c.phase != 'live' || c.peerV == null ? 'Share your screen (once the call is connected)' : 'Share your screen, a window or a tab';
   var off = theirs || c.phase != 'live' || c.peerV == null;
   return '<div class="cl-rbw"><button class="cl-rb'+(mine ? ' on' : '')+'" data-act="share" aria-pressed="'+mine+'" title="'+esc(title)+'"'+(off ? ' disabled' : '')+'>'+ic(mine ? 'stopshare' : 'present')+'</button>'+(mine ? 'Stop share' : 'Share')+'</div>';
@@ -967,7 +1051,7 @@ function switchDevice(kind, id){
     if (S.call !== c || c.phase == 'ended') { stopStream(s); return; } // the call ended meanwhile
     var t = isVideo ? s.getVideoTracks()[0] : s.getAudioTracks()[0];
     t.enabled = isVideo ? c.cam : c.mic;
-    c.pc.getSenders().forEach(function(snd){ if (snd.track === old) snd.replaceTrack(t); });
+    legList(c).forEach(function(L){ if (L.pc) L.pc.getSenders().forEach(function(snd){ if (snd.track === old) snd.replaceTrack(t); }); });
     c.stream.removeTrack(old); old.stop(); c.stream.addTrack(t);
     if (isVideo) q('.cl-self video').srcObject = c.stream;
     if (!isVideo) previewMic();
@@ -1137,7 +1221,7 @@ window.addEventListener('storage', function(e){
 function onCallEvent(d){
   if (!d || !d.id) return;
   var c = S.call;
-  if (c && c.id == d.id) { onMyCall(c, d); return; }
+  if (c && legById(c, d.id)) { onMyCall(c, d); return; }
   if (d.dir == 'in' && d.state == 'ringing') { showIncoming(d.id); return; }
   if (S.incoming && S.incoming.id == d.id && d.state != 'ringing') hideIncoming(); // answered elsewhere, or ended
   if (d.state == 'ended') { loadPeers(); if (S.sel) loadHistory(); }
@@ -1158,10 +1242,15 @@ function poll(){
   try { if (typeof SOCK != 'undefined' && SOCK && SOCK.readyState > 1) SOCK = null; } catch (e) {}
   var c = S.call;
   if (c && c.id && c.phase != 'ended') {
-    send_state(c.id, function(r){
-      if (S.call !== c) return;
-      if (ok(r) && r.data) onMyCall(c, r.data);
-      else if (r && r.msg == 'That call has ended.') onMyCall(c, { state: 'ended', reason: 'hangup' });
+    // A group call: tell the server who is in it (this keeps the room alive there).
+    if (c.room) send_room(c.room, c.host, roomMembers(c), function(){});
+    legList(c).forEach(function(L){
+      if (!L.id) return;   // a leg set up page to page has nothing on the server
+      send_state(L.id, function(r){
+        if (S.call !== c) return;
+        if (ok(r) && r.data) onMyCall(c, r.data);
+        else if (r && r.msg == 'That call has ended.') onMyCall(c, { id: L.id, state: 'ended', reason: 'hangup' });
+      });
     });
     return;
   }
@@ -1230,9 +1319,10 @@ $(ME).on('submit', 'form[data-form="chat"]', function(e){
   e.preventDefault();
   var c = S.call, inp = q('.cl-chatin'); if (!c || !inp) return;
   var t = inp.value.trim(); if (!t) return;
-  if (!c.dc || c.dc.readyState != 'open') { inp.placeholder = 'Not connected yet'; return; }
+  var open = legList(c).filter(function(L){ return L.dc && L.dc.readyState == 'open'; });
+  if (!open.length) { inp.placeholder = 'Not connected yet'; return; }
   var m = { me: true, t: t.slice(0, 4000), at: Date.now() };
-  c.dc.send(JSON.stringify({ t: m.t }));
+  open.forEach(function(L){ try { L.dc.send(JSON.stringify({ t: m.t })); } catch (e) {} });
   c.msgs.push(m); inp.value = '';
   renderChat(); q('.cl-chatin').focus();
 });
@@ -1244,7 +1334,8 @@ $(ME).on('keydown', function(e){
 window.addEventListener('pagehide', function(){
   var c = S.call;
   if (c && c.id && c.phase != 'ended' && navigator.sendBeacon) {
-    navigator.sendBeacon('../calls/hangup', new URLSearchParams({ id: c.id, reason: c.phase == 'calling' ? 'cancelled' : 'hangup' }));
+    if (c.room) navigator.sendBeacon('../calls/leave', new URLSearchParams({ room: c.room, reason: 'hangup' }));
+    else navigator.sendBeacon('../calls/hangup', new URLSearchParams({ id: c.id, reason: c.phase == 'calling' ? 'cancelled' : 'hangup' }));
   }
 });
 
