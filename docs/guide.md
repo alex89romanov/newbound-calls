@@ -4,7 +4,7 @@ Calls lets you make audio and video calls between Newbound devices: your own, or
 
 ## What it's for
 
-Calls works like Google Meet or Zoom, but nothing goes through a company server. Newbound only sets up the call, over the peer connection your devices already have. After that, the sound, the picture and the chat go straight from one browser to the other, encrypted. Nobody sits in the middle, including us.
+Calls works like Google Meet or Zoom, but nothing goes through a company server. Newbound only sets up the call, over the peer connection your devices already have. After that, the sound, the picture and the chat go straight from one browser to the other, encrypted. Nobody sits in the middle.
 
 ## Before you start
 
