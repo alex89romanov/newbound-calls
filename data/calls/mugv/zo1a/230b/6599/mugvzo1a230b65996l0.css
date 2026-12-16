@@ -112,6 +112,30 @@
 .cl-talk::before { border-color: var(--good); animation-duration: 1.2s; }
 @keyframes cl-pulse { from { opacity: .9; transform: scale(.96); } to { opacity: 0; transform: scale(1.18); } }
 .cl-banner { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 4; padding: 6px 14px; border-radius: 16px; background: var(--panel-2); border: 1px solid var(--accent-dim); color: var(--text); font-size: 13px; white-space: nowrap; }
+.cl-banner { white-space: normal; max-width: min(560px, calc(100% - 32px)); text-align: center; }
+/* share screen (Calls 6): the screen big, the cameras small on the right */
+.cl-screen { position: absolute; left: 16px; top: 64px; width: calc(100% - 268px); height: calc(100% - 168px); object-fit: contain; background: #0b0d10; border-radius: 8px; border: 1px solid var(--line-soft); }
+.cl-call.present .cl-remote { inset: 64px 16px auto auto; width: 220px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); z-index: 2; }
+.cl-call.present .cl-self { width: 220px; }
+.cl-call.present .cl-center { z-index: 1; }
+.cl-mine { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 420px; }
+.cl-mine > .ico { width: 44px; height: 44px; color: var(--accent); }
+.cl-mine .cl-btn { margin-top: 8px; }
+.cl-mine .cl-btn .ico { width: 18px; height: 18px; }
+.cl-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; text-shadow: none; white-space: nowrap; flex: none; }
+.cl-pill .ico { width: 14px; height: 14px; color: var(--accent); }
+button.cl-pill { cursor: pointer; }
+button.cl-pill:hover { border-color: var(--text-faint); }
+/* A narrow call area (a phone, or the chat open in a small window): the screen on top, the cameras small below. */
+.cl-stage { container-type: inline-size; }
+@container (max-width: 640px) {
+  /* the cameras sit in a short row above the controls; the screen ends above them */
+  .cl-screen { left: 8px; top: 60px; width: calc(100% - 16px); height: calc(100% - 268px); }
+  .cl-call.present .cl-safe { display: none; }
+  .cl-call.present .cl-cname { min-width: 48px; }
+  .cl-call.present .cl-remote { inset: auto auto 112px 12px; width: 132px; aspect-ratio: 16 / 10; }
+  .cl-call.present .cl-self { width: 132px; bottom: 112px; right: 12px; }
+}
 .cl-ctl { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 12px; padding: 18px 16px 22px; background: linear-gradient(transparent, #0e1013ee 40%); z-index: 4; }
 .cl-rbw { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--text-dim); }
 .cl-rb { position: relative; width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); color: var(--text); cursor: pointer; padding: 0; box-sizing: border-box; }

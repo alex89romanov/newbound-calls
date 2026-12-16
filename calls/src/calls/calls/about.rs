@@ -14,7 +14,9 @@ use std::sync::Once;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::path::PathBuf;
 
-pub const VERSION: &str = "1";
+/// What `hello` tells other devices. 6 = the first Calls with the `ctl` channel
+/// (share screen, groups, recording). Pages also say it to each other over ctl.
+pub const VERSION: &str = "6";
 /// An unanswered call ends after this long, on both servers, even if no page is left to end it.
 pub const RING_MS: i64 = 60_000;
 /// Ended calls stay readable this long, so a page can show how a call ended.

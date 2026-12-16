@@ -27,6 +27,11 @@ anyone's. Calls uses no outside servers at all.
 - Every open Calls tab rings too; the first to answer gets the call.
 - During a call: mute, camera on/off, switch microphone, camera or speaker,
   chat, hang up. The other side sees when you're muted or your camera is off.
+- **Share screen** (both sides on Calls 6): a whole screen, a window or a
+  tab, picked in the browser's own window. The other side sees it big with
+  both cameras small beside it; you see a "You're showing your screen" card
+  and a **You're sharing · Stop** pill. One screen at a time. Stop from the
+  button, the pill, the card or the browser's own "Stop sharing" bar.
 - **Direct · encrypted** badge; its tooltip shows the path the call takes.
 - If the connection drops, Calls reconnects by itself (up to 30 s).
 - Call history on this device. Saving the in-call chat with it is a setting,
@@ -110,6 +115,17 @@ answers, and the answer comes back through `answered`. The key fingerprints
 travel over Newbound's authenticated, encrypted peer link, so nobody can sit
 in the middle of the call's encryption. Chat is a WebRTC data channel. A
 dropped call is restarted (ICE restart) through `signal` / `remote_signal`.
+
+Since Calls 6 every call has a second data channel, `ctl`. Both pages say
+`{t:'hi', v:6}` on it; an older Calls has no `ctl`, so after 3 s the newer
+side counts it as old and keeps the newer features to itself (Share says
+"Marc's Calls is older. Ask them to update."). While the call is connected,
+changes to it (adding the shared screen) are negotiated over `ctl` ("perfect
+negotiation": if both sides change it at once, the side that answered gives
+way). A dropped call still restarts through the `signal` door, because `ctl`
+rides the path that just dropped. The shared screen is a second video stream
+on the same encrypted connection; the first share adds it, later shares
+reuse it.
 Unanswered calls end after 45 s (60 s on the servers, if a page vanished).
 
 The full spec is [docs/SPEC.md](docs/SPEC.md); the approved mockup is
@@ -124,9 +140,9 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 |---|---|---|
 | `calls/tests/smoke.rs` S01–S09 | one instance: settings, permissions, refusals, tile, ring plugin registered once | `cargo test --release --features=serde_support --test smoke` |
 | `calls/tests/peers.rs` P01–P13 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
-| `tests/e2e/calls.mjs` E01–E25 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off | `tests/e2e/run.sh` |
+| `tests/e2e/calls.mjs` E01–E29 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off; E26 Alerts; E27 a change mid-call travels over `ctl`, not the door; E28 a call with an older Calls (no `ctl`) works and Share says why not; E29 share screen: shown big, stop, share again on the same slot, stop from the browser's bar | `tests/e2e/run.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
-| `tests/e2e/qa.mjs` | 16 screens at 4 widths with a layout audit | see the file header |
+| `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit, plus a keyboard walk of the call screen | see the file header |
 
 Peer tests run in a private network namespace because the Peers app's LAN
 discovery would otherwise reach real instances. The browser suites need
@@ -153,8 +169,11 @@ Node 22+ and Chrome; they use no npm packages.
 
 ## Limits
 
-- One-to-one calls; one call at a time per device.
-- No screen sharing, group calls or public connection helpers yet (Phase 3).
+- One-to-one calls; one call at a time per device. Group calls are next.
+- No public connection helpers yet (Phase 3).
+- Share screen needs Calls 6 on both sides and a desktop browser: phone
+  browsers can't share their screen. On a Mac the browser needs Screen
+  Recording permission (System Settings → Privacy & Security) once.
 - A call doesn't survive a Newbound restart.
 - Ringing needs at least one Newbound page open in the browser (Calls, or any
   app with ⌂). Peerchat, Files and Nebula get ⌂ separately. With the browser
