@@ -58,6 +58,10 @@ pub struct Call {
   /// When this device's page last asked about the call (see PAGE_GONE_MS).
   pub seen: i64,
   pub ended: i64,
+  /// Calls 6 groups: the room this leg belongs to ("" = a one-to-one call), and
+  /// for a ring into a group, the room as the caller described it (JSON).
+  pub room: String,
+  pub room_meta: String,
 }
 
 impl Call {
@@ -65,7 +69,8 @@ impl Call {
     let now = time();
     Call { id: id.into(), peer: peer.into(), dir: dir.into(), kind: kind.into(), state: "ringing".into(),
       offer: offer.into(), answer: String::new(), sig_type: String::new(), sig_sdp: String::new(), sig_n: 0,
-      tab: tab.into(), reason: String::new(), created: now, started: 0, media: 0, seen: now, ended: 0 }
+      tab: tab.into(), reason: String::new(), created: now, started: 0, media: 0, seen: now, ended: 0,
+      room: String::new(), room_meta: String::new() }
   }
 }
 
@@ -180,6 +185,11 @@ pub fn call_object(c: &Call, detail: bool) -> DataObject {
   o.put_int("media", c.media);
   o.put_int("ended", c.ended);
   o.put_int("signal", c.sig_n);
+  o.put_string("room", &c.room);
+  if !c.room.is_empty() {
+    if let Some(r) = find_room(&c.room) { o.put_object("group", room_object(&r)); }
+    else if let Ok(m) = DataObject::try_from_string(&c.room_meta) { o.put_object("group", m); }
+  }
   if detail {
     o.put_string("offer", &c.offer);
     o.put_string("answer", &c.answer);
@@ -227,6 +237,8 @@ pub fn finish(id: &str, reason: &str) -> bool {
   });
   match done {
     Some(c) => {
+      // A leg of a group call this device is in: the room writes the one history row.
+      if !c.room.is_empty() && find_room(&c.room).is_some() { nudge(&c); return true; }
       let result = result_of(&c, reason);
       let dur = if c.media > 0 { (now - c.media) / 1000 } else { 0 };
       let mut row = DataObject::new();
@@ -239,6 +251,7 @@ pub fn finish(id: &str, reason: &str) -> bool {
       row.put_string("result", &result);
       // A call you missed counts as unseen until you open that peer.
       row.put_boolean("seen", result != "missed");
+      add_meta_members(&mut row, &c.room, &c.room_meta);
       add_history(row);
       nudge(&c);
       true
@@ -302,6 +315,9 @@ pub fn start_reaper() {
         for c in gone {
           if finish(&c.id, "lost") { tell_hangup(&c.peer, &c.id, "lost"); }
         }
+        // A group call nobody here is watching any more.
+        let rooms: Vec<String> = with_rooms(|v| v.iter().filter(|r| now - r.seen > PAGE_GONE_MS).map(|r| r.room.clone()).collect());
+        for r in rooms { room_end(&r, "lost"); }
         let running = DataStore::globals().get_object("system").try_get_boolean("running").unwrap_or(true);
         if !running { break; }
       }
@@ -398,7 +414,17 @@ pub fn brief(r: &DataObject) -> DataObject {
   for k in ["id", "peer", "dir", "kind", "result"] { o.put_string(k, &r.try_get_string(k).unwrap_or_default()); }
   for k in ["start", "dur"] { o.put_int(k, r.try_get_int(k).unwrap_or(0)); }
   o.put_boolean("seen", r.try_get_boolean("seen").unwrap_or(true));
+  if let Ok(a) = r.try_get_array("members") { o.put_array("members", a.deep_copy()); }
   o
+}
+
+/// Was `peer` in this history row's call (the peer, or one of a group's members)?
+pub fn row_has(r: &DataObject, peer: &str) -> bool {
+  if r.try_get_string("peer").unwrap_or_default() == peer { return true; }
+  match r.try_get_array("members") {
+    Ok(a) => a.objects().iter().any(|x| x.is_string() && Data::as_string(x.clone()) == peer),
+    Err(_) => false,
+  }
 }
 
 pub fn add_history(row: DataObject) {
@@ -452,6 +478,265 @@ pub fn flag(d: &Data) -> bool {
     Data::DInt(i) => *i != 0,
     _ => { let s = Data::as_string(d.clone()).to_lowercase(); s == "true" || s == "1" || s == "on" }
   }
+}
+
+// ---- groups (Calls 6): a room is one group call, as this device sees it ----
+//
+// Everyone connects to everyone (a mesh). Newbound rings each person once, as
+// a leg of the room (`invite` -> the `ring_group` door); the other connections
+// are set up page to page and never reach the servers. A room lives while this
+// device's page keeps saying so (`room`, every few seconds); a leg can end
+// without ending it. Only Hang up (`leave`) or the page going quiet ends it,
+// and then the room writes one history row for the whole call.
+
+/// At most this many people in a room, this device included (D1: 8 audio-only;
+/// the page also caps calls with a camera on at 4).
+pub const MAX_ROOM: usize = 8;
+
+#[derive(Clone, Debug)]
+pub struct Member { pub id: String, pub name: String, pub v: i64 }
+
+#[derive(Clone, Debug)]
+pub struct Room {
+  pub room: String,
+  /// Who started the call (this device's id when it was us).
+  pub host: String,
+  pub kind: String,
+  /// Who is in it now, as this device's page last said; never this device.
+  pub members: Vec<Member>,
+  /// Everyone who was ever in it, for the history row.
+  pub ever: Vec<String>,
+  pub created: i64,
+  /// When the first conversation in it began (a leg's browsers connected).
+  pub media: i64,
+  pub seen: i64,
+}
+
+static ROOMS: Mutex<Vec<Room>> = Mutex::new(Vec::new());
+
+pub fn with_rooms<T>(f: impl FnOnce(&mut Vec<Room>) -> T) -> T {
+  let mut v = ROOMS.lock().unwrap_or_else(|e| e.into_inner());
+  f(&mut v)
+}
+pub fn find_room(room: &str) -> Option<Room> { with_rooms(|v| v.iter().find(|r| r.room == room).cloned()) }
+
+/// This device's name, as other peers see it.
+pub fn my_name() -> String {
+  DataStore::globals().get_object("system").get_object("config").try_get_string("machineid").unwrap_or_default()
+}
+
+fn clean_name(s: &str) -> String {
+  s.chars().filter(|c| !c.is_control()).take(64).collect::<String>().trim().to_string()
+}
+
+/// A member list from a page or a peer: [{id, name, v}] of peer ids (JSON text
+/// is read too). This device is left out; at most MAX_ROOM people in all.
+pub fn parse_members(d: &Data) -> Result<Vec<Member>, String> {
+  let a = if d.is_array() { d.array() }
+    else if d.is_string() {
+      match DataObject::try_from_string(&format!("{{\"m\":{}}}", Data::as_string(d.clone()))) {
+        Ok(o) => match o.try_get_array("m") { Ok(a) => a, Err(_) => return Err("members must be a list".into()) },
+        Err(_) => return Err("members must be a list".into()),
+      }
+    }
+    else { return Err("members must be a list".into()); };
+  let mine = my_id();
+  let mut out: Vec<Member> = Vec::new();
+  for x in a.objects() {
+    if !x.is_object() { return Err("bad member".into()); }
+    let m = x.object();
+    let id = m.try_get_string("id").unwrap_or_default();
+    if !valid_peer(&id) { return Err("bad member".into()); }
+    if id == mine || out.iter().any(|y| y.id == id) { continue; }
+    if out.len() + 1 >= MAX_ROOM { return Err("too many people".into()); }
+    out.push(Member { id, name: clean_name(&m.try_get_string("name").unwrap_or_default()), v: m.try_get_int("v").unwrap_or(0).clamp(0, 1000) });
+  }
+  Ok(out)
+}
+
+pub fn members_array(ms: &[Member]) -> DataArray {
+  let mut a = DataArray::new();
+  for m in ms {
+    let mut o = DataObject::new();
+    o.put_string("id", &m.id);
+    o.put_string("name", &m.name);
+    o.put_int("v", m.v);
+    a.push_object(o);
+  }
+  a
+}
+
+/// How a room is described to a page, or to a peer being rung into it.
+pub fn group_object(room: &str, host: &str, members: &[Member]) -> DataObject {
+  let mut o = DataObject::new();
+  o.put_string("room", room);
+  o.put_string("host", host);
+  o.put_array("members", members_array(members));
+  o
+}
+
+pub fn room_object(r: &Room) -> DataObject {
+  let mut o = group_object(&r.room, &r.host, &r.members);
+  o.put_string("kind", &r.kind);
+  o.put_int("created", r.created);
+  o.put_int("media", r.media);
+  o
+}
+
+/// The members a group ring named, onto a history row (a missed or declined group call).
+pub fn add_meta_members(row: &mut DataObject, room: &str, meta: &str) {
+  if room.is_empty() || meta.is_empty() { return; }
+  if let Ok(m) = DataObject::try_from_string(meta) {
+    if let Ok(a) = m.try_get_array("members") {
+      let mut ids = DataArray::new();
+      for x in a.objects() { if x.is_object() { ids.push_string(&x.object().try_get_string("id").unwrap_or_default()); } }
+      row.put_array("members", ids);
+    }
+  }
+  row.put_string("room", room);
+}
+
+/// Is a call going on here that is not part of room `room`? A device in a room
+/// takes rings and invites for that room only.
+pub fn busy_outside(room: &str) -> bool {
+  with_calls(|v| v.iter().any(|c| c.state != "ended" && c.id != room && c.room != room))
+}
+
+/// Create or refresh a room from what this device's page (or an answered group
+/// ring) says, and tie its legs to it: the call that started it (id == room)
+/// and the ones rung into it.
+pub fn room_upsert(room: &str, host: &str, kind: &str, members: Vec<Member>) -> Room {
+  let now = time();
+  with_rooms(|v| {
+    if let Some(r) = v.iter_mut().find(|r| r.room == room) {
+      for m in &members { if !r.ever.contains(&m.id) { r.ever.push(m.id.clone()); } }
+      r.members = members;
+      r.seen = now;
+    } else {
+      let ever = members.iter().map(|m| m.id.clone()).collect();
+      v.push(Room { room: room.into(), host: host.into(), kind: kind.into(), members, ever, created: now, media: 0, seen: now });
+    }
+  });
+  let media = with_calls(|v| {
+    let mut first = 0;
+    for c in v.iter_mut().filter(|c| c.id == room || c.room == room) {
+      c.room = room.to_string();
+      if c.state != "ended" { c.seen = now; }
+      if c.media > 0 && (first == 0 || c.media < first) { first = c.media; }
+    }
+    first
+  });
+  with_rooms(|v| {
+    let r = v.iter_mut().find(|r| r.room == room).expect("room just added");
+    if media > 0 && (r.media == 0 || media < r.media) { r.media = media; }
+    r.clone()
+  })
+}
+
+/// End a room here: its legs Newbound rang (the other side is told), then one
+/// history row for the whole call. False when there was no such room.
+pub fn room_end(room: &str, reason: &str) -> bool {
+  if find_room(room).is_none() { return false; }
+  let legs: Vec<Call> = with_calls(|v| v.iter().filter(|c| c.room == room && c.state != "ended").cloned().collect());
+  let media = with_calls(|v| v.iter().filter(|c| c.room == room && c.media > 0).map(|c| c.media).min().unwrap_or(0));
+  for c in legs { if finish(&c.id, reason) { tell_hangup(&c.peer, &c.id, reason); } }
+  let r = match with_rooms(|v| { let i = v.iter().position(|r| r.room == room)?; Some(v.remove(i)) }) { Some(r) => r, None => return false };
+  let media = if r.media > 0 && (media == 0 || r.media < media) { r.media } else { media };
+  let now = time();
+  let me = my_id();
+  let mut row = DataObject::new();
+  row.put_string("id", room);
+  let peer = if r.host != me { r.host.clone() } else { r.ever.first().cloned().unwrap_or_default() };
+  row.put_string("peer", &peer);
+  row.put_string("dir", if r.host == me { "out" } else { "in" });
+  row.put_string("kind", &r.kind);
+  row.put_int("start", if media > 0 { media } else { r.created });
+  row.put_int("dur", if media > 0 { (now - media) / 1000 } else { 0 });
+  row.put_string("result", if media > 0 { "answered" } else { "cancelled" });
+  row.put_boolean("seen", true);
+  let mut ids = DataArray::new();
+  for id in &r.ever { ids.push_string(id); }
+  row.put_array("members", ids);
+  row.put_string("room", room);
+  add_history(row);
+  let mut d = DataObject::new();
+  d.put_string("room", room);
+  d.put_string("state", "ended");
+  d.put_string("reason", reason);
+  fire_event("calls", "ROOM", d);
+  true
+}
+
+/// An incoming call, plain or into a group: the shared body of the `ring` and
+/// `ring_group` doors. `group` is (room, the caller's description of it as JSON).
+pub fn ring_in(id: &str, kind: &str, offer: &str, group: Option<(String, String)>, peer: &str) -> String {
+  start_reaper();
+  if !valid_id(id) || !valid_kind(kind) || offer.is_empty() || offer.len() > MAX_SDP { panic!("bad call"); }
+  if let Some(c) = find(id) {
+    if c.peer != peer { panic!("bad call"); }
+    return if c.state == "ringing" { "RINGING".to_string() } else { "ENDED".to_string() };
+  }
+  if !ring_allowed(peer) { panic!("too many calls"); }
+  let now = time();
+  let mut c = Call::new(id, peer, "in", kind, offer, "");
+  if let Some((room, meta)) = &group { c.room = room.clone(); c.room_meta = meta.clone(); }
+  // Both calling each other at the same moment: the device with the larger id
+  // drops its own outgoing call and takes the incoming one; the other answers GLARE.
+  let mine = my_id();
+  // 0 = took the call, 1 = busy, 2 = keep my own call (GLARE), 3 = took it, dropping my call `yielded`
+  let mut yielded = String::new();
+  let outcome = with_calls(|v| {
+    if !v.iter().any(|x| x.state != "ended") { v.push(c.clone()); return 0; }
+    if let Some((room, _)) = &group {
+      // Rung again into the room we are in (after a drop): not busy.
+      if !v.iter().any(|x| x.state != "ended" && x.id != *room && x.room != *room) { v.push(c.clone()); return 0; }
+      return 1;
+    }
+    let glare = v.iter().find(|x| x.state == "ringing" && x.dir == "out" && x.peer == peer).map(|x| x.id.clone());
+    let others = v.iter().filter(|x| x.state != "ended").count();
+    match glare {
+      Some(out_id) if others == 1 => {
+        if mine.as_str() < peer { 2 } else { yielded = out_id; 3 }
+      }
+      _ => 1,
+    }
+  });
+  if outcome == 2 { return "GLARE".to_string(); }
+  if outcome == 3 {
+    finish(&yielded, "glare");
+    tell_hangup(peer, &yielded, "glare");
+    let pushed = with_calls(|v| { if v.iter().any(|x| x.state != "ended") { false } else { v.push(c.clone()); true } });
+    if pushed { nudge(&c); return "RINGING".to_string(); }
+  }
+  if outcome != 0 {
+    // Already on a call: the caller hears "busy", and it shows here as a missed call.
+    let mut row = DataObject::new();
+    row.put_string("id", id);
+    row.put_string("peer", peer);
+    row.put_string("dir", "in");
+    row.put_string("kind", kind);
+    row.put_int("start", now);
+    row.put_int("dur", 0);
+    row.put_string("result", "missed");
+    row.put_boolean("seen", false);
+    add_meta_members(&mut row, &c.room, &c.room_meta);
+    add_history(row);
+    let mut d = DataObject::new();
+    d.put_string("peer", peer);
+    fire_event("calls", "HISTORY", d);
+    return "BUSY".to_string();
+  }
+  nudge(&c);
+  "RINGING".to_string()
+}
+
+/// After answering a group ring: this device is in that room now.
+pub fn join_from_meta(c: &Call) {
+  if c.room.is_empty() { return; }
+  let m = match DataObject::try_from_string(&c.room_meta) { Ok(m) => m, Err(_) => return };
+  let members = match m.try_get_array("members") { Ok(a) => parse_members(&Data::DArray(a.data_ref)).unwrap_or_default(), Err(_) => Vec::new() };
+  let host = m.try_get_string("host").unwrap_or_default();
+  room_upsert(&c.room, &host, &c.kind, members);
 }
 
 pub fn execute(o: DataObject) -> DataObject {

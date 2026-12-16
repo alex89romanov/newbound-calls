@@ -60,6 +60,7 @@ fn s03_doors_refuse_a_web_session() {
         ("answered", vec![("id", "c1"), ("answer", "v=0")]),
         ("remote_hangup", vec![("id", "c1"), ("reason", "hangup")]),
         ("remote_signal", vec![("id", "c1"), ("sigtype", "offer"), ("sdp", "v=0")]),
+        ("ring_group", vec![("id", "c1"), ("kind", "audio"), ("offer", "v=0"), ("room", r#"{"room":"r1","host":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","members":[]}"#)]),
     ] {
         let r = c.call("calls", cmd, &params);
         let t = r.text();
@@ -77,6 +78,16 @@ fn s04_page_commands_are_admin_only() {
             let t = r.text();
             assert!(!t.contains("\"status\":\"ok\""), "{} answered a non-admin: {}", cmd, t);
         }
+        // Calls 6 groups: full parameters, so only the login can refuse them.
+        let p = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+        for (cmd, params) in [
+            ("invite", vec![("room", "r1"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")]),
+            ("room", vec![("room", "r1"), ("host", p), ("members", "[]")]),
+            ("leave", vec![("room", "r1"), ("reason", "hangup")]),
+        ] {
+            let t = c.call("calls", cmd, &params).text();
+            assert!(!t.contains("\"status\":\"ok\"") && !t.contains("That call has ended") && !t.contains("\"ended\""), "{} answered a non-admin: {}", cmd, t);
+        }
     }
 }
 
@@ -92,6 +103,17 @@ fn s05_bad_input_is_refused() {
     assert_eq!(err(&c.call("calls", "history", &[("peer", "x/..")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "set_allow", &[("peer", "x"), ("allow", "true")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "state", &[("id", "nope")])), "That call has ended.");
+    // Calls 6 groups.
+    assert_eq!(err(&c.call("calls", "invite", &[("room", "../x"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")])), "bad room");
+    assert_eq!(err(&c.call("calls", "invite", &[("room", "r1"), ("peer", "x"), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")])), "not a peer id");
+    assert_eq!(err(&c.call("calls", "invite", &[("room", "r1"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")])), "That call has ended.");
+    assert_eq!(err(&c.call("calls", "room", &[("room", "r1"), ("host", "x"), ("members", "[]")])), "bad host");
+    assert_eq!(err(&c.call("calls", "room", &[("room", "r1"), ("host", p), ("members", r#"[{"id":"../x"}]"#)])), "bad member");
+    assert_eq!(err(&c.call("calls", "room", &[("room", "r1"), ("host", p), ("members", "[]")])), "That call has ended.");
+    let ten: Vec<String> = (0..10).map(|i| format!(r#"{{"id":"aaaaaaaa-bbbb-cccc-dddd-00000000000{}"}}"#, i)).collect();
+    assert_eq!(err(&c.call("calls", "room", &[("room", "r1"), ("host", p), ("members", &format!("[{}]", ten.join(",")))])), "too many people");
+    assert_eq!(err(&c.call("calls", "leave", &[("room", "../x"), ("reason", "hangup")])), "bad room");
+    assert!(!ok(&c.call("calls", "leave", &[("room", "r1"), ("reason", "hangup")])).get_object("data").get_boolean("ended"), "no such room: nothing ends");
 }
 
 #[test]
