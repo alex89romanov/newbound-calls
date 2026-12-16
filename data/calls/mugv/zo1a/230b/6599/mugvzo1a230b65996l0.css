@@ -125,10 +125,13 @@
 .cl-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #14181c; }
 .cl-tile.me video { transform: scaleX(-1); }
 .cl-tile.camoff video { visibility: hidden; }
-.cl-tava { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 30%; max-width: 96px; aspect-ratio: 1; border-radius: 50%; display: none; align-items: center; justify-content: center; background: hsl(var(--h) 22% 30%); border: 1px solid var(--line); font-family: var(--disp); font-size: clamp(16px, 4vw, 36px); color: var(--text); }
+/* the initial and the waiting word sit in one centred column, so they never touch */
+.cl-tmid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+.cl-tava { position: relative; width: 30%; max-width: 96px; aspect-ratio: 1; border-radius: 50%; display: none; align-items: center; justify-content: center; background: hsl(var(--h) 22% 30%); border: 1px solid var(--line); font-family: var(--disp); font-size: clamp(16px, 4vw, 36px); color: var(--text); }
 .cl-tile.camoff .cl-tava { display: flex; }
 .cl-tile.waiting .cl-tava::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--accent); animation: cl-pulse 1.4s ease-out infinite; }
-.cl-tst { position: absolute; left: 0; right: 0; top: 64%; text-align: center; font-size: 12px; color: var(--accent); }
+.cl-tst { font-size: 12px; color: var(--accent); text-align: center; }
+.cl-tst:empty { display: none; }
 .cl-tnm { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: 4px; background: #000a; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 .cl-tnm .ico { width: 14px; height: 14px; color: var(--danger); flex: none; }
 .cl-tile.speak { border-color: var(--good); box-shadow: inset 0 0 0 2px var(--good); }
@@ -252,4 +255,4 @@ button.cl-pill:hover { border-color: var(--text-faint); }
   .cl-ringbox .cl-actions { flex-direction: column-reverse; align-items: stretch; }
   .cl-ringbox .cl-btn { width: 100%; height: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { .cl-ring::before, .cl-talk::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cl-ring::before, .cl-talk::before, .cl-tile.waiting .cl-tava::before { animation: none; } }

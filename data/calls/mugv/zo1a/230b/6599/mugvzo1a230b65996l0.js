@@ -952,7 +952,7 @@ function renderGrid(c){
     if (!el) {
       el = document.createElement('div');
       el.setAttribute('data-tile', w.key);
-      el.innerHTML = '<video autoplay playsinline muted></video><div class="cl-tava" aria-hidden="true"></div><div class="cl-tst"></div><span class="cl-tnm"></span>';
+      el.innerHTML = '<video autoplay playsinline muted></video><div class="cl-tmid"><div class="cl-tava" aria-hidden="true"></div><div class="cl-tst"></div></div><span class="cl-tnm"></span>';
       box.appendChild(el);
     }
     el.className = 'cl-tile' + (w.key == 'me' ? ' me' : '') + (w.cam && !w.st ? '' : ' camoff') + (w.st ? ' waiting' : '') + (c.speaking == w.key ? ' speak' : '');
@@ -1379,7 +1379,7 @@ function renderTop(){
     + (c.share == 'me' ? '<button class="cl-pill" data-act="share" title="Stop sharing your screen">'+ic('present')+'You’re sharing · Stop</button>'
       : c.share && c.share != 'me' && theirScreen(c) ? '<span class="cl-pill">'+ic('present')+esc(sharerName(c))+' is sharing</span>' : '')
     + (c.start ? '<span class="cl-safe" tabindex="0">'+ic('lock')+'Direct · encrypted'
-      + '<span class="cl-tip" role="tooltip">Your sound, picture and chat go straight between your device and '+esc(c.name)+'’s, encrypted. No server is in the middle; Newbound only set up the call.'+(c.route ? '<br><br>Path: straight to '+esc(c.route)+'.' : '')+'</span></span>' : '')
+      + '<span class="cl-tip" role="tooltip">Your sound, picture and chat go straight between your device and '+(grp ? 'each other person’s' : esc(c.name)+'’s')+', encrypted. No server is in the middle; Newbound only set up the call.'+(c.route ? '<br><br>Path: straight to '+esc(c.route)+'.' : '')+'</span></span>' : '')
     + (c.start ? '<span class="cl-bars q'+c.quality+'" title="Connection: '+(['poor','poor','fair','good'][c.quality])+'"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span>' : '');
   if (c.start && !c.timers.clock) c.timers.clock = setInterval(function(){
     var el = q('.cl-ctime'); if (el && S.call === c && c.phase != 'ended') el.textContent = dur((Date.now() - c.start) / 1000);
@@ -1871,6 +1871,14 @@ $(ME).on('submit', 'form[data-form="chat"]', function(e){
 $(ME).on('keydown', function(e){
   if (e.key == 'Enter' && e.target.matches && e.target.matches('.cl-row')) { e.preventDefault(); e.target.click(); }
   if (e.key == 'Escape' && S.modal) { S.modal = null; stopPreview(); renderModal(); }
+  else if (e.key == 'Escape' && S.call && S.call.phase != 'ended') {
+    // Esc closes what's open over the call (More, then People, then Chat), and the keyboard goes back to its button.
+    var c = S.call, back = null;
+    if (c.sheet) { c.sheet = false; renderControls(); renderSheet(); back = '[data-act="more"]'; }
+    else if (c.peopleOpen) { c.peopleOpen = false; renderCall(); back = '.cl-ctl [data-act="people"]'; }
+    else if (c.chatOpen) { c.chatOpen = false; renderControls(); renderChat(); back = '.cl-ctl [data-act="chat"]'; }
+    var b = back && (q(back) || q('[data-act="more"]')); if (b) b.focus();
+  }
 });
 // Closing the tab mid-call ends the call for the other side too.
 window.addEventListener('pagehide', function(){
