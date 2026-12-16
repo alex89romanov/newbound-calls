@@ -1,4 +1,12 @@
 start_reaper();
+// The ring banner (calls.ring) on every Newbound page: a plugin on the ⌂ home
+// control. Added once; if someone removes it in Development, it stays removed.
+let marker = root().join("ring_plugin_added");
+if !marker.exists() {
+  let r = crate::api::dev::code::set_plugin("calls-ring".to_string(), "app".to_string(), "home".to_string(),
+    "calls".to_string(), "ring".to_string(), ".nb-home-plugins".to_string(), "calls".to_string(), "".to_string());
+  if r.try_get_string("status").unwrap_or_default() == "ok" { let _ = std::fs::write(&marker, "1"); }
+}
 let store = DataStore::new();
 let mut d = if store.exists("runtime", "controls_available") { store.get_data("runtime", "controls_available").get_object("data") } else { DataObject::new() };
 if !d.has("calls:tile") {

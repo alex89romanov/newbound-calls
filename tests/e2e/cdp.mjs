@@ -126,6 +126,30 @@ export class Browser {
     await t.init();
     return t;
   }
+  // Page tabs open right now: their target ids.
+  async pageIds() {
+    const list = await (await fetch(`http://127.0.0.1:${this.port}/json/list`)).json();
+    return list.filter((t) => t.type === 'page').map((t) => t.id);
+  }
+  // The tab a page opened itself (window.open): the first page target not in `before`.
+  async opened(before, ms = 15000) {
+    let target = null;
+    await until('a new tab', async () => {
+      const list = await (await fetch(`http://127.0.0.1:${this.port}/json/list`)).json();
+      target = list.find((t) => t.type === 'page' && !before.includes(t.id));
+      return !!target;
+    }, ms);
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    const t = new Tab(ws);
+    t.targetId = target.id;
+    await t.init();
+    return t;
+  }
+  async closeTab(t) {
+    try { await t.ws.close(); } catch (e) {}
+    if (t.targetId) try { await fetch(`http://127.0.0.1:${this.port}/json/close/${t.targetId}`); } catch (e) {}
+  }
   async newTab() {
     const target = await (await fetch(`http://127.0.0.1:${this.port}/json/new?about:blank`, { method: 'PUT' })).json();
     const ws = new WebSocket(target.webSocketDebuggerUrl);

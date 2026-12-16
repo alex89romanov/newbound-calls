@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calls: ring on any page (mockup)</title>
+<style>
+/* ── app.tokens contract v1 (same as the approved Calls mockup) ── */
+:root {
+  --ground: #171a1e; --panel: #1f242a; --panel-2: #262c33; --panel-3: #2d343c;
+  --line: #333b44; --line-soft: #2a313a;
+  --text: #d8dee6; --text-dim: #8a94a0; --text-faint: #5c6672;
+  --accent: #f0a63c; --accent-dim: #a9762e;
+  --f-css: #56a3d9;
+  --good: #4fae6e; --danger: #c15a5a;
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "DejaVu Sans Mono", monospace;
+  --disp: "Futura", "Avenir Next", "URW Gothic", "Century Gothic", "Trebuchet MS", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: #0b0d10; color: var(--text); font: 14px/1.5 var(--sans); overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ico { width: 20px; height: 20px; flex: none; display: block; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-weight: 600; white-space: nowrap; }
+.btn .ico { width: 18px; height: 18px; }
+.btn:hover { background: var(--panel-3); border-color: var(--text-faint); }
+.btn.primary { background: var(--accent-dim); border-color: var(--accent-dim); color: var(--ground); }
+.btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:hover { filter: brightness(1.1); }
+.btn.sm { height: 30px; padding: 0 12px; font-size: 13px; }
+.iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; color: var(--text-dim); }
+.iconbtn:hover { background: var(--panel-3); color: var(--text); }
+.iconbtn .ico { width: 18px; height: 18px; }
+
+/* ═════════ the desktop: a browser window, maybe another app on top ═════════ */
+.desk { position: fixed; inset: 0; background: radial-gradient(120% 90% at 30% 10%, #1a2230 0%, #0b0d10 70%); }
+.win { position: absolute; inset: 22px 22px 22px 22px; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; border: 1px solid #2c333b; box-shadow: 0 24px 70px #000c; background: var(--ground); }
+.narrow .win { inset: 22px auto 22px 50%; width: 400px; transform: translateX(-50%); }
+
+.tabs { display: flex; align-items: flex-end; gap: 2px; height: 38px; padding: 0 10px; background: #0f1215; flex: none; }
+.tab { display: flex; align-items: center; gap: 8px; height: 30px; max-width: 220px; min-width: 0; padding: 0 12px; border-radius: 8px 8px 0 0; color: #9aa3ad; font-size: 12px; background: transparent; }
+.tab:hover { background: #171b20; }
+.tab.on { background: #20262d; color: var(--text); }
+.tab .fav { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.tab .tt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab.flash .tt { color: var(--accent); animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.narrow .tab:not(.on) { display: none; }
+
+.addr { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px; background: #20262d; border-bottom: 1px solid #0f1215; flex: none; position: relative; }
+.addr .nav { color: #6b7580; letter-spacing: 6px; font-size: 13px; }
+.url { flex: 1; min-width: 0; height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 13px; background: #14181c; color: #aab3bd; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.url .ico { width: 13px; height: 13px; color: #6b7580; }
+
+.page { flex: 1; position: relative; overflow: hidden; background: var(--ground); }
+
+/* the browser's own permission prompt */
+.perm { position: absolute; top: 40px; left: 14px; z-index: 80; width: 330px; max-width: calc(100% - 28px); padding: 14px 16px; border-radius: 10px; background: #2b3138; border: 1px solid #444d57; box-shadow: 0 14px 40px #000b; font-size: 13px; }
+.perm b { display: block; margin-bottom: 6px; }
+.perm .row { display: flex; align-items: center; gap: 8px; color: var(--text-dim); }
+.perm .row .ico { width: 16px; height: 16px; }
+.perm .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.perm .btns button { padding: 5px 14px; border-radius: 14px; border: 1px solid #555f6a; color: #cfd6de; font-size: 12px; }
+.perm .btns button.allow { background: #8ab4f8; border-color: #8ab4f8; color: #10151b; }
+
+/* another app's window covering the browser (the "tab is in the background" case) */
+.other { position: absolute; inset: 70px 90px 60px 140px; z-index: 60; border-radius: 10px; background: #e9ecef; border: 1px solid #c8ced4; box-shadow: 0 24px 70px #000c; color: #2a2f35; overflow: hidden; }
+.other .ob { height: 34px; background: #d7dce1; display: flex; align-items: center; padding: 0 14px; font-size: 12px; color: #4a525b; gap: 6px; }
+.other .ob i { width: 11px; height: 11px; border-radius: 50%; background: #b9c0c7; display: inline-block; }
+.other .og { padding: 18px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: #c8ced4; margin: 16px; }
+.other .og span { background: #fff; height: 26px; }
+.narrow .other { inset: 60px 10px 40px 10px; }
+
+/* the operating system's notification (outside the browser) */
+.os { position: fixed; top: 14px; right: 14px; z-index: 90; width: 360px; max-width: calc(100% - 28px); border-radius: 12px; background: #2b3138; border: 1px solid #444d57; box-shadow: 0 14px 40px #000b; overflow: hidden; }
+.os.enter { animation: slide .25s ease-out; }
+@keyframes slide { from { transform: translateX(30px); opacity: 0; } }
+.os-main { display: flex; gap: 12px; padding: 12px 14px; cursor: pointer; }
+.os-main:hover { background: #323942; }
+.os-main svg.appic { width: 40px; height: 40px; flex: none; }
+.os-src { font-size: 12px; color: var(--text-dim); }
+.os-t { font-size: 13px; font-weight: 600; }
+.os-s { font-size: 12px; color: var(--text-dim); }
+.os-btns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #444d57; }
+.os-btns button { padding: 9px; font-size: 13px; color: #cfd6de; }
+.os-btns button + button { border-left: 1px solid #444d57; }
+.os-btns button:hover { background: #323942; }
+
+/* ═════════ Newbound pages behind the banner ═════════ */
+.nb-bar { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.nb-home { color: var(--text-dim); font-size: 18px; }
+.nb-title { font-family: var(--disp); font-size: 16px; letter-spacing: .06em; }
+.apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 10px; padding: 28px; max-width: 860px; }
+.app { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); }
+.app svg { width: 56px; height: 56px; }
+.sec { padding: 24px; max-width: 640px; }
+.sec h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-dim); font-weight: 400; margin-bottom: 10px; }
+.sec-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; }
+.sec-row:last-child { border-bottom: 1px solid var(--line); }
+.sec-row b { flex: 1; font-weight: 600; }
+.chip { font-family: var(--mono); font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--panel-3); color: var(--text-dim); }
+
+/* the Calls app (only what this mockup needs) */
+.cl { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ground); }
+.cl-blank { margin: auto; color: var(--text-dim); text-align: center; }
+.call { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; background: radial-gradient(80% 80% at 50% 40%, #283240, #12161b); }
+.call .big { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ava { width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); font-family: var(--disp); font-size: 34px; color: var(--text); position: relative; flex: none; }
+.call .who { font-size: 18px; font-weight: 600; }
+.call .sub { color: var(--text-dim); font-size: 13px; }
+.self { position: absolute; right: 16px; bottom: 82px; width: 150px; aspect-ratio: 4/3; border-radius: 8px; background: linear-gradient(135deg, #3b4a5a, #2a3440); border: 1px solid var(--line); display: flex; align-items: flex-end; padding: 6px 8px; font-size: 12px; color: var(--text-dim); }
+.ctl { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: 12px; }
+.ctl button { width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); }
+.ctl button.end { background: var(--danger); border-color: var(--danger); color: #fff; }
+.livebar { position: absolute; top: 12px; left: 16px; display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text-dim); }
+.livebar .ok { color: var(--good); }
+
+/* Calls' own incoming card (unchanged from the approved mockup) */
+.backdrop { position: absolute; inset: 0; background: #000a; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal { width: 460px; max-width: 100%; text-align: center; padding: 28px 24px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 18px 48px #000b; }
+.modal .ava { margin: 0 auto; width: 96px; height: 96px; font-size: 38px; }
+.ring-who { font-size: 20px; font-weight: 600; margin-top: 14px; }
+.ring-what { color: var(--text-dim); margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ring-what .ico { width: 16px; height: 16px; }
+.ring-btns { display: flex; gap: 10px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+.pulse::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--accent); animation: talk 1.4s ease-out infinite; }
+@keyframes talk { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
+
+/* ═════════ NEW: the ring banner, on every page that has the ⌂ button ═════════ */
+.rb { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 50; width: 480px; max-width: calc(100% - 24px); background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; box-shadow: 0 16px 44px #000c; }
+.rb.enter { animation: drop .22s ease-out; }
+@keyframes drop { from { transform: translate(-50%, -12px); opacity: 0; } }
+.rb-top { display: flex; align-items: center; gap: 12px; padding: 12px 10px 0 14px; }
+.rb .ava { width: 44px; height: 44px; font-size: 18px; }
+.rb .pulse::before { inset: -5px; }
+.rb-text { flex: 1; min-width: 0; }
+.rb-who { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-what { display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: 12px; }
+.rb-what .ico { width: 14px; height: 14px; }
+.rb-what .silent { color: var(--text-faint); }
+.rb-tools { display: flex; gap: 2px; align-self: flex-start; }
+.rb-btns { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 14px 14px; }
+.rb-foot { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line-soft); color: var(--text-dim); font-size: 12px; }
+.rb-foot .ico { width: 15px; height: 15px; }
+.rb-foot span { flex: 1; }
+.rb-foot button { color: var(--accent); font-weight: 600; font-size: 12px; white-space: nowrap; }
+.rb-foot button:hover { text-decoration: underline; }
+.rb.missed { border-left-color: var(--danger); }
+.rb.missed .rb-what { color: var(--danger); }
+.rb.note { border-left-color: var(--text-faint); }
+.rb.note .rb-btns { display: none; }
+.narrow .rb-btns { justify-content: stretch; }
+.narrow .rb-btns .btn { flex: 1; padding: 0 8px; }
+.narrow .rb-btns .btn .lbl-long { display: none; }
+
+/* ═════════ mockup-only controls (not part of the app) ═════════ */
+.mk { position: fixed; left: 12px; bottom: 12px; z-index: 100; width: 262px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 10px 12px 12px; border-radius: 8px; background: #fffbe8; color: #2a2620; border: 1px solid #d9d2c4; box-shadow: 0 8px 28px #000a; font: 12px/1.4 var(--sans); }
+.mk h4 { display: flex; justify-content: space-between; align-items: center; font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #7a7264; margin-bottom: 6px; }
+.mk h4 button { color: #7a7264; font-size: 14px; }
+.mk .grp { margin-top: 8px; }
+.mk .grp > span { display: block; font-size: 12px; color: #7a7264; margin-bottom: 4px; }
+.mk .b { display: inline-block; margin: 0 4px 4px 0; padding: 3px 8px; border-radius: 4px; border: 1px solid #c9bfa9; background: #fff; color: #2a2620; font-size: 12px; }
+.mk .b:hover { border-color: #a9762e; }
+.mk .b.on { background: #2a2620; color: #fffbe8; border-color: #2a2620; }
+.mk .b:disabled { opacity: .4; cursor: default; }
+.mk .say { margin-top: 8px; padding: 6px 8px; border-radius: 4px; background: #f3ecd2; color: #4a4336; min-height: 2.8em; }
+.mk ul { margin: 4px 0 0 16px; color: #4a4336; }
+.mk li { margin: 2px 0; }
+.mk.min .mk-body { display: none; }
+.mk.min { width: auto; }
+</style>
+</head>
+<body>
+<div class="desk" id="desk"></div>
+
+<div class="mk" id="mk">
+  <h4>Mockup controls <button id="mkMin" title="Fold" aria-label="Fold the mockup controls">–</button></h4>
+  <div class="mk-body">
+    <div class="grp"><span>Simulate (someone else does it)</span>
+      <button class="b" data-sim="video">Marc calls me (video)</button>
+      <button class="b" data-sim="audio">Studio Mac calls me (audio)</button>
+      <button class="b" data-sim="giveup">Caller gives up</button>
+      <button class="b" data-sim="elsewhere">Answered in another tab</button>
+    </div>
+    <div class="grp"><span>Is the Newbound tab in front?</span>
+      <button class="b" data-hidden="0">In front</button><button class="b" data-hidden="1">Behind another app</button>
+    </div>
+    <div class="grp"><span>Browser alerts for Newbound</span>
+      <button class="b" data-alerts="ask">Not asked yet</button><button class="b" data-alerts="on">Allowed</button><button class="b" data-alerts="blocked">Blocked</button>
+    </div>
+    <div class="grp"><span>A Calls tab already open?</span>
+      <button class="b" data-callstab="0">No</button><button class="b" data-callstab="1">Yes</button>
+    </div>
+    <div class="grp"><span>Window</span>
+      <button class="b" data-size="desk">Wide</button><button class="b" data-size="narrow">Narrow</button>
+      <button class="b" data-reset="1">Reset</button>
+    </div>
+    <div class="say" id="say">Click “Marc calls me”, then try the banner on any page. Switch tabs in the browser too.</div>
+    <div class="grp"><span>Notes</span>
+      <ul>
+        <li>Rings on every page with the ⌂ button: Applications, Peers, Security, Dev, Automations, Camera, Atlas, Agent. Not yet Peerchat, Files, Nebula.</li>
+        <li>Needs at least one Newbound tab open. Nothing rings with the browser closed.</li>
+        <li><b>Decline</b> tells the caller no. <b>✕</b> just stops it here: the caller keeps ringing until they give up, then it's a missed call.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ───────── icons: kit style, 24 grid, 1.75 stroke ───────── */
+var P = {
+  phone: '<path d="M7 3h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2L21 14v3a2.5 2.5 0 0 1-2.5 2.5A15.5 15.5 0 0 1 4.5 5.5 2.5 2.5 0 0 1 7 3Z"/>',
+  hang: '<g transform="rotate(135 12 12)"><path d="M7 3h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2L21 14v3a2.5 2.5 0 0 1-2.5 2.5A15.5 15.5 0 0 1 4.5 5.5 2.5 2.5 0 0 1 7 3Z"/></g>',
+  video: '<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5Z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+  chat: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  belloff: '<path d="M6 16v-5a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8"/><path d="M10 20.5a2 2 0 0 0 4 0M3 3l18 18"/>',
+  missed: '<path d="M4 7l6 6 4-4 6 6M20 10v5h-5"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>'
+};
+function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
+function appIcon(color, glyph){
+  return '<svg class="appic" viewBox="0 0 64 64" aria-hidden="true"><rect x=".5" y=".5" width="63" height="63" rx="15.5" fill="#1f242a" stroke="#3b4550"/>'
+    + (glyph ? '<g transform="translate(14 14) scale(1.5)" fill="none" stroke="'+color+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+P[glyph]+'</g>'
+             : '<circle cx="32" cy="32" r="11" fill="none" stroke="'+color+'" stroke-width="2.4"/>') + '</svg>';
+}
+var CALLS_ICON = appIcon('#56a3d9', 'phone');
+
+/* ───────── data ───────── */
+var PEERS = { marc: { name: 'Marc' }, studio: { name: 'Studio Mac' } };
+var APPS = [['Peers','#7fa320'],['Security','#c97b5a'],['Dev','#f0a63c'],['Automations','#b48ead'],['Camera','#56a3d9'],['Calls','#56a3d9','phone'],['Atlas','#4fae6e'],['Agent','#d08770'],['Files','#ebcb8b'],['Peerchat','#88c0d0'],['Nebula','#a3be8c']];
+function fresh(){ return { page: 'apps', callsTab: false, hidden: false, alerts: 'ask', size: 'desk', ring: null, gone: null, call: null, perm: false }; }
+var S = fresh(), T = null, ENTER = false;   // ENTER: animate only when a banner first appears
+
+/* ───────── helpers ───────── */
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function hhmm(){ var d = new Date(); return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+function say(t){ document.getElementById('say').innerHTML = t; }
+function later(ms, f){ clearTimeout(T); T = setTimeout(function(){ f(); paint(); }, ms); }
+function kindWord(k){ return k == 'video' ? 'Video call' : 'Audio call'; }
+
+/* ───────── paint ───────── */
+function paint(){
+  var d = document.getElementById('desk');
+  d.className = 'desk ' + (S.size == 'narrow' ? 'narrow' : '');
+  var h = '<div class="win">' + tabs() + addr() + '<div class="page">' + page() + banner() + '</div>' + (S.perm ? perm() : '') + '</div>';
+  if (S.hidden) h += '<div class="other" aria-hidden="true"><div class="ob"><i></i><i></i><i></i>&nbsp; Budget 2027 — another app</div><div class="og">' + new Array(61).join('<span></span>') + '</div></div>';
+  if (S.ring && S.hidden && S.alerts == 'on') h += osNote();
+  d.innerHTML = h;
+  if (ENTER) d.querySelectorAll('.rb, .os').forEach(function(el){ el.classList.add('enter'); });
+  ENTER = false;
+  document.querySelectorAll('.mk [data-hidden]').forEach(function(b){ b.classList.toggle('on', (b.dataset.hidden == '1') == S.hidden); });
+  document.querySelectorAll('.mk [data-alerts]').forEach(function(b){ b.classList.toggle('on', b.dataset.alerts == S.alerts); });
+  document.querySelectorAll('.mk [data-callstab]').forEach(function(b){ b.classList.toggle('on', (b.dataset.callstab == '1') == S.callsTab); });
+  document.querySelectorAll('.mk [data-size]').forEach(function(b){ b.classList.toggle('on', b.dataset.size == S.size); });
+  document.querySelectorAll('.mk [data-sim]').forEach(function(b){
+    var s = b.dataset.sim;
+    b.disabled = (s == 'video' || s == 'audio') ? !!(S.ring || S.call) : !S.ring;
+  });
+}
+
+function tabs(){
+  var list = [['apps','Applications','#f0a63c'], ['sec','Security','#c97b5a']];
+  if (S.callsTab) list.push(['calls','Calls','#56a3d9']);
+  var ringing = S.ring && !S.ring.quiet;
+  return '<div class="tabs" role="tablist">' + list.map(function(t){
+    var title = ringing ? '📞 ' + PEERS[S.ring.peer].name + ' is calling…' : t[1];
+    return '<button class="tab' + (S.page == t[0] ? ' on' : '') + (ringing ? ' flash' : '') + '" role="tab" data-page="' + t[0] + '"><span class="fav" style="background:' + t[2] + '"></span><span class="tt">' + esc(title) + '</span></button>';
+  }).join('') + '</div>';
+}
+function addr(){
+  var path = { apps: 'app/index.html', sec: 'security/index.html', calls: 'calls/index.html' }[S.page];
+  return '<div class="addr"><span class="nav">‹ › ↻</span><div class="url">' + ic('info') + 'localhost:34241/' + path + '</div></div>';
+}
+function perm(){
+  return '<div class="perm" role="dialog" aria-label="Browser permission"><b>localhost:34241 wants to</b><div class="row">' + ic('bell') + 'Show notifications</div>'
+    + '<div class="btns"><button data-act="perm-block">Block</button><button class="allow" data-act="perm-allow">Allow</button></div></div>';
+}
+
+function page(){
+  if (S.page == 'apps') return '<div class="nb-bar"><span class="nb-home">⌂</span><span class="nb-title">Applications</span></div><div class="apps">'
+    + APPS.map(function(a){ return '<div class="app">' + appIcon(a[1], a[2]) + esc(a[0]) + '</div>'; }).join('') + '</div>';
+  if (S.page == 'sec') return '<div class="nb-bar"><span class="nb-home">⌂</span><span class="nb-title">Security</span></div><div class="sec"><h3>Users</h3>'
+    + '<div class="sec-row"><b>Marc</b><span class="chip">admin</span><span class="chip">calls</span></div>'
+    + '<div class="sec-row"><b>Studio Mac</b><span class="chip">calls</span></div>'
+    + '<div class="sec-row"><b>Kitchen Pi</b><span class="chip">update</span></div></div>';
+  /* calls */
+  var h = '<div class="cl"><div class="nb-bar"><span class="nb-home">⌂</span><span class="nb-title">Calls</span></div>';
+  if (S.call) {
+    var p = PEERS[S.call.peer], v = S.call.kind == 'video';
+    h += '<div class="call"><div class="livebar"><span class="ok">●</span> Direct · encrypted · 00:0' + (S.call.sec || 3) + '</div>'
+      + '<div class="big"><div class="ava">' + esc(p.name[0]) + '</div><div class="who">' + esc(p.name) + '</div><div class="sub">' + (S.call.out ? 'Calling…' : (v ? 'Video call' : 'Audio call')) + '</div></div>'
+      + (v ? '<div class="self">You</div>' : '')
+      + '<div class="ctl"><button aria-label="Mute">' + ic('mic') + '</button>' + (v ? '<button aria-label="Camera off">' + ic('video') + '</button>' : '') + '<button aria-label="Chat">' + ic('chat') + '</button><button class="end" data-act="hangup" aria-label="Hang up">' + ic('hang') + '</button></div></div>';
+  } else {
+    h += '<div class="cl-blank">Pick a peer to call.<br><span style="font-size:12px;color:var(--text-faint)">(The rest of Calls is as approved on Dec 1.)</span></div>';
+  }
+  h += '</div>';
+  if (S.ring && !S.ring.quiet) h += callsModal();   // Calls' own tab keeps its approved incoming card
+  return h;
+}
+
+function callsModal(){
+  var r = S.ring, p = PEERS[r.peer], v = r.kind == 'video';
+  return '<div class="backdrop"><div class="modal" role="alertdialog" aria-label="Incoming call"><div class="ava pulse">' + esc(p.name[0]) + '</div>'
+    + '<div class="ring-who">' + esc(p.name) + '</div><div class="ring-what">' + ic(v ? 'video' : 'phone') + kindWord(r.kind) + '</div>'
+    + '<div class="ring-btns"><button class="btn danger" data-act="decline">' + ic('hang') + 'Decline</button>'
+    + (v ? '<button class="btn" data-act="answer-audio">' + ic('phone') + 'Audio only</button>' : '')
+    + '<button class="btn primary" data-act="answer">' + ic(v ? 'video' : 'phone') + 'Answer</button></div></div></div>';
+}
+
+/* the new banner */
+function banner(){
+  if (S.page == 'calls') return '';
+  if (S.gone) {
+    var g = S.gone, p = PEERS[g.peer];
+    if (g.type == 'missed') return '<div class="rb missed" role="status"><div class="rb-top"><div class="ava">' + esc(p.name[0]) + '</div><div class="rb-text"><div class="rb-who">' + esc(p.name) + '</div><div class="rb-what">' + ic('missed') + 'Missed ' + (g.kind == 'video' ? 'video' : 'audio') + ' call · ' + g.at + '</div></div>'
+      + '<div class="rb-tools"><button class="iconbtn" data-act="dismiss" title="Dismiss" aria-label="Dismiss">' + ic('close') + '</button></div></div>'
+      + '<div class="rb-btns"><button class="btn sm" data-act="callback">' + ic(g.kind == 'video' ? 'video' : 'phone') + 'Call back</button></div></div>';
+    return '<div class="rb note" role="status"><div class="rb-top" style="padding-bottom:12px"><div class="ava">' + esc(p.name[0]) + '</div><div class="rb-text"><div class="rb-who">' + esc(p.name) + '</div><div class="rb-what">' + esc(g.text) + '</div></div></div></div>';
+  }
+  if (!S.ring || S.ring.quiet) return '';
+  var r = S.ring, p = PEERS[r.peer], v = r.kind == 'video';
+  var h = '<div class="rb" role="alertdialog" aria-label="Incoming call from ' + esc(p.name) + '">'
+    + '<div class="rb-top"><div class="ava pulse">' + esc(p.name[0]) + '</div><div class="rb-text"><div class="rb-who">' + esc(p.name) + '</div>'
+    + '<div class="rb-what">' + ic(v ? 'video' : 'phone') + kindWord(r.kind) + (r.muted ? ' · <span class="silent">ringing silently</span>' : '') + '</div></div>'
+    + '<div class="rb-tools"><button class="iconbtn" data-act="mute" title="' + (r.muted ? 'Ring sound on' : 'Silence the ringing') + '" aria-label="' + (r.muted ? 'Ring sound on' : 'Silence the ringing') + '" aria-pressed="' + !!r.muted + '">' + ic(r.muted ? 'belloff' : 'bell') + '</button>'
+    + '<button class="iconbtn" data-act="ignore" title="Stop ringing here (the caller isn\'t told)" aria-label="Stop ringing here">' + ic('close') + '</button></div></div>'
+    + '<div class="rb-btns"><button class="btn danger" data-act="decline">' + ic('hang') + 'Decline</button>'
+    + (v ? '<button class="btn" data-act="answer-audio">' + ic('phone') + '<span>Audio<span class="lbl-long"> only</span></span></button>' : '')
+    + '<button class="btn primary" data-act="answer">' + ic(v ? 'video' : 'phone') + 'Answer</button></div>';
+  if (S.alerts == 'ask') h += '<div class="rb-foot">' + ic('bell') + '<span>Ring even when Newbound is behind other windows.</span><button data-act="ask">Turn on alerts</button></div>';
+  return h + '</div>';
+}
+
+function osNote(){
+  var r = S.ring, p = PEERS[r.peer];
+  return '<div class="os" role="alert"><div class="os-main" data-act="os-open" title="Answer">' + CALLS_ICON
+    + '<div><div class="os-src">Chrome · localhost:34241</div><div class="os-t">' + esc(p.name) + ' is calling</div><div class="os-s">' + kindWord(r.kind) + ' · click to answer</div></div></div>'
+    + '<div class="os-btns"><button data-act="os-decline">Decline</button><button data-act="os-answer">Answer</button></div></div>';
+}
+
+/* ───────── actions ───────── */
+function startRing(peer, kind){
+  S.ring = { peer: peer, kind: kind, muted: false, quiet: false }; S.gone = null; ENTER = true;
+  if (S.hidden && S.alerts == 'on') say('Newbound is behind another app, so the <b>system notification</b> pops up. Click it (or Answer) to answer.');
+  else if (S.hidden && S.alerts != 'on') say('Behind another app with alerts ' + (S.alerts == 'blocked' ? 'blocked' : 'not allowed yet') + ': only the <b>ringtone</b> and the flashing tab titles. Switch to “In front” to see the banner.');
+  else if (S.page == 'calls') say('On the Calls tab itself you get Calls’ own incoming card, as approved on Dec 1.');
+  else say('The banner shows on <b>every open Newbound page</b> with the ⌂ button, and the tab titles flash. Try the other tab.');
+}
+function answer(kind){
+  var r = S.ring; S.ring = null; S.gone = null; S.hidden = false;
+  S.call = { peer: r.peer, kind: kind }; S.page = 'calls';
+  say(S.callsTab ? 'Answered: Newbound came to the front and <b>switched to the Calls tab</b> you already had open.' : 'Answered: a <b>new Calls tab opened</b> with the call live. Every other banner disappeared.');
+  S.callsTab = true;
+}
+function finish(type, text){
+  var r = S.ring; S.ring = null; ENTER = true;
+  if (type == 'missed') { S.gone = { type: 'missed', peer: r.peer, kind: r.kind, at: hhmm() }; return; }
+  S.gone = { type: 'note', peer: r.peer, text: text };
+  later(1800, function(){ S.gone = null; });
+}
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button, [data-act]'); if (!b) return;
+  if (b.dataset.sim) {
+    var s = b.dataset.sim;
+    if (s == 'video') startRing('marc', 'video');
+    else if (s == 'audio') startRing('studio', 'audio');
+    else if (s == 'giveup') { finish('missed'); say('The caller gave up after 45 s. A <b>missed call</b> stays on the page until you dismiss it. Calls’ history has it too.'); }
+    else if (s == 'elsewhere') { finish('note', 'Answered in another tab'); say('Someone answered in another tab (or on this computer’s other browser). The banner says so and fades.'); }
+    return paint();
+  }
+  if (b.dataset.hidden) { S.hidden = b.dataset.hidden == '1'; if (S.ring) startRing(S.ring.peer, S.ring.kind); return paint(); }
+  if (b.dataset.alerts) { S.alerts = b.dataset.alerts; S.perm = false; return paint(); }
+  if (b.dataset.callstab) { S.callsTab = b.dataset.callstab == '1'; if (!S.callsTab && S.page == 'calls') S.page = 'apps'; return paint(); }
+  if (b.dataset.size) { S.size = b.dataset.size; return paint(); }
+  if (b.dataset.reset) { clearTimeout(T); S = fresh(); say('Reset. Click “Marc calls me”.'); return paint(); }
+  if (b.dataset.page) { S.page = b.dataset.page; return paint(); }
+  switch (b.dataset.act) {
+    case 'mute': S.ring.muted = !S.ring.muted; say(S.ring.muted ? 'Silenced on this computer. It keeps ringing for the caller, and you can still answer.' : 'Ring sound back on.'); break;
+    case 'ignore': S.ring.quiet = true; say('Stopped here: the banner and sound are gone on every page. The caller isn’t told; when they give up it becomes a missed call.'); break;
+    case 'decline': finish('note', 'Call declined'); say('Declined: the caller sees “Marc declined”. The banner closes everywhere.'); break;
+    case 'answer': answer(S.ring.kind); break;
+    case 'answer-audio': answer('audio'); break;
+    case 'dismiss': S.gone = null; say('Dismissed. It’s still in Calls’ history.'); break;
+    case 'callback': var g = S.gone; S.gone = null; S.call = { peer: g.peer, kind: g.kind, out: true }; S.page = 'calls'; S.callsTab = true; say('Call back opens Calls and calls them.'); break;
+    case 'hangup': S.call = null; say('Call ended.'); break;
+    case 'ask': S.perm = true; say('The browser asks once for this site. One “Allow” covers every Newbound app.'); break;
+    case 'perm-allow': S.perm = false; S.alerts = 'on'; say('Alerts allowed. Now try “Behind another app”, then “Marc calls me”.'); break;
+    case 'perm-block': S.perm = false; S.alerts = 'blocked'; say('Blocked: Newbound won’t ask again. It still rings on open pages. (Calls’ settings would show how to turn alerts back on.)'); break;
+    case 'os-open': case 'os-answer': answer(S.ring.kind); break;
+    case 'os-decline': finish('note', 'Call declined'); say('Declined from the notification.'); break;
+  }
+  paint();
+});
+document.getElementById('mkMin').onclick = function(){ document.getElementById('mk').classList.toggle('min'); };
+paint();
+</script>
+</body>
+</html>

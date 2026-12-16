@@ -11,6 +11,11 @@ var CONNECT_MS = 20000;     // answered but no media path: give up
 var RECONNECT_MS = 30000;   // a dropped call gets this long to come back
 var ICE_WAIT_MS = 3000;     // gathering cap (host candidates only: fast)
 try { if (+localStorage.getItem('calls.ring_ms') > 0) RING_MS = +localStorage.getItem('calls.ring_ms'); } catch (e) {}
+var HANDOFF_MS = 15000;     // an Answer clicked on another Newbound page (calls.ring) waits this long for us
+// The ring banner on other pages opens this tab by name, so a Calls tab it
+// opened before is reused rather than a new one each time. Only a top-level
+// tab (not Development's preview frame), and only while Calls is in it.
+try { if (window.top === window && !window.name) { window.name = 'nb-calls'; window.addEventListener('pagehide', function(){ if (window.name == 'nb-calls') window.name = ''; }); } } catch (e) {}
 var S = { peers: [], sel: null, check: {}, hist: [], settings: { save_chat: false, ring_sound: true },
           incoming: null, call: null, modal: null, loaded: false };
 
@@ -407,6 +412,7 @@ function onMyCall(c, d){
 // ---- incoming
 function showIncoming(id){
   if ((S.call && S.call.phase != 'ended') || (S.incoming && S.incoming.id == id)) return;
+  if (store('taken.'+id) == '1') return;   // answered in another tab, on its way to "live"
   send_state(id, function(r){
     if (!ok(r) || !r.data || r.data.state != 'ringing' || r.data.dir != 'in') return;
     if (S.call && S.call.phase != 'ended') return;
@@ -424,6 +430,7 @@ function hideIncoming(){
 }
 function accept(video){
   var inc = S.incoming; if (!inc) return;
+  store('taken.'+inc.id, '1');   // the ring banner on other pages goes quiet now
   hideIncoming();
   if (!SECURE) { send_decline(inc.id, function(){}); return; }
   var c = S.call = newCall({ id: inc.id, peer: inc.peer, name: inc.name, kind: inc.kind, dir: 'in', phase: 'connecting' });
@@ -791,49 +798,163 @@ function switchDevice(kind, id){
 }
 
 // ---------------------------------------------------------------- ring sound + alerts
-var RING = null;
+var RING = null;   // {tag, note, ctx, timer, lockrel, abort, wake} while this tab rings
+function quietFor(id){ return store('mute.'+id) == '1' || store('ignore.'+id) == '1' || store('taken.'+id) == '1'; }
 function ringStart(inc){
   ringStop();
-  if (S.settings.ring_sound) {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) {
-      var ctx = new AC();
-      var beep = function(){
-        if (!RING || RING.ctx !== ctx) return;
-        [0, 0.45].forEach(function(at){
-          var o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'sine'; o.frequency.value = at ? 520 : 660;
-          g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
-          g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + at + 0.03);
-          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.38);
-          o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.4);
-        });
-      };
-      RING = { ctx: ctx, timer: setInterval(beep, 2600) };
-      // Browsers start audio suspended until the page has been clicked once.
-      if (ctx.state == 'suspended') {
-        ctx.resume().catch(function(){});
-        var wake = function(){ if (RING && RING.ctx === ctx) ctx.resume().catch(function(){}); document.removeEventListener('pointerdown', wake, true); document.removeEventListener('keydown', wake, true); };
-        document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
-      }
-      beep();
+  RING = { tag: 'calls-'+inc.id, id: inc.id };
+  ringSound();
+  ringNotify(inc);
+}
+// One Newbound tab plays the ringtone (the "calls-ringer" lock, shared with
+// the ring banner on other pages), and only a tab whose audio can play:
+// browsers keep a page's audio off until it has been clicked. Others queue.
+function ringSound(){
+  var R = RING;
+  if (!R || R.ctx || R.abort || R.wake || !S.settings.ring_sound || quietFor(R.id)) return;
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  var ctx = new AC();
+  var live = function(){ return RING === R && S.incoming && S.incoming.id == R.id && S.settings.ring_sound && !quietFor(R.id); };
+  var go = function(){
+    if (!live()) { try { ctx.close(); } catch (e) {} return; }
+    if (ctx.state != 'running') {
+      R.wake = function(){ document.removeEventListener('pointerdown', R.wake, true); document.removeEventListener('keydown', R.wake, true); R.wake = null; ctx.resume().then(go, function(){}); };
+      document.addEventListener('pointerdown', R.wake, true); document.addEventListener('keydown', R.wake, true);
+      return;
     }
-  }
-  if (document.hidden && 'Notification' in window && Notification.permission == 'granted') {
+    if (!(navigator.locks && navigator.locks.request)) return ringPlay(R, ctx);
+    R.abort = new AbortController();
+    navigator.locks.request('calls-ringer', { signal: R.abort.signal }, function(){
+      if (!live()) { try { ctx.close(); } catch (e) {} return; }
+      return new Promise(function(res){ R.lockrel = res; ringPlay(R, ctx); });
+    }).catch(function(){ try { ctx.close(); } catch (e) {} }).then(function(){ R.abort = null; });
+  };
+  ctx.resume().then(go, go);
+}
+function ringPlay(R, ctx){
+  var beep = function(){
+    if (RING !== R || R.ctx !== ctx) return;
+    // "Ring-ring": two short bursts of a fuller chord (triangle waves, an
+    // octave and a fifth over 660 Hz) through a compressor, so it is loud
+    // enough to hear across a room without clipping.
+    if (!ctx.__ringOut) {
+      var comp = ctx.createDynamicsCompressor(), vol = ctx.createGain();
+      comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 8;
+      vol.gain.value = 0.9; comp.connect(vol); vol.connect(ctx.destination);
+      ctx.__ringOut = comp;
+    }
+    [0, 0.5].forEach(function(at){
+      [[660, 0.55], [990, 0.3], [1320, 0.18]].forEach(function(n){
+        var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+        o.type = 'triangle'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(n[1], t + 0.02);
+        g.gain.setValueAtTime(n[1], t + 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+        o.connect(g); g.connect(ctx.__ringOut); o.start(t); o.stop(t + 0.45);
+      });
+    });
+  };
+  R.ctx = ctx; R.timer = setInterval(beep, 2600);
+  beep();
+}
+// The same notification the ring banner shows (one tag per call, so a tab
+// showing it again replaces it): Answer / Decline through the service worker
+// when there is one. A click on it answers, as everywhere else.
+function ringNotify(inc){
+  if (!document.hidden || quietFor(inc.id) || !('Notification' in window) || Notification.permission != 'granted') return;
+  var title = inc.name+' is calling', opts = {
+    body: (inc.kind == 'video' ? 'Video call' : 'Audio call')+' · click to answer', tag: 'calls-'+inc.id, requireInteraction: true, silent: false,
+    icon: '../app/asset/calls/calls.svg', data: { id: inc.id, kind: inc.kind, name: inc.name }
+  };
+  var plain = function(){
     try {
-      var n = new Notification('Calls', { body: inc.name+' is calling ('+(inc.kind == 'video' ? 'video' : 'audio')+')', tag: 'calls-'+inc.id });
-      n.onclick = function(){ window.focus(); n.close(); };
-      if (RING) RING.note = n; else RING = { note: n };
+      var n = new Notification(title, opts);
+      n.onclick = function(){ window.focus(); n.close(); if (S.incoming && S.incoming.id == inc.id) accept(inc.kind == 'video'); };
+      if (RING && RING.id == inc.id) RING.note = n;
     } catch (e) {}
+  };
+  if (SWREG && SWREG.active && SWREG.showNotification) {
+    var o = {}; for (var k in opts) o[k] = opts[k];
+    o.actions = [{ action: 'decline', title: 'Decline' }, { action: 'answer', title: 'Answer' }];
+    SWREG.showNotification(title, o).catch(plain);
   }
+  else plain();
+}
+function ringSilence(){
+  var R = RING; if (!R) return;
+  if (R.timer) clearInterval(R.timer);
+  try { if (R.ctx) R.ctx.close(); } catch (e) {}
+  R.ctx = null; R.timer = null;
+  if (R.lockrel) { var r = R.lockrel; R.lockrel = null; r(); }
+  if (R.abort) { try { R.abort.abort(); } catch (e) {} R.abort = null; }
+  if (R.wake) { document.removeEventListener('pointerdown', R.wake, true); document.removeEventListener('keydown', R.wake, true); R.wake = null; }
 }
 function ringStop(){
-  if (!RING) return;
-  if (RING.timer) clearInterval(RING.timer);
-  try { if (RING.ctx) RING.ctx.close(); } catch (e) {}
-  try { if (RING.note) RING.note.close(); } catch (e) {}
+  var R = RING; if (!R) return;
+  ringSilence();
+  try { if (R.note) R.note.close(); } catch (e) {}
+  if (SWREG && SWREG.getNotifications) SWREG.getNotifications({ tag: R.tag }).then(function(ns){ ns.forEach(function(n){ n.close(); }); }).catch(function(){});
   RING = null;
 }
+
+// ---- the service worker (notification buttons) and answers handed to us
+var SWREG = null, SWURL = new URL('sw.js', location.href).href;
+function registerWorker(){
+  if (!SECURE || !('serviceWorker' in navigator) || SWREG) return;
+  navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function(){});
+  navigator.serviceWorker.getRegistration('./').then(function(r){
+    if (!r) return;
+    var w = r.installing || r.waiting;
+    if (r.active || !w) { SWREG = r; return; }
+    w.addEventListener('statechange', function(){ if (w.state == 'activated') SWREG = r; });
+  }).catch(function(){});
+}
+// An Answer clicked somewhere else: the ring banner on another Newbound page
+// (localStorage), or the notification's service worker (a message to this
+// tab, or the Cache when it opened this tab). All three are this origin only,
+// so a link from outside can't answer a call, and the server must still say
+// the call is ringing for us.
+function takeHandoff(h){
+  if (!h || !h.id || !(Date.now() - (h.at || 0) < HANDOFF_MS)) return;
+  var video = h.kind == 'video';
+  if (S.incoming && S.incoming.id == h.id) return accept(video);
+  if (S.call && S.call.phase != 'ended') return;
+  send_state(h.id, function(r){
+    if (!ok(r) || !r.data || r.data.state != 'ringing' || r.data.dir != 'in') return;
+    if (S.call && S.call.phase != 'ended') return;
+    if (S.call) closeCall(true);
+    S.incoming = r.data;
+    accept(video);
+  });
+}
+function checkHandoff(){
+  var h = null;
+  try { h = JSON.parse(store('handoff') || 'null'); } catch (e) {}
+  try { localStorage.removeItem('calls.handoff'); } catch (e) {}
+  if (!window.caches) return takeHandoff(h);
+  caches.open('calls').then(function(c){
+    return c.match('handoff').then(function(res){
+      if (!res) return takeHandoff(h);
+      return c.delete('handoff').then(function(){ return h ? null : res.json(); }).then(function(x){ takeHandoff(h || x); });
+    });
+  }).catch(function(){ takeHandoff(h); });
+}
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){
+  // Only from Calls' own worker (not one a tunnelled page registered).
+  if (!e.source || e.source.scriptURL != SWURL) return;
+  if (e.data && e.data.calls_answer) takeHandoff(e.data.calls_answer);
+});
+// The ring banner on other pages: mute, "stop ringing here", answered there.
+window.addEventListener('storage', function(e){
+  var inc = S.incoming;
+  if (!inc || !e.key) return;
+  if (e.key == 'calls.taken.'+inc.id && e.newValue == '1') { hideIncoming(); return; }
+  if (e.key == 'calls.mute.'+inc.id || e.key == 'calls.ignore.'+inc.id) {
+    if (quietFor(inc.id)) ringSilence(); else ringSound();
+    if (store('ignore.'+inc.id) == '1' && RING && RING.note) { try { RING.note.close(); } catch (x) {} }
+  }
+});
 
 // ---------------------------------------------------------------- events from the server
 function onCallEvent(d){
@@ -910,7 +1031,7 @@ $(ME).on('click', function(e){
       break;
     case 'clear': S.modal = 'clear'; stopPreview(); renderModal(); break;
     case 'clearyes': send_clear_history(function(){ S.modal = null; renderModal(); loadPeers(); if (S.sel) loadHistory(); }); break;
-    case 'alerts': if ('Notification' in window) Notification.requestPermission().then(renderFoot); break;
+    case 'alerts': if ('Notification' in window) Notification.requestPermission().then(function(p){ if (p == 'granted') registerWorker(); renderFoot(); }); break;
     case 'mic': if (S.call && S.call.stream) { S.call.mic = !S.call.mic; S.call.stream.getAudioTracks().forEach(function(t){ t.enabled = S.call.mic; }); sendState(S.call); renderControls(); } break;
     case 'cam': if (S.call && S.call.stream) { S.call.cam = !S.call.cam; S.call.stream.getVideoTracks().forEach(function(t){ t.enabled = S.call.cam; }); sendState(S.call); renderCall(); } break;
     case 'chat': if (S.call) { S.call.chatOpen = !S.call.chatOpen; S.call.unread = 0; S.call.focusChat = S.call.chatOpen; renderControls(); renderChat(); } break;
@@ -977,7 +1098,8 @@ me.ready = function(){
   renderFoot();
   renderMain();
   loadSettings();
-  loadPeers(function(){ deepLink(); poll(); });
+  if ('Notification' in window && Notification.permission == 'granted') registerWorker();
+  loadPeers(function(){ deepLink(); checkHandoff(); poll(); });
   subscribe();
   setInterval(function(){ if (!busyNow()) loadPeers(); }, 20000);
   setInterval(function(){ if (busyNow()) poll(); }, 3000);
