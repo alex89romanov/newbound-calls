@@ -298,6 +298,7 @@ function closeLeg(c, L){
   if (!c.legs[L.peer] || L.peer == c.peer && solo(c)) return;
   closeLegPC(L);
   delete c.legs[L.peer];
+  applyCaps(c);
   if (c.share == L.peer) c.share = null;
   var a = q('.cl-video audio[data-leg="'+L.peer+'"]'); if (a) { a.srcObject = null; a.remove(); }
   if (S.call === c) renderCall();
@@ -360,7 +361,9 @@ function ctlSend(L, m){
 }
 // The newer features need Calls 6 on both sides of every leg.
 function legOK(L){ return !!L && L.peerV >= CALLS_V; }
-function newOK(c){ var ls = legList(c); return ls.length > 0 && ls.every(legOK); }
+// Everyone connected is on Calls 6 (someone still ringing or connecting doesn't count yet:
+// they get the newer things, like a screen being shared, when their ctl says hi).
+function newOK(c){ var ls = legList(c).filter(function(L){ return L.start; }); return ls.length > 0 && ls.every(legOK); }
 // ctl travels over the leg's own media path: use it only while that path is up.
 // A dropped leg restarts through the signal door instead (restartIce).
 function ctlReady(L){
@@ -406,7 +409,7 @@ function showNote(c, text){
 function shareStart(c){
   if (!c || c.phase != 'live' || c.share || !canShare()) return;
   if (!newOK(c)) {
-    var old = legList(c).filter(function(L){ return !legOK(L); })[0] || mainLeg(c);
+    var old = legList(c).filter(function(L){ return L.start && !legOK(L); })[0] || mainLeg(c);
     showNote(c, old.name+'’s Calls is older. Ask them to update to share your screen.'); return;
   }
   var p;
@@ -501,6 +504,7 @@ function onIce(c, L){
     // Someone I added is connected: they join the room with a join time, and everyone hears of it.
     if (L.invitee && !(c.roster[L.peer] && c.roster[L.peer].at)) c.roster[L.peer] = { id: L.peer, name: L.name, v: L.peerV || 0, at: Date.now() };
     if (c.room) tellRoom(c);
+    applyCaps(c);
     renderCall();
     watchQuality(c, L);
     if (L.negPending) negotiate(c, L);
@@ -574,6 +578,12 @@ function watchQuality(c, L){
         if (s.type == 'inbound-rtp') { lost += s.packetsLost || 0; got += s.packetsReceived || 0; }
       });
       var loss = got + lost > 0 ? lost / (got + lost) : 0;
+      // Loss over the last interval (the totals above count since the start): over 10 % for 10 s = struggling.
+      var dl = lost - (L.prevLost || 0), dg = got - (L.prevGot || 0), now = Date.now();
+      L.prevLost = lost; L.prevGot = got;
+      if (dl + dg > 50 && dl / (dl + dg) > 0.1) { if (!L.lossSince) L.lossSince = now; } else L.lossSince = 0;
+      var bad = legList(c).some(function(x){ return x.lossSince && now - x.lossSince >= 10000; });
+      if (bad != !!c.struggling) { c.struggling = bad; if (S.call === c) renderCall(); }
       var qn = 3;
       if ((rtt != null && rtt > 0.4) || loss > 0.08) qn = 1; else if ((rtt != null && rtt > 0.2) || loss > 0.03) qn = 2;
       if (qn != L.quality || route != L.route) { L.quality = qn; L.route = route; renderTop(); }
@@ -591,7 +601,53 @@ function watchQuality(c, L){
 var GROUP_VIDEO_MAX = 4, GROUP_AUDIO_MAX = 8, JOIN_MS = 20000, RELAY_RETRY_MS = 4000;
 var PEER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var ROOM_ID = /^[A-Za-z0-9-]{1,64}$/;
+// D1: a video call fits 4 people (every person sends a picture to every other); audio-only fits 8.
 function groupCap(c){ return c.kind == 'video' ? GROUP_VIDEO_MAX : GROUP_AUDIO_MAX; }
+// In a group, each camera sends at most about 640x360 at 600 kbit/s to each person, so 3 uploads
+// fit home internet. The shared screen is never capped (a small screen can't be read). One to one: no cap.
+var GROUP_VIDEO_BPS = 600000, GROUP_VIDEO_H = 360;
+function applyCaps(c){
+  var grp = legList(c).length >= 2;
+  legList(c).forEach(function(L){
+    if (!L.pc || !L.start) return;   // after negotiation (Firefox needs it)
+    L.pc.getSenders().forEach(function(s){
+      if (!s.track || s.track.kind != 'video' || (L.screenTx && s === L.screenTx.sender)) return;
+      var p = s.getParameters();
+      if (!p.encodings || !p.encodings.length) return;
+      var e = p.encodings[0], h = (s.track.getSettings && s.track.getSettings().height) || 0;
+      var bps = grp ? GROUP_VIDEO_BPS : undefined, scale = grp && h > GROUP_VIDEO_H ? h / GROUP_VIDEO_H : 1;
+      if (e.maxBitrate === bps && (e.scaleResolutionDownBy || 1) === scale) return;
+      if (bps) e.maxBitrate = bps; else delete e.maxBitrate;
+      e.scaleResolutionDownBy = scale;
+      s.setParameters(p).catch(function(){});
+    });
+  });
+}
+// The green outline: whoever is loudest, from the levels WebRTC reports (mine from my own mic).
+function watchSpeaking(c){
+  if (c.timers.speak) return;
+  c.timers.speak = setInterval(function(){
+    if (S.call !== c || c.phase == 'ended' || !isGroup(c)) return;
+    var lv = {}, jobs = legList(c).map(function(L){
+      if (!L.pc) return null;
+      return L.pc.getStats().then(function(st){
+        st.forEach(function(x){
+          if (x.type == 'inbound-rtp' && x.kind == 'audio' && x.audioLevel != null) lv[L.peer] = Math.max(lv[L.peer] || 0, x.audioLevel);
+          if (x.type == 'media-source' && x.kind == 'audio' && x.audioLevel != null) lv.me = Math.max(lv.me || 0, x.audioLevel);
+        });
+      }).catch(function(){});
+    });
+    Promise.all(jobs).then(function(){
+      if (!c.mic) delete lv.me;
+      legList(c).forEach(function(L){ if (L.remoteMic === false) delete lv[L.peer]; });
+      var best = null, top = 0.04, now = Date.now();
+      for (var k in lv) if (lv[k] > top) { top = lv[k]; best = k; }
+      if (best) { c.speaking = best; c.speakAt = now; } else if (c.speaking && now - c.speakAt > 1200) c.speaking = null;
+      var box = q('.cl-grid'); if (!box) return;
+      Array.from(box.children).forEach(function(el){ el.classList.toggle('speak', el.getAttribute('data-tile') == c.speaking); });
+    });
+  }, 400);
+}
 function peopleIn(c){ return legList(c).length + 1; }
 // Everyone in the room as this page knows it, me included: sent to every leg after any change.
 function rosterOut(c){
@@ -784,7 +840,11 @@ function onRelay(c, L, m){
 // Add someone to this call: Newbound rings them; when they connect, everyone else connects to them.
 function addPerson(c, peer){
   if (!c || c.phase != 'live' || c.legs[peer] || peer == S.me || !c.stream || !PEER_ID.test(peer)) return;
-  if (!newOK(c)) { var old = legList(c).filter(function(L){ return !legOK(L); })[0] || mainLeg(c); showNote(c, old.name+'’s Calls is older. Ask them to update to add people.'); return; }
+  var joined = legList(c).filter(function(L){ return L.start; });
+  var unsure = joined.filter(function(L){ return L.peerV == null; })[0];
+  if (unsure) { showNote(c, 'Wait a moment: still connecting to '+unsure.name+'.'); return; }
+  var old = joined.filter(function(L){ return !legOK(L); })[0];
+  if (old) { showNote(c, old.name+'’s Calls is older. Ask them to update to add people.'); return; }
   if (peopleIn(c) >= groupCap(c)) { showNote(c, 'This call is full.'); return; }
   var room = c.room || c.id;
   delete c.failed[peer];
@@ -880,6 +940,7 @@ function renderGrid(c){
   box.classList.toggle('strip', on && (c.share == 'me' || !!theirScreen(c)));
   box.hidden = !on;
   if (!on) { Array.from(box.querySelectorAll('video')).forEach(function(v){ v.srcObject = null; }); box.innerHTML = ''; return; }
+  watchSpeaking(c);
   var hasCam = c.stream && c.stream.getVideoTracks().length;
   var want = [{ key: 'me', name: 'You', stream: c.stream, cam: !!(hasCam && c.cam), mic: c.mic, h: hueOf(S.me), st: '' }]
     .concat(legList(c).map(function(L){ return { key: L.peer, name: L.name, stream: L.remote, cam: legVideoOn(L), mic: L.remoteMic !== false, h: hueOf(L.peer), st: legStatus(c, L) }; }));
@@ -894,7 +955,7 @@ function renderGrid(c){
       el.innerHTML = '<video autoplay playsinline muted></video><div class="cl-tava" aria-hidden="true"></div><div class="cl-tst"></div><span class="cl-tnm"></span>';
       box.appendChild(el);
     }
-    el.className = 'cl-tile' + (w.key == 'me' ? ' me' : '') + (w.cam && !w.st ? '' : ' camoff') + (w.st ? ' waiting' : '');
+    el.className = 'cl-tile' + (w.key == 'me' ? ' me' : '') + (w.cam && !w.st ? '' : ' camoff') + (w.st ? ' waiting' : '') + (c.speaking == w.key ? ' speak' : '');
     el.style.setProperty('--h', w.h);
     var v = el.querySelector('video');
     if (v.srcObject !== (w.stream || null)) v.srcObject = w.stream || null;
@@ -1293,8 +1354,12 @@ function renderCall(){
   self.hidden = c.phase == 'ended' || !(hasCam || c.kind == 'video');
   q('.cl-self video').hidden = !(hasCam && c.cam);
   q('.cl-self .cl-off').hidden = !!(hasCam && c.cam);
-  banner.hidden = c.phase != 'reconnecting' && !(c.note && c.phase != 'ended');
-  banner.textContent = c.phase == 'reconnecting' ? 'Connection dropped. Reconnecting…' : c.note;
+  var camOn = !!(hasCam && c.cam);
+  var struggling = c.struggling && c.phase == 'live';
+  banner.hidden = c.phase != 'reconnecting' && !(c.note && c.phase != 'ended') && !struggling;
+  if (c.phase == 'reconnecting') banner.textContent = 'Connection dropped. Reconnecting…';
+  else if (c.note) banner.textContent = c.note;
+  else if (struggling) banner.innerHTML = 'Your connection is struggling.' + (camOn ? ' <button class="cl-link" data-act="cam">Turn off your camera?</button>' : '');
   renderControls();
   renderChat();
   renderPeople();

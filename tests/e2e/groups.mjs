@@ -1,5 +1,5 @@
 // End-to-end, group calls (Calls 6): three and four instances, one headless
-// Chrome each, real WebRTC between every pair. G01-G05.
+// Chrome each, real WebRTC between every pair. G01-G08.
 //
 // Run it through tests/e2e/run-groups.sh (a private network namespace, as
 // run.sh gives calls.mjs):
@@ -68,6 +68,7 @@ async function shots(t, name) {
   await t.size(1280, 800);
 }
 async function add(t, who) {
+  if (await t.eval(`!!${ROOT}.querySelector('[data-act="add"][data-peer="${who.id}"]:not([disabled])') && !${ROOT}.querySelector('.cl-people').hidden`)) { await t.click(`[data-act="add"][data-peer="${who.id}"]`); return; }
   await until('the People button', () => t.eval(`!!${ROOT}.querySelector('[data-act="people"]')`), 10000);
   if (!(await t.eval(`!${ROOT}.querySelector('.cl-people').hidden`))) await t.click('[data-act="people"]');
   await until('the Add button', () => t.eval(`!!${ROOT}.querySelector('[data-act="add"][data-peer="${who.id}"]:not([disabled])')`), 10000);
@@ -86,6 +87,24 @@ async function flowing(pages, n, what, ms = 60000) {
     return true;
   }, ms).catch(async (e) => { for (const t of pages) console.log('     ' + (await summary(t))); throw e; });
 }
+// Sound on every leg (an audio-only call has no pictures to count).
+async function allSound(pages, n, what) {
+  await until(what, async () => {
+    for (const t of pages) { const ls = await legs(t); if (!ls || ls.length != n || !ls.every((l) => l.start && l.a > 20)) return false; }
+    return true;
+  }, 60000).catch(async (e) => { for (const t of pages) console.log('     ' + (await summary(t))); throw e; });
+}
+async function addAndJoin(t, who, tw) {
+  await add(t, who);
+  await until(who.name + ' rings', async () => (await st(tw)).incoming, 15000).catch(async (e) => {
+    console.log('     banner: ' + await t.eval(`(${ROOT}.querySelector('.cl-banner')||{}).textContent`) + ' | their state: ' + JSON.stringify(await st(tw)) + ' | their active: ' + JSON.stringify((await api(who, '/calls/active')).data));
+    console.log('     people: ' + await t.eval(`(${ROOT}.querySelector('.cl-people')||{}).textContent`));
+    throw e;
+  });
+  await tw.click('[data-act="accept"]');
+  // Joined: connected to the one who added them, and their Calls has said hi.
+  await until(who.name + ' joined', () => t.eval(`(function(){var L=${ROOT}.CALLS.call.legs['${who.id}']; return !!L && !!L.start && L.peerV == 6})()`), 20000);
+}
 async function three(A, B, C, ta, tb, tc, connect) {
   await connect();
   await add(ta, C);
@@ -102,15 +121,15 @@ async function hangAll(pages) {
 const nodes = [], browsers = [], tabs = [];
 async function main() {
   console.log('work ' + WORK + '\nout  ' + OUT);
-  const names = ['alex-desktop', 'marc-laptop', 'eyevea', 'studio-mac'];
-  for (let i = 0; i < 4; i++) nodes.push(await instance(names[i], 34511 + i));
+  const names = ['alex-desktop', 'marc-laptop', 'eyevea', 'studio-mac', 'kitchen-pi'];
+  for (let i = 0; i < 5; i++) nodes.push(await instance(names[i], 34511 + i));
   for (const a of nodes) for (const b of nodes) if (a !== b) await know(a, b, ['calls']);
-  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) await link(nodes[i], nodes[j]);
-  for (let i = 0; i < 4; i++) { const b = await Browser.launch({ name: 'g' + i, extra: ['--no-sandbox'] }); browsers.push(b); tabs.push(await page(b, nodes[i])); }
-  const [A, B, C, D] = nodes, [ta, tb, tc, td] = tabs;
-  const connect = async () => {
+  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) await link(nodes[i], nodes[j]);
+  for (let i = 0; i < 5; i++) { const b = await Browser.launch({ name: 'g' + i, extra: ['--no-sandbox'] }); browsers.push(b); tabs.push(await page(b, nodes[i])); }
+  const [A, B, C, D, E] = nodes, [ta, tb, tc, td, te] = tabs;
+  const connect = async (kind = 'video') => {
     await selectPeer(ta, B.id);
-    await ta.click('[data-call="video"]');
+    await ta.click(`[data-call="${kind}"]`);
     await until('b rings', async () => (await st(tb)).incoming, 15000);
     await tb.click('[data-act="accept"]');
     await until('a and b live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
@@ -216,6 +235,53 @@ async function main() {
       await tc.eval(`localStorage.removeItem('calls.unreach')`);
       await hangAll([ta, tb, tc]);
     }
+  });
+
+  await test('G06 four people with video: the call is full, each camera is capped, the talker is outlined', async () => {
+    await sleep(2000);
+    await connect();
+    await addAndJoin(ta, C, tc);
+    await allFlow([ta, tb, tc], 2, 'three connected');
+    await addAndJoin(ta, D, td);
+    await allFlow([ta, tb, tc, td], 3, 'four connected');
+    await until('people checked', () => ta.eval(`(function(){var b=${ROOT}.querySelector('.cl-people [data-act="add"][data-peer="${E.id}"]'); return !!b && b.disabled && b.closest('.cl-pp').textContent.includes('The call is full')})()`), 10000);
+    // Caps: every camera sender at 600 kbit/s in a group, and what is sent stays under 700.
+    const caps = await ta.eval(`(function(){var c=${ROOT}.CALLS.call, out=[]; for (var k in c.legs) c.legs[k].pc.getSenders().forEach(function(s){ if (s.track && s.track.kind=='video') { var e=(s.getParameters().encodings||[{}])[0]; out.push(e.maxBitrate||0); } }); return out;})()`);
+    assert(caps.length == 3 && caps.every((b) => b == 600000), 'every camera sender capped: ' + JSON.stringify(caps));
+    const sent = () => ta.eval(`(async function(){var c=${ROOT}.CALLS.call, out={}; for (var k in c.legs){ var s=await c.legs[k].pc.getStats(); s.forEach(function(x){ if(x.type=='outbound-rtp'&&x.kind=='video') out[k]=(out[k]||0)+x.bytesSent; }); } return out;})()`);
+    const s0 = await sent(); await sleep(5000); const s1 = await sent();
+    const kbps = Object.keys(s1).map((k) => Math.round((s1[k] - (s0[k] || 0)) * 8 / 5 / 1000));
+    console.log('     camera kbit/s per leg: ' + kbps.join(', '));
+    assert(kbps.length == 3 && kbps.every((x) => x <= 700), 'each camera sender at most 700 kbit/s: ' + kbps);
+    // The fake microphone beeps: someone's tile gets the green outline.
+    await until('a talker outlined', () => ta.eval(`!!${ROOT}.querySelector('.cl-grid .cl-tile.speak')`), 20000);
+    await shot(ta, 'G06-a-four-speaking');
+    await hangAll([ta, tb, tc, td]);
+  });
+
+  await test('G07 an audio-only call takes a fifth person', async () => {
+    await sleep(2000);
+    await connect('audio');
+    for (const [n, t] of [[C, tc], [D, td], [E, te]]) await addAndJoin(ta, n, t);
+    await allSound([ta, tb, tc, td, te], 4, 'five people, sound on every leg');
+    assert((await ta.eval(`${ROOT}.querySelector('.cl-cname').textContent`)).includes('5 people'), 'five in the call');
+    await shot(ta, 'G07-a-five-audio');
+    await hangAll([ta, tb, tc, td, te]);
+  });
+
+  await test('G08 losing packets: "Your connection is struggling" shows, and goes when it stops', async () => {
+    await sleep(2000);
+    await three(A, B, C, ta, tb, tc, connect);
+    // Everything here travels over loopback: lose a quarter of it for a while. Some machines
+    // (CI runners) don't allow netem in a user namespace: then there is nothing to check.
+    try { execSync('tc qdisc add dev lo root netem loss 25%', { stdio: 'ignore' }); }
+    catch (e) { console.log('     note: netem is not available here; skipped'); await hangAll([ta, tb, tc]); return; }
+    try {
+      await until('the hint', () => ta.eval(`(function(){var b=${ROOT}.querySelector('.cl-banner'); return !!b && !b.hidden && b.textContent.includes('struggling')})()`), 40000);
+      await shot(ta, 'G08-a-struggling');
+    } finally { execSync('tc qdisc del dev lo root'); }
+    await until('the hint goes', () => ta.eval(`(function(){var b=${ROOT}.querySelector('.cl-banner'); return !b || b.hidden || !b.textContent.includes('struggling')})()`), 30000);
+    await hangAll([ta, tb, tc]);
   });
 }
 
