@@ -262,6 +262,38 @@ fn p01_to_p10_calls_between_peers() {
     let _ = b.history(&a.id); // opening a's page marks them seen
     assert_eq!(b.peer_row(&a.id).get_int("missed"), 0);
 
+    // P08b: on a Newbound with Alerts (mraiser/newbound#76), both missed calls
+    // (P03's busy one from c, P08's cancelled one from a) are in b's alerts,
+    // record-only, for "While you were away". An older Newbound has no
+    // app.alerts: nothing to check there.
+    if b.inst.dir.join("data").join("app").join("_ASSETS").join("alerts-sw.js").is_file() {
+        // The rows (record-only alerts never reach the pages' poll, `since`).
+        let file = b.inst.dir.join("runtime").join("app").join("alerts").join("recent.json");
+        let missed = |text: &str| -> Vec<DataObject> {
+            let a = DataObject::from_string(text).get_array("rows");
+            (0..a.len()).map(|i| a.get_object(i)).filter(|r| r.get_string("kind") == "calls.missed").collect()
+        };
+        let mut recent = String::new();
+        wait_for("the missed-call alerts", || {
+            recent = std::fs::read_to_string(&file).unwrap_or_default();
+            !recent.is_empty() && missed(&recent).len() >= 2
+        });
+        let rows = missed(&recent);
+        assert_eq!(rows.len(), 2, "one alert per missed call: {}", recent);
+        for r in &rows { assert!(r.get_boolean("record_only"), "{}", r.to_string()); }
+        assert!(rows.iter().any(|r| r.get_string("url") == format!("../calls/index.html#call={}", c.id)
+            && r.get_string("title").starts_with("Missed audio call from ")), "{}", recent);
+        assert!(rows.iter().any(|r| r.get_string("url") == format!("../calls/index.html#call={}", a.id)
+            && r.get_string("title").starts_with("Missed video call from ")), "{}", recent);
+        // "While you were away", for a browser last here after the first one: the second.
+        let after = rows[0].get_int("seq");
+        let d = ok(&b.c.exec_cmd("app", "alerts", "away", &format!(r#"{{"seq":{}}}"#, after))).get_object("data");
+        let g = d.get_array("groups");
+        let g: Vec<DataObject> = (0..g.len()).map(|i| g.get_object(i)).filter(|g| g.get_string("kind") == "calls.missed").collect();
+        assert_eq!(g.len(), 1, "{}", d.to_string());
+        assert_eq!(g[0].get_int("count"), 1, "{}", d.to_string());
+    }
+
     // P09: permission. b takes a out of its Calls group: a can't ring b any more.
     let d = data(&b.c.call("calls", "set_allow", &[("peer", &a.id), ("allow", "false")]));
     assert!(!d.get_boolean("allow"));

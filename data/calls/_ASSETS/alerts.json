@@ -1,0 +1,1 @@
+{"kinds":[{"kind":"calls.ring","what":"Incoming calls","default":true,"rings":true},{"kind":"calls.missed","what":"Missed calls","default":true}]}

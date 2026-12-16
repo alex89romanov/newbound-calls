@@ -543,6 +543,39 @@ async function main() {
     await ta.click('[data-act="hangup"]');
     await tc.ws.close();
   });
+
+  // ---- Newbound's Alerts (mraiser/newbound#76): only on a Newbound that has them
+  await test('E26 Settings → Alerts lists Calls; "Incoming calls" off: no banner on other pages, Calls still rings', async () => {
+    try { await until('Alerts on the page', () => tr.eval('!!window.NBAlerts && window.NBAlerts.kinds().length > 0'), 10000); }
+    catch (e) { console.log('     note: this Newbound has no Alerts; nothing to check'); return; }
+    const kinds = await tr.eval(`NBAlerts.kinds().filter(k => k.app == 'calls').map(k => k.kind + '=' + k.what + (k.rings ? ' (rings)' : '')).join(', ')`);
+    assert(kinds == 'calls.ring=Incoming calls (rings), calls.missed=Missed calls', 'Calls\' kinds: ' + kinds);
+    // A peer may ring 6 times a minute (P13), and E19–E25 just used them up.
+    await sleep(61000);
+    // E25's call left a missed-call card: clear it, so a banner below means a ring.
+    await tr.eval(`(function(){ var x = document.querySelector('.cr-root [data-cr="dismiss"]'); if (x) x.click(); })()`);
+    await until('no card', async () => !(await banner(tr)), 5000);
+    await tr.eval(`new Promise(r => NBAlerts.setKind('calls.ring', false, r))`);
+    try {
+      await reset();
+      await aCalls('audio');
+      try { await until('b rings in Calls', async () => (await st(tb)).incoming, 15000); }
+      catch (e) { console.log('     a: ' + JSON.stringify(await st(ta)) + ' | b: ' + JSON.stringify(await st(tb))); throw e; }
+      await sleep(3500);   // a few of the banner's checks
+      assert(!(await banner(tr)), 'no banner: ' + await banner(tr));
+      assert(!(await rs(tr)).cur, 'not ringing on the page');
+      await ta.click('[data-act="hangup"]');
+      await until('b stops ringing', async () => !(await st(tb)).incoming, 10000);
+    } finally {
+      await tr.eval(`new Promise(r => NBAlerts.setKind('calls.ring', true, r))`);
+    }
+    // Back on: it rings again.
+    await reset();
+    await aCalls('audio');
+    await until('the banner', async () => (await banner(tr)).includes('Audio call'), 15000);
+    await ta.click('[data-act="hangup"]');
+    await until('the banner goes', async () => !(await banner(tr)).includes('Audio call'), 10000);
+  });
 }
 
 // Newbound before the app:home plugin slot (mraiser/newbound, claude/plugin-empty-selector)

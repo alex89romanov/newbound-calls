@@ -19,6 +19,11 @@ anyone's. Calls uses no outside servers at all.
   the ringtone. Muting on one page mutes them all.
 - When Newbound is behind other windows, a system notification with
   **Answer** / **Decline** (allow alerts once; one Allow covers every app).
+- With Newbound's **Alerts** (Newbound with mraiser/newbound#76): Settings →
+  Alerts has **Incoming calls** (off = no banner on other pages; Calls itself
+  still rings) and **Missed calls** (they show in "While you were away"). The
+  ring follows the Alerts volume, and when no tab can play sound yet the
+  system notification rings instead. Older Newbound: as before.
 - Every open Calls tab rings too; the first to answer gets the call.
 - During a call: mute, camera on/off, switch microphone, camera or speaker,
   chat, hang up. The other side sees when you're muted or your camera is off.

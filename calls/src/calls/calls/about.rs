@@ -400,7 +400,26 @@ pub fn brief(r: &DataObject) -> DataObject {
 }
 
 pub fn add_history(row: DataObject) {
+  if row.try_get_string("result").unwrap_or_default() == "missed" { alert_missed(&row); }
   edit_history(|rows| rows.insert(0, row));
+}
+
+/// A missed call also goes to Newbound's Alerts, for "While you were away"
+/// (record_only: the ring banner already showed it on any open page). An
+/// older Newbound has no NOTIFY handler, and the event goes nowhere.
+pub fn alert_missed(row: &DataObject) {
+  let peer = row.try_get_string("peer").unwrap_or_default();
+  let video = row.try_get_string("kind").unwrap_or_default() == "video";
+  let mut a = DataObject::new();
+  a.put_string("kind", "calls.missed");
+  a.put_string("title", &format!("Missed {} call from {}", if video { "video" } else { "audio" }, peer_name(&peer)));
+  a.put_string("body", "");
+  a.put_string("url", &format!("../calls/index.html#call={}", peer));
+  a.put_string("tag", &format!("calls-missed-{}", peer));
+  a.put_boolean("record_only", true);
+  let mut d = DataObject::new();
+  d.put_object("alert", a);
+  fire_event("app", "NOTIFY", d);
 }
 
 pub fn settings_obj() -> DataObject {
