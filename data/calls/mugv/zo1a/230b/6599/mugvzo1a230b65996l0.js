@@ -256,7 +256,9 @@ function newCall(o){
            legs: {}, room: '', host: '', members: [],
            // roster: everyone in the room I know of (id -> {id, name, v, at}); invited: who a member
            // announced (id -> the member); myAt: when I joined, as the person who added me said
-           roster: {}, invited: {}, myAt: 0, peopleOpen: false };
+           roster: {}, invited: {}, myAt: 0, peopleOpen: false,
+           // failed: people who couldn't join (id -> {name, text}), for Try again in People
+           failed: {} };
   newLeg(c, { peer: o.peer, name: c.name, id: c.id, dir: o.dir });
   // The main leg's connection, as one-to-one code (and the tests) read it: c.pc, c.remote, c.peerV ...
   LEG_FIELDS.forEach(function(k){
@@ -315,7 +317,8 @@ function makePC(c, L){
       return;
     }
     if (!m || typeof m.t != 'string' || !m.t) return;
-    c.msgs.push({ me: false, t: m.t.slice(0, 4000), at: Date.now(), from: L.peer });
+    if (typeof m.id == 'string' && c.msgs.some(function(x){ return x.id == m.id; })) return;
+    c.msgs.push({ me: false, t: m.t.slice(0, 4000), at: Date.now(), from: L.peer, name: L.name, id: typeof m.id == 'string' ? m.id.slice(0, 40) : '' });
     if (!c.chatOpen) c.unread++;
     if (S.call === c) { renderChat(); renderControls(); }
   };
@@ -375,6 +378,8 @@ function onCtl(c, L, data){
     if (L.negPending) negotiate(c, L);
     // ctl opens a moment after the connection: who is in the room goes out now.
     if (c.room && v >= CALLS_V) ctlSend(L, roomMsg(c));
+    // Someone who joins while I share gets my screen too.
+    if (c.share == 'me' && c.screen && v >= CALLS_V) legShare(L, c.screen, c.screen.getVideoTracks()[0]);
     return;
   }
   if (m.t == 'sdp' && m.d && (m.d.type == 'offer' || m.d.type == 'answer') && typeof m.d.sdp == 'string') onCtlSdp(c, L, m.d);
@@ -525,7 +530,8 @@ function reconnect(c, L){
   }
 }
 function restartIce(c, L){
-  if (S.call !== c || !L.pc || L.pc.signalingState == 'closed' || !L.id) return;
+  if (S.call !== c || !L.pc || L.pc.signalingState == 'closed') return;
+  if (!L.id) { if (L.relayed) relayRestart(c, L); return; }
   var pc = L.pc;
   if (pc.signalingState != 'stable') { try { pc.setLocalDescription({ type: 'rollback' }); } catch (e) {} }
   pc.createOffer({ iceRestart: true }).then(function(o){ return pc.setLocalDescription(o); })
@@ -611,6 +617,17 @@ function onRoomMsg(c, L, m){
   }
   if (m.room != c.room) return;
   if (typeof m.invited == 'string' && PEER_ID.test(m.invited)) c.invited[m.invited] = L.peer;
+  if (m.left === true) {
+    // The sender left (a member only ever says so for itself).
+    if (m.why == 'unreachable') {
+      var x = typeof m.unreachable == 'string' && (c.legs[m.unreachable] || c.roster[m.unreachable]);
+      c.failed[L.peer] = { name: L.name, text: 'Couldn’t connect to '+(x ? x.name : 'everyone')+'.' };
+      showNote(c, L.name+' couldn’t join: no direct path to '+(x ? x.name : 'everyone')+'.');
+    }
+    dropPerson(c, L);
+    if (S.call === c) renderCall();
+    return;
+  }
   if (Array.isArray(m.members)) {
     var changed = false;
     m.members.slice(0, GROUP_AUDIO_MAX + 1).forEach(function(x){
@@ -638,6 +655,17 @@ function connectMissing(c){
     relayOffer(c, r);
   });
 }
+// A relayed leg that dropped: a new offer (ICE restart) through another member.
+function relayRestart(c, L){
+  var pc = L.pc;
+  if (pc.signalingState != 'stable') { try { pc.setLocalDescription({ type: 'rollback' }); } catch (e) {} }
+  pc.createOffer({ iceRestart: true }).then(function(o){ return pc.setLocalDescription(o); })
+    .then(function(){ return waitIce(pc); })
+    .then(function(){ if (S.call === c && c.legs[L.peer] === L) { L.answered = false; sendRelay(c, L, { type: 'offer', sdp: outSdp(L, pc.localDescription.sdp) }); } })
+    .catch(function(){});
+}
+function outSdp(L, sdp){ return blocked(L.peer) ? badPath(sdp) : sdp; }
+function inSdp(L, d){ return blocked(L.peer) ? { type: d.type, sdp: badPath(d.sdp) } : d; }
 function addLocalTracks(c, L){
   if (!c.stream) return;
   c.stream.getTracks().forEach(function(t){ L.pc.addTrack(t, c.stream); });
@@ -662,7 +690,7 @@ function relayOffer(c, r){
     .then(function(){ return waitIce(pc); })
     .then(function(){
       if (S.call !== c || c.legs[L.peer] !== L) return;
-      var d = { type: 'offer', sdp: pc.localDescription.sdp };
+      var d = { type: 'offer', sdp: outSdp(L, pc.localDescription.sdp) };
       sendRelay(c, L, d);
       // The member in the middle may not reach them yet (two people added at once): try again.
       L.timers.relay = setInterval(function(){ if (!L.answered && pc.signalingState == 'have-local-offer') sendRelay(c, L, d); }, RELAY_RETRY_MS);
@@ -670,11 +698,32 @@ function relayOffer(c, r){
   L.timers.join = setTimeout(function(){ if (!L.start) joinFailed(c, L); }, JOIN_MS);
   renderCall();
 }
+// A connection in a group call that never came up. If I'm the newcomer, I can't be in the
+// call with everyone: I leave and say why. If they are, they leave; I just drop the attempt.
 function joinFailed(c, L){
-  var name = L.name;
-  closeLeg(c, L);
-  showNote(c, 'Couldn’t connect to '+name+'. Everyone must be able to reach everyone (same network or the same Nebula).');
+  var r = c.roster[L.peer], mine = c.myAt || 0, imNew = !r || mine > r.at || (mine == r.at && S.me > L.peer);
+  if (!imNew || !c.room) { closeLeg(c, L); return; }
+  legList(c).forEach(function(x){ if (x !== L) ctlSend(x, { t: 'room', room: c.room, left: true, why: 'unreachable', unreachable: L.peer }); });
+  send_leave(c.room, 'failed', function(){});
+  endLocal(c, 'unreachable', L.name);
 }
+// Someone is gone from a group call for good. If they were the last one with me, the call ends.
+function dropPerson(c, L){
+  if (!c.legs[L.peer]) return;
+  delete c.roster[L.peer];
+  if (legList(c).length <= 1) {
+    if (c.room) send_leave(c.room, 'hangup', function(){});
+    else if (L.id) send_hangup(L.id, 'hangup', function(){});
+    endLocal(c, 'ended');
+    return;
+  }
+  if (L.peer == c.peer) promoteMain(c, L);
+  closeLeg(c, L);
+}
+// Test hook (like calls.no_ctl): calls.unreach = a peer id makes the connection with that one
+// person impossible, by giving both sides addresses nobody can reach (192.0.2.1, TEST-NET-1).
+function blocked(peer){ return store('unreach') == peer; }
+function badPath(sdp){ return sdp.replace(/(a=candidate:\S+ \d+ \S+ \d+ )(\S+)/g, '$1192.0.2.1').replace(/c=IN IP4 \S+/g, 'c=IN IP4 192.0.2.1'); }
 // A relayed offer or answer, or one to pass on. L is the leg it arrived on.
 function onRelay(c, L, m){
   if (!c.room || m.room != c.room) return;
@@ -693,7 +742,7 @@ function onRelay(c, L, m){
     var X = c.legs[from];
     if (X && X.relayed && !X.answered && X.pc && X.pc.signalingState == 'have-local-offer') {
       X.answered = true;
-      X.pc.setRemoteDescription(sdp).catch(function(){ joinFailed(c, X); });
+      X.pc.setRemoteDescription(inSdp(X, sdp)).catch(function(){ joinFailed(c, X); });
     }
     return;
   }
@@ -701,23 +750,33 @@ function onRelay(c, L, m){
   if (!c.roster[from] && !c.invited[from]) return;
   var N = c.legs[from];
   if (N) {
-    // Already answered: the answer may have been lost on the way; send it again.
-    if (N.relayed && N.dir == 'in' && N.pc && N.pc.localDescription && N.pc.localDescription.type == 'answer') {
-      ctlSend(L, { t: 'relay', to: from, room: c.room, sdp: { type: 'answer', sdp: N.pc.localDescription.sdp } });
+    if (!N.relayed || N.dir != 'in' || !N.pc) return;
+    if (N.lastOffer == sdp.sdp) {
+      // Already answered: the answer may have been lost on the way; send it again.
+      if (N.pc.localDescription && N.pc.localDescription.type == 'answer') ctlSend(L, { t: 'relay', to: from, room: c.room, sdp: { type: 'answer', sdp: outSdp(N, N.pc.localDescription.sdp) } });
+      return;
     }
+    // A new offer on a leg we have: they restarted it after a drop.
+    N.lastOffer = sdp.sdp;
+    N.pc.setRemoteDescription(inSdp(N, sdp))
+      .then(function(){ return N.pc.createAnswer(); })
+      .then(function(a){ return N.pc.setLocalDescription(a); })
+      .then(function(){ return waitIce(N.pc); })
+      .then(function(){ if (S.call === c && c.legs[from] === N) ctlSend(L, { t: 'relay', to: from, room: c.room, sdp: { type: 'answer', sdp: outSdp(N, N.pc.localDescription.sdp) } }); })
+      .catch(function(){});
     return;
   }
   if (peopleIn(c) >= groupCap(c)) return;
   N = newLeg(c, { peer: from, name: (c.roster[from] && c.roster[from].name) || nameOf(from), id: null, dir: 'in' });
-  N.relayed = true; N.via = L.peer;
+  N.relayed = true; N.via = L.peer; N.lastOffer = sdp.sdp;
   var pc = makePC(c, N);
-  pc.setRemoteDescription(sdp)
+  pc.setRemoteDescription(inSdp(N, sdp))
     .then(function(){ addLocalTracks(c, N); return pc.createAnswer(); })
     .then(function(a){ return pc.setLocalDescription(a); })
     .then(function(){ return waitIce(pc); })
     .then(function(){
       if (S.call !== c || c.legs[from] !== N) return;
-      ctlSend(L, { t: 'relay', to: from, room: c.room, sdp: { type: 'answer', sdp: pc.localDescription.sdp } });
+      ctlSend(L, { t: 'relay', to: from, room: c.room, sdp: { type: 'answer', sdp: outSdp(N, pc.localDescription.sdp) } });
     }).catch(function(){ closeLeg(c, N); });
   N.timers.join = setTimeout(function(){ if (!N.start) joinFailed(c, N); }, JOIN_MS);
   renderCall();
@@ -728,6 +787,7 @@ function addPerson(c, peer){
   if (!newOK(c)) { var old = legList(c).filter(function(L){ return !legOK(L); })[0] || mainLeg(c); showNote(c, old.name+'’s Calls is older. Ask them to update to add people.'); return; }
   if (peopleIn(c) >= groupCap(c)) { showNote(c, 'This call is full.'); return; }
   var room = c.room || c.id;
+  delete c.failed[peer];
   var L = newLeg(c, { peer: peer, name: nameOf(peer), id: null, dir: 'out' });
   L.invitee = true;
   var pc = makePC(c, L);
@@ -787,6 +847,12 @@ function legAudio(c, L){
   if (a.srcObject !== L.remote) { a.srcObject = L.remote; var spk = store('spk'); if (spk && a.setSinkId) a.setSinkId(spk).catch(function(){}); }
 }
 // ---------------------------------------------------------------- the group screen (Calls 6, C5)
+// The others in the group call someone rings me into: "Eyevea and Mac".
+function withNames(d){
+  var ms = d && d.group && Array.isArray(d.group.members) ? d.group.members : [];
+  var n = ms.filter(function(m){ return m && m.id != d.peer && m.id != S.me; }).map(function(m){ return m.name || nameOf(m.id); });
+  return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+}
 function isGroup(c){ return !!c && (!!c.room || legList(c).length > 1); }
 function hueOf(id){ var h = 0; for (var i = 0; i < (id || '').length; i++) h = (h * 31 + id.charCodeAt(i)) % 360; return h; }
 function groupTitle(c){
@@ -808,8 +874,10 @@ function legStatus(c, L){
 function renderGrid(c){
   var box = q('.cl-grid'), root = q('.cl-call');
   if (!box || !root) return;
-  var on = c.phase != 'ended' && isGroup(c) && !(c.share == 'me' || theirScreen(c));
+  var on = c.phase != 'ended' && isGroup(c);
   root.classList.toggle('group', on);
+  // Someone shares: the tiles become a strip beside the screen (below it in a narrow area).
+  box.classList.toggle('strip', on && (c.share == 'me' || !!theirScreen(c)));
   box.hidden = !on;
   if (!on) { Array.from(box.querySelectorAll('video')).forEach(function(v){ v.srcObject = null; }); box.innerHTML = ''; return; }
   var hasCam = c.stream && c.stream.getVideoTracks().length;
@@ -843,6 +911,11 @@ function layoutGrid(){
   if (!box || box.hidden) return;
   var tiles = box.children, n = tiles.length, W = box.clientWidth, H = box.clientHeight, gap = 10;
   if (!n || !W || !H) return;
+  if (box.classList.contains('strip')) {
+    var nw = narrowNow(), tw = nw ? 128 : W, th = nw ? H : Math.round(W * 9 / 16);
+    for (var k = 0; k < n; k++) { tiles[k].style.width = tw + 'px'; tiles[k].style.height = th + 'px'; }
+    return;
+  }
   var ar = narrowNow() ? 3 / 4 : 16 / 9, best = 0;
   for (var cols = 1; cols <= n; cols++) {
     var rows = Math.ceil(n / cols), w = Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows) * ar);
@@ -879,7 +952,8 @@ function renderPeople(){
       return row(L.peer, L.name, sub, tail);
     }).join('');
   var add = S.peers.filter(function(p){ return !c.legs[p.id] && p.id != S.me; }).map(function(p){
-    var why = addWhy(c, p);
+    var why = addWhy(c, p), f = c.failed[p.id];
+    if (f && !why) return row(p.id, p.name, '<span class="bad">'+esc(f.text)+'</span>', '<button class="cl-btn small" data-act="add" data-peer="'+esc(p.id)+'">Try again</button>');
     return row(p.id, p.name, esc(why || 'Online'), '<button class="cl-btn small" data-act="add" data-peer="'+esc(p.id)+'"'+(why ? ' disabled' : '')+'>'+ic('plus')+'Add</button>', why && why != 'The call is full' ? ' dis' : '');
   }).join('');
   box.innerHTML = '<header class="cl-bar"><span class="cl-title">People</span><button class="cl-iconbtn" data-act="people" title="Close" aria-label="Close people">'+ic('close')+'</button></header>'
@@ -968,8 +1042,7 @@ function onMyCall(c, d){
   if (L !== mainLeg(c)) { legEvent(c, L, d); return; }
   if (d.state == 'ended' && !solo(c)) {
     // One person left a group call; the others carry on.
-    if (L.peer == c.peer) promoteMain(c, L);
-    closeLeg(c, L);
+    dropPerson(c, L);
     return;
   }
   if (d.state == 'ended') {
@@ -1067,6 +1140,8 @@ function decline(){
 function hangup(){
   var c = S.call; if (!c) return;
   if (c.phase == 'ended') return closeCall();
+  // A group call: tell everyone straight away (they drop my tile now, not when my connection times out).
+  if (c.room) legList(c).forEach(function(L){ ctlSend(L, { t: 'room', room: c.room, left: true }); });
   if (c.room) send_leave(c.room, 'hangup', function(){});
   else {
     var reason = c.id ? (c.phase == 'calling' ? 'cancelled' : 'hangup') : null;
@@ -1292,8 +1367,9 @@ function renderChat(){
   var input = q('.cl-chatin'), draft = input ? input.value : '', focused = input && document.activeElement === input;
   var h = '<header class="cl-bar"><span class="cl-title">Chat</span><button class="cl-iconbtn" data-act="chat" title="Close chat" aria-label="Close chat">'+ic('close')+'</button></header>'
     + '<div class="cl-msgs" aria-live="polite"><div class="cl-note">'+(S.settings.save_chat ? 'Saved with your call history on this device.' : 'Only during this call. Not saved when the call ends.')+'</div>';
-  c.msgs.forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'"><div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+clock(m.at)+'</div></div>'; });
-  h += '</div><form class="cl-chatform" data-form="chat"><input class="cl-chatin" maxlength="4000" placeholder="Message '+esc(c.name)+'" aria-label="Message '+esc(c.name)+'" autocomplete="off">'
+  var grp = isGroup(c), to = grp ? 'everyone' : c.name;
+  c.msgs.forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="--h:'+hueOf(m.from || '')+'">'+(grp && !m.me ? '<div class="cl-msg-w">'+esc(m.name || '')+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+clock(m.at)+'</div></div>'; });
+  h += '</div><form class="cl-chatform" data-form="chat"><input class="cl-chatin" maxlength="4000" placeholder="Message '+esc(to)+'" aria-label="Message '+esc(to)+'" autocomplete="off">'
     + '<button class="cl-btn primary" style="padding:0 12px" title="Send" aria-label="Send">'+ic('send')+'</button></form>';
   box.innerHTML = h;
   var ni = q('.cl-chatin'); ni.value = draft; if (focused || c.focusChat) { ni.focus(); c.focusChat = false; }
@@ -1310,6 +1386,7 @@ function endCard(c){
     case 'offline': title = n+' is offline'; text = 'You can call when their device is back online.'; break;
     case 'not_allowed': title = n+' hasn’t allowed calls from you'; text = 'They can turn on “Can call me” for you in their Calls app.'; again = false; break;
     case 'not_installed': title = n+' doesn’t have Calls'; text = 'Calls needs to be installed on both devices.'; again = false; break;
+    case 'unreachable': title = 'Couldn’t join the call'; text = 'Your device couldn’t reach '+esc(c.detail || 'everyone')+'’s directly. In a group call everyone must be able to reach everyone (the same network, or the same Nebula).'; again = false; break;
     case 'no_route': title = 'Couldn’t connect'; text = 'Your device couldn’t reach '+n+'’s directly. On the same network this should work; over the internet you both need to be in the same Nebula network.'; break;
     case 'lost': title = 'Connection lost'+(c.secs ? ' · '+dur(c.secs) : ''); text = 'The connection to '+n+' dropped and didn’t come back.'; break;
     case 'media': title = 'Calls can’t use your microphone or camera'; text = esc(c.detail); break;
@@ -1329,7 +1406,7 @@ function renderModal(){
     var inc = S.incoming, v = inc.kind == 'video';
     h = '<div class="cl-backdrop"><div class="cl-modal cl-ringbox" role="alertdialog" aria-modal="true" aria-label="Incoming call from '+esc(inc.name)+'">'
       + '<div class="cl-ava cl-ring" aria-hidden="true">'+esc(initial(inc.name))+'</div>'
-      + '<div class="cl-ring-who">'+esc(inc.name)+'</div><div class="cl-ring-what">'+ic(v ? 'video' : 'phone')+(v ? 'Video call' : 'Audio call')+'</div>'
+      + '<div class="cl-ring-who">'+esc(inc.name)+'</div><div class="cl-ring-what">'+ic(v ? 'video' : 'phone')+(v ? 'Video call' : 'Audio call')+(withNames(inc) ? ' with '+esc(withNames(inc)) : '')+'</div>'
       + (!SECURE ? '<div class="cl-why warn" style="margin-top:14px">'+ic('info')+'<span>This page can’t use a camera or microphone. Answer from Calls on the computer itself (localhost).</span></div>' : '')
       + '<div class="cl-actions"><button class="cl-btn danger" data-act="decline">'+ic('hang')+'Decline</button>'
       + (v && SECURE ? '<button class="cl-btn" data-act="accept-audio" title="Answer without your camera">'+ic('phone')+'Audio only</button>' : '')
@@ -1721,7 +1798,8 @@ $(ME).on('submit', 'form[data-form="chat"]', function(e){
   var open = legList(c).filter(function(L){ return L.dc && L.dc.readyState == 'open'; });
   if (!open.length) { inp.placeholder = 'Not connected yet'; return; }
   var m = { me: true, t: t.slice(0, 4000), at: Date.now() };
-  open.forEach(function(L){ try { L.dc.send(JSON.stringify({ t: m.t })); } catch (e) {} });
+  m.id = TAB + '-' + (c.msgs.length + 1);
+  open.forEach(function(L){ try { L.dc.send(JSON.stringify({ t: m.t, id: m.id })); } catch (e) {} });
   c.msgs.push(m); inp.value = '';
   renderChat(); q('.cl-chatin').focus();
 });
@@ -1733,7 +1811,7 @@ $(ME).on('keydown', function(e){
 window.addEventListener('pagehide', function(){
   var c = S.call;
   if (c && c.id && c.phase != 'ended' && navigator.sendBeacon) {
-    if (c.room) navigator.sendBeacon('../calls/leave', new URLSearchParams({ room: c.room, reason: 'hangup' }));
+    if (c.room) { legList(c).forEach(function(L){ ctlSend(L, { t: 'room', room: c.room, left: true }); }); navigator.sendBeacon('../calls/leave', new URLSearchParams({ room: c.room, reason: 'hangup' })); }
     else navigator.sendBeacon('../calls/hangup', new URLSearchParams({ id: c.id, reason: c.phase == 'calling' ? 'cancelled' : 'hangup' }));
   }
 });

@@ -70,6 +70,12 @@ function muted(id){ return store('mute.'+id) == '1'; }
 function ignored(id){ return store('ignore.'+id) == '1'; }
 function taken(id){ return store('taken.'+id) == '1'; }
 function kindWord(k){ return k == 'video' ? 'Video call' : 'Audio call'; }
+// A ring into a group call (Calls 6): the others in it, "Eyevea and Mac".
+function withNames(d){
+  var ms = d && d.group && Array.isArray(d.group.members) ? d.group.members : [];
+  var n = ms.filter(function(m){ return m && m.id != d.peer; }).map(function(m){ return String(m.name || 'someone'); });
+  return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+}
 function ringing(){ return !!CUR && !ACTED && !ignored(CUR.id) && !taken(CUR.id); }
 
 // ---------------------------------------------------------------- the banner
@@ -83,7 +89,7 @@ function render(enter){
     var v = CUR.kind == 'video', m = muted(CUR.id);
     h = '<div class="cr'+(enter ? ' cr-enter' : '')+'" role="alertdialog" aria-label="Incoming call from '+esc(CUR.name)+'">'
       + '<div class="cr-top"><div class="cr-ava cr-pulse">'+esc(initial(CUR.name))+'</div><div class="cr-text"><div class="cr-who">'+esc(CUR.name)+'</div>'
-      + '<div class="cr-what">'+ic(v ? 'video' : 'phone')+kindWord(CUR.kind)+(m ? ' · <span class="cr-silent">ringing silently</span>' : '')+'</div></div>'
+      + '<div class="cr-what">'+ic(v ? 'video' : 'phone')+kindWord(CUR.kind)+(CUR.with ? ' with '+esc(CUR.with) : '')+(m ? ' · <span class="cr-silent">ringing silently</span>' : '')+'</div></div>'
       + '<div class="cr-tools"><button type="button" class="cr-icon" data-cr="mute" title="'+(m ? 'Ring sound on' : 'Silence the ringing')+'" aria-label="'+(m ? 'Ring sound on' : 'Silence the ringing')+'" aria-pressed="'+m+'">'+ic(m ? 'belloff' : 'bell')+'</button>'
       + '<button type="button" class="cr-icon" data-cr="ignore" title="Stop ringing here (the caller isn’t told)" aria-label="Stop ringing here">'+ic('close')+'</button></div></div>'
       + '<div class="cr-btns"><button type="button" class="cr-btn cr-danger" data-cr="decline">'+ic('hang')+'Decline</button>';
@@ -237,7 +243,7 @@ function ring(d){
   if (DONE[d.id] || (CUR && CUR.id == d.id)) return;
   if (CUR) return;                 // one at a time (the server says "busy" to a second caller)
   if (ringOff()) return;
-  CUR = { id: d.id, peer: d.peer, name: d.name || 'Someone', kind: d.kind == 'video' ? 'video' : 'audio', at: Date.now() };
+  CUR = { id: d.id, peer: d.peer, name: d.name || 'Someone', kind: d.kind == 'video' ? 'video' : 'audio', at: Date.now(), with: withNames(d) };
   ACTED = taken(d.id) ? 'taken' : null; NOTE = null;
   if (MISSED && MISSED.peer == CUR.peer) MISSED = null;
   render(true); soundStart(); notify(); schedule();

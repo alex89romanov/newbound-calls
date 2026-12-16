@@ -1,5 +1,5 @@
 // End-to-end, group calls (Calls 6): three and four instances, one headless
-// Chrome each, real WebRTC between every pair. G01-G02.
+// Chrome each, real WebRTC between every pair. G01-G05.
 //
 // Run it through tests/e2e/run-groups.sh (a private network namespace, as
 // run.sh gives calls.mjs):
@@ -8,6 +8,7 @@
 
 import { Browser, until, sleep } from './cdp.mjs';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { api, instance, know, link, ROOT, page, st, selectPeer, workIn } from './lib.mjs';
@@ -72,6 +73,26 @@ async function add(t, who) {
   await until('the Add button', () => t.eval(`!!${ROOT}.querySelector('[data-act="add"][data-peer="${who.id}"]:not([disabled])')`), 10000);
   await t.click(`[data-act="add"][data-peer="${who.id}"]`);
 }
+// Pictures still arriving on every leg of every page (frame counts go up), nothing reconnecting.
+async function flowing(pages, n, what, ms = 60000) {
+  const base = [];
+  for (const t of pages) base.push(Object.fromEntries((await legs(t) || []).map((l) => [l.peer, l.v])));
+  await until(what, async () => {
+    for (let i = 0; i < pages.length; i++) {
+      const ls = await legs(pages[i]);
+      if (!ls || ls.length != n || !ls.every((l) => l.start && l.v > (base[i][l.peer] || 0) + 30)) return false;
+      if (await pages[i].eval(`Object.values(${ROOT}.CALLS.call.legs).some(function(L){return L.dropped})`)) return false;
+    }
+    return true;
+  }, ms).catch(async (e) => { for (const t of pages) console.log('     ' + (await summary(t))); throw e; });
+}
+async function three(A, B, C, ta, tb, tc, connect) {
+  await connect();
+  await add(ta, C);
+  await until('c rings', async () => (await st(tc)).incoming, 15000);
+  await tc.click('[data-act="accept"]');
+  await allFlow([ta, tb, tc], 2, 'all three connected');
+}
 async function hangAll(pages) {
   for (const t of pages) await t.eval(`(function(){var r=${ROOT}; var b=r.querySelector('[data-act="hangup"]'); if(b) b.click(); var c=r.querySelector('[data-act="closecall"]'); if(c) c.click(); return 1})()`);
   await sleep(800);
@@ -101,6 +122,8 @@ async function main() {
     await until('c rings', async () => (await st(tc)).incoming, 15000);
     const inc = await tc.eval(`${ROOT}.CALLS.incoming`);
     assert(inc.room && inc.group && inc.group.members.length == 2, 'c is rung into a group with a and b: ' + JSON.stringify(inc.group));
+    const what = await tc.eval(`${ROOT}.querySelector('.cl-ring-what').textContent`);
+    assert(what.includes('with marc-laptop'), 'the incoming card says who else is in it: ' + what);
     await tc.click('[data-act="accept"]');
     await allFlow([ta, tb, tc], 2, 'all three connected, pictures and sound on every leg');
     const lb = await legs(tb), lc = await legs(tc);
@@ -134,6 +157,65 @@ async function main() {
     assert(gd.length == 4 && gd.filter((x) => x.k != 'me').every((x) => x.w > 0), "d's grid: four tiles, three playing: " + JSON.stringify(gd));
     await shots(ta, 'G02-a');
     await hangAll([ta, tb, tc, td]);
+  });
+
+  await test('G03 three people: chat and a shared screen reach everyone; a dropped network comes back', async () => {
+    await sleep(2000);
+    await three(A, B, C, ta, tb, tc, connect);
+    // Chat: one message, everyone gets it once, with who sent it.
+    await ta.click('.cl-ctl [data-act="chat"]');
+    assert((await ta.eval(`${ROOT}.querySelector('.cl-chatin').placeholder`)) == 'Message everyone', 'a group chat goes to everyone');
+    await ta.click('.cl-chatin'); await ta.type('Hello both'); await ta.key('Enter');
+    for (const t of [tb, tc]) await until('the message arrives once, named', () => t.eval(`${ROOT}.CALLS.call.msgs.filter(function(m){return m.t=='Hello both' && m.name=='alex-desktop'}).length == 1`), 10000);
+    await ta.click('.cl-chat [data-act="chat"]');
+    // Share: both others see the screen big and the people in a strip.
+    await ta.click('.cl-ctl [data-act="share"]');
+    const shown = (t) => t.eval(`(function(){var r=${ROOT}, v=r.querySelector('.cl-screen'), g=r.querySelector('.cl-grid'); return !!v && !v.hidden && v.videoWidth > 0 && !g.hidden && g.classList.contains('strip') && g.children.length == 3})()`);
+    for (const t of [tb, tc]) await until('the screen and the strip', () => shown(t), 15000);
+    await sleep(600); await shot(tb, 'G03-b-sees-screen-1440');
+    await tb.size(390, 844, true); await sleep(600); await shot(tb, 'G03-b-sees-screen-390'); await tb.size(1280, 800);
+    await shot(ta, 'G03-a-sharing');
+    await ta.click('.cl-pill');
+    for (const t of [tb, tc]) await until('back to the grid', async () => !(await shown(t)) && await t.eval(`!${ROOT}.querySelector('.cl-grid').classList.contains('strip')`), 10000);
+    // The network drops for 6 s and comes back: every leg, rung or relayed, reconnects.
+    execSync('ip link set d0 down'); await sleep(6000); execSync('ip link set d0 up');
+    await flowing([ta, tb, tc], 2, 'every leg back after the network returns', 60000);
+  });
+
+  await test('G04 leaving: a hangs up, b and c carry on at once; then b hangs up and c\'s call ends', async () => {
+    await ta.click('[data-act="hangup"]');
+    await until('b and c drop a straight away', async () => (await legs(tb)).length == 1 && (await legs(tc)).length == 1, 5000);
+    await flowing([tb, tc], 1, 'b and c still talking', 20000);
+    assert(!(await tb.eval(`${ROOT}.querySelector('.cl-cname').textContent`)).includes('alex'), 'a is gone from b\'s top bar');
+    await shot(tb, 'G04-b-after-a-left');
+    await tb.click('[data-act="hangup"]');
+    await until('c\'s call ends', async () => (await st(tc)).phase == 'ended', 10000);
+    assert((await tc.eval(`${ROOT}.querySelector('.cl-endcard h2').textContent`)).startsWith('Call ended'), 'c: "Call ended"');
+    await hangAll([ta, tb, tc]);
+    await until('nothing going on', async () => {
+      for (const n of [A, B, C]) if ((await api(n, '/calls/active')).data.length) return false;
+      return true;
+    }, 70000);
+  });
+
+  await test('G05 c can\'t reach b: c leaves and says why, a sees Try again, a and b carry on', async () => {
+    await sleep(2000);
+    await tc.eval(`localStorage.setItem('calls.unreach', '${B.id}')`);
+    try {
+      await connect();
+      await add(ta, C);
+      await until('c rings', async () => (await st(tc)).incoming, 15000);
+      await tc.click('[data-act="accept"]');
+      await until('c gives up and leaves', async () => { const x = await st(tc); return x.phase == 'ended' && x.reason == 'unreachable'; }, 45000);
+      const card = await tc.eval(`${ROOT}.querySelector('.cl-endcard').textContent`);
+      assert(card.includes('Couldn’t join') && card.includes('marc-laptop'), 'c says why: ' + card);
+      await until('a: Try again for c', () => ta.eval(`(function(){var p=${ROOT}.querySelector('.cl-people'); return !!p && !p.hidden && !!p.querySelector('[data-act="add"][data-peer="${C.id}"]') && p.textContent.includes('Try again')})()`), 10000);
+      await flowing([ta, tb], 1, 'a and b carry on', 20000);
+      await shot(ta, 'G05-a-try-again'); await shot(tc, 'G05-c-couldnt-join');
+    } finally {
+      await tc.eval(`localStorage.removeItem('calls.unreach')`);
+      await hangAll([ta, tb, tc]);
+    }
   });
 }
 
