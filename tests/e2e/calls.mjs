@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E28.
+// camera and microphone, real WebRTC calls between them. E01-E29.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -596,7 +596,9 @@ async function main() {
     await ta.eval(`(function(){var c=${ROOT}.CALLS.call; var cv=document.createElement('canvas'); cv.width=320; cv.height=180; var g=cv.getContext('2d'), n=0;
       window.__e27 = setInterval(function(){ g.fillStyle = (n++ % 2) ? '#f0a63c' : '#56a3d9'; g.fillRect(0, 0, 320, 180); }, 100);
       var s = cv.captureStream(10); c.pc.addTrack(s.getVideoTracks()[0], s); return 1})()`);
-    await until('b receives a second video track', async () => (await cv(tb, 'c.remote.getVideoTracks().length')) == 2, 10000);
+    // A second stream is kept apart from the camera (it's how a shared screen arrives).
+    await until('b receives the new stream', async () => (await cv(tb, 'Object.keys(c.extra).length')) == 1, 10000);
+    assert((await cv(tb, 'c.remote.getVideoTracks().length')) == 1, "the camera's stream is unchanged");
     await until('frames on the new track', async () => (await tb.eval(`(async function(){var c=${ROOT}.CALLS.call, s=await c.pc.getStats(), n=0; s.forEach(function(x){ if(x.type=='inbound-rtp'&&x.kind=='video') n++; }); return n})()`)) >= 2, 10000);
     const sig1 = (await api(A, '/calls/state?id=' + id)).data.signal;
     assert(sig1 == sig0, 'no renegotiation went through the signal door: ' + sig0 + ' then ' + sig1);
@@ -613,10 +615,49 @@ async function main() {
       assert((await cv(tb, 'c.ctl')) === null, 'b plays an older Calls: no ctl channel');
       await until('video frames both ways', async () => { const ma = await media(ta), mb = await media(tb); return ma.video > 20 && mb.video > 20; }, 20000);
       assert((await cv(ta, 'c.negPending')) === false, 'nothing waits to renegotiate');
+      if (await ta.eval("!!document.querySelector('.cl-ctl [data-act=\"share\"]')")) {
+        await ta.click('.cl-ctl [data-act="share"]');
+        await until('a says why it can\'t share', async () => /older/.test(await ta.eval("(document.querySelector('.cl-banner:not([hidden])')||{}).textContent||''")), 5000);
+        assert((await cv(ta, 'c.share')) === null, 'nothing is shared');
+        await shot(ta, 'E28-a-older');
+      }
       await ta.click('[data-act="hangup"]');
     } finally {
       await tb.eval("localStorage.removeItem('calls.no_ctl')");
     }
+  });
+
+  await test('E29 share screen: B sees it big beside the cameras; stop, share again, stop from the browser bar', async () => {
+    await liveVideoCall();
+    await until('both on Calls 6', async () => (await cv(ta, 'c.peerV')) == 6 && (await cv(tb, 'c.peerV')) == 6, 10000);
+    const bScreen = () => tb.eval(`(function(){var r=${ROOT}, v=r.querySelector('.cl-screen'), c=r.CALLS.call; return {present: r.querySelector('.cl-call').classList.contains('present'), shown: !!v && !v.hidden, w: v ? v.videoWidth : 0, mine: v && c && v.srcObject && v.srcObject.id, cam: c && c.remote && c.remote.getVideoTracks().length, camEl: c && r.querySelector('.cl-remote').srcObject === c.remote, pill: (r.querySelector('.cl-pill')||{}).textContent||''}})()`);
+    await ta.click('.cl-ctl [data-act="share"]');
+    await until('a shares', async () => (await cv(ta, 'c.share')) == 'me', 10000);
+    await until('b shows the screen big', async () => { const x = await bScreen(); return x.present && x.shown && x.w > 0; }, 15000);
+    let x = await bScreen();
+    assert(x.cam == 1 && x.camEl, "b keeps a's camera in its own place: " + JSON.stringify(x));
+    assert(x.pill.includes('is sharing'), 'b says who is sharing: ' + x.pill);
+    assert(await ta.eval("!!document.querySelector('.cl-mine') && document.querySelector('.cl-call').classList.contains('present')"), "a sees the you're-sharing card");
+    assert(await tb.eval("document.querySelector('.cl-ctl [data-act=\"share\"]').disabled"), "b's Share waits: one screen at a time");
+    await sleep(800); await shot(ta, 'E29-a-sharing'); await shot(tb, 'E29-b-sees-screen');
+    await tb.size(390, 800); await ta.size(390, 800); await sleep(600);
+    await shot(tb, 'E29-b-phone-width'); await shot(ta, 'E29-a-phone-width');
+    await tb.size(1280, 800); await ta.size(1280, 800); await sleep(300);
+    const tx1 = await cv(ta, 'c.pc.getTransceivers().length');
+    // Stop from the pill in the top bar.
+    await ta.click('.cl-pill');
+    await until('b back to the camera', async () => { const y = await bScreen(); return !y.present && !y.shown; }, 10000);
+    assert((await cv(ta, 'c.screen')) === null, "a's screen capture stopped");
+    // Share again: the same sending slot, no new SDP lines.
+    await ta.click('.cl-ctl [data-act="share"]');
+    await until('b shows it again', async () => { const y = await bScreen(); return y.present && y.shown && y.w > 0; }, 15000);
+    assert((await cv(ta, 'c.pc.getTransceivers().length')) == tx1, 'no new transceiver on the second share');
+    // The browser's own "Stop sharing" bar ends the track.
+    await ta.eval(`(function(){var t=${ROOT}.CALLS.call.screen.getVideoTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); return 1})()`);
+    await until('b back again', async () => { const y = await bScreen(); return !y.present && !y.shown; }, 10000);
+    assert((await cv(ta, 'c.share')) === null && !(await ta.eval("!!document.querySelector('.cl-mine')")), 'a is back to the call');
+    assert((await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 'the call stays live');
+    await ta.click('[data-act="hangup"]');
   });
 }
 

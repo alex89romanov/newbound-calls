@@ -39,7 +39,9 @@ var P = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
   in: '<path d="M17 7 7 17m0-8v8h8"/>',
   out: '<path d="M7 17 17 7m-8 0h8v8"/>',
-  send: '<path d="M4 12 20 4l-4 16-4-7Z"/>'
+  send: '<path d="M4 12 20 4l-4 16-4-7Z"/>',
+  present: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 13V7.5M9 10l3-3 3 3"/>',
+  stopshare: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9.5 7.5l5 5m0-5-5 5"/>'
 };
 function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
 
@@ -244,7 +246,10 @@ function newCall(o){
   return { id: o.id || null, peer: o.peer, name: o.name || nameOf(o.peer), kind: o.kind, dir: o.dir, phase: o.phase,
            mic: true, cam: o.kind == 'video', chatOpen: false, msgs: [], unread: 0, start: 0, sigSeen: 0,
            timers: {}, pc: null, dc: null, stream: null, remote: null, reason: '', detail: '', quality: 3,
-           ctl: null, peerV: null, polite: o.dir == 'in', makingOffer: false, negPending: false };
+           ctl: null, peerV: null, polite: o.dir == 'in', makingOffer: false, negPending: false,
+           // share screen: share = null | 'me' | 'them'; camSid = the other side's camera stream id;
+           // extra = their other streams by id (a screen); rshare = their last {on, stream} message
+           share: null, screen: null, screenTx: null, screenSid: '', camSid: '', extra: {}, rshare: null, note: '' };
 }
 function clearTimers(c){ for (var k in c.timers) { clearTimeout(c.timers[k]); clearInterval(c.timers[k]); } c.timers = {}; }
 
@@ -266,6 +271,15 @@ function makePC(c){
     if (S.call === c) { renderChat(); renderControls(); }
   };
   pc.ontrack = function(e){
+    // Their first stream is their camera (and mic); a later, different stream is a screen.
+    var s = e.streams && e.streams[0];
+    if (s && !c.camSid) c.camSid = s.id;
+    if (s && s.id != c.camSid) {
+      c.extra[s.id] = s;
+      e.track.onunmute = e.track.onmute = e.track.onended = function(){ if (S.call === c) renderCall(); };
+      if (S.call === c) renderCall();
+      return;
+    }
     if (!c.remote) c.remote = new MediaStream();
     if (c.remote.getTracks().indexOf(e.track) < 0) c.remote.addTrack(e.track);
     // A video track starts muted and unmutes when frames arrive; the other
@@ -312,6 +326,68 @@ function onCtl(c, data){
     return;
   }
   if (m.t == 'sdp' && m.d && (m.d.type == 'offer' || m.d.type == 'answer') && typeof m.d.sdp == 'string') onCtlSdp(c, m.d);
+  if (m.t == 'share') onShareMsg(c, !!m.on, typeof m.stream == 'string' ? m.stream.slice(0, 100) : '');
+}
+
+// ---- share screen (Calls 6): one sharer at a time
+function canShare(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); }
+function theirScreen(c){
+  if (!c || !c.rshare || !c.rshare.on) return null;
+  var s = c.extra[c.rshare.stream];
+  return s && s.getVideoTracks().length ? s : null;
+}
+function showNote(c, text){
+  c.note = text; clearTimeout(c.timers.note);
+  c.timers.note = setTimeout(function(){ c.note = ''; if (S.call === c) renderCall(); }, 6000);
+  if (S.call === c) renderCall();
+}
+// Called straight from the click: Safari only opens its picker from the user's own click.
+function shareStart(c){
+  if (!c || c.phase != 'live' || c.share || !canShare()) return;
+  if (!newOK(c)) { showNote(c, c.name+'’s Calls is older. Ask them to update to share your screen.'); return; }
+  var p;
+  try { p = navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }); } catch (e) { p = Promise.reject(e); }
+  p.then(function(s){
+    var t = s.getVideoTracks()[0];
+    if (S.call !== c || c.phase == 'ended' || !t) { stopStream(s); return; }
+    if (c.share == 'them') { stopStream(s); showNote(c, c.name+' is already sharing.'); return; }
+    try { t.contentHint = 'detail'; } catch (e) {}
+    c.screen = s; c.share = 'me';
+    t.onended = function(){ shareStop(c); };   // the browser's own "Stop sharing" bar
+    if (!c.screenTx) {
+      // The first share adds one sending slot; later shares reuse it (no new SDP lines).
+      c.screenSid = s.id;
+      c.screenTx = c.pc.addTransceiver(t, { direction: 'sendonly', streams: [s] });
+    } else {
+      c.screenTx.sender.replaceTrack(t).catch(function(){});
+    }
+    ctlSend(c, { t: 'share', on: true, stream: c.screenSid });
+    renderCall();
+  }).catch(function(e){
+    if (S.call !== c) return;
+    var msg = String((e && e.message) || '');
+    // Cancelling the picker is a choice, not an error: say nothing.
+    if (e && e.name == 'NotAllowedError' && /system/i.test(msg)) showNote(c, 'Your computer blocks screen sharing for this browser. On a Mac: System Settings → Privacy & Security → Screen Recording, then restart the browser.');
+    else if (!(e && (e.name == 'NotAllowedError' || e.name == 'AbortError'))) showNote(c, 'Couldn’t share your screen.');
+  });
+}
+function shareStop(c){
+  if (!c || c.share != 'me') return;
+  c.share = null;
+  if (c.screenTx) c.screenTx.sender.replaceTrack(null).catch(function(){});
+  stopStream(c.screen); c.screen = null;
+  ctlSend(c, { t: 'share', on: false, stream: c.screenSid });
+  if (S.call === c) renderCall();
+}
+function onShareMsg(c, on, stream){
+  c.rshare = { on: on, stream: stream };
+  if (on && c.share == 'me') {
+    // Both started at once: the side that answered the call gives way.
+    if (c.polite) { shareStop(c); showNote(c, c.name+' is already sharing.'); }
+    else return renderCall();
+  }
+  if (on) c.share = 'them'; else if (c.share == 'them') c.share = null;
+  renderCall();
 }
 // Renegotiation while connected ("perfect negotiation"): either side may offer;
 // when both offer at once, the side that answered the call (polite) gives way.
@@ -557,7 +633,7 @@ function endLocal(c, reason, detail){
   c.secs = c.start ? Math.round((Date.now() - c.start) / 1000) : 0;
   c.phase = 'ended'; c.reason = reason; c.detail = detail || '';
   clearTimers(c);
-  stopStream(c.stream);
+  stopStream(c.stream); stopStream(c.screen); c.screen = null; c.share = null;
   try { if (c.dc) c.dc.close(); } catch (e) {}
   try { if (c.pc) c.pc.close(); } catch (e) {}
   if (c.id && c.msgs.length && S.settings.save_chat) {
@@ -581,7 +657,7 @@ function endLocal(c, reason, detail){
 function closeCall(quiet){
   var c = S.call;
   S.call = null;
-  if (c) { clearTimers(c); stopStream(c.stream); try { if (c.pc) c.pc.close(); } catch (e) {} }
+  if (c) { clearTimers(c); stopStream(c.stream); stopStream(c.screen); try { if (c.pc) c.pc.close(); } catch (e) {} }
   q('.cl-callroot').innerHTML = '';
   if (quiet) return renderMain();
   if (c && !S.sel) select(c.peer);
@@ -601,7 +677,7 @@ function openCall(){
   var root = q('.cl-callroot');
   root.innerHTML = '<div class="cl-call" role="dialog" aria-label="Call with '+esc(c.name)+'"><div class="cl-stage">'
     + '<div class="cl-top"></div><div class="cl-banner" hidden></div>'
-    + '<div class="cl-video"><video class="cl-remote" autoplay playsinline hidden></video><audio class="cl-remote-audio" autoplay hidden></audio><div class="cl-center"></div></div>'
+    + '<div class="cl-video"><video class="cl-screen" autoplay playsinline muted hidden></video><video class="cl-remote" autoplay playsinline hidden></video><audio class="cl-remote-audio" autoplay hidden></audio><div class="cl-center"></div></div>'
     + '<div class="cl-self" hidden><video autoplay playsinline muted></video><div class="cl-off" hidden>'+ic('videooff')+'</div><span class="cl-cap">You</span></div>'
     + '<div class="cl-ctl"></div></div><aside class="cl-chat" hidden></aside></div>';
   if (c.dir == 'out') document.title = 'Calling '+c.name+' — Calls';
@@ -643,9 +719,23 @@ function renderCall(){
   var center = q('.cl-center'), self = q('.cl-self'), banner = q('.cl-banner'), rv = q('.cl-remote');
   var showVideo = c.phase != 'ended' && remoteHasVideo(c);
   rv.hidden = !showVideo;
+  // Someone shares: the screen big, the cameras small beside it.
+  var theirs = c.phase != 'ended' && c.share == 'them' ? theirScreen(c) : null, mine = c.phase != 'ended' && c.share == 'me';
+  root.classList.toggle('present', !!(theirs || mine));
+  var sv = q('.cl-screen');
+  if (sv) {
+    if (theirs) { if (sv.srcObject !== theirs) sv.srcObject = theirs; sv.hidden = false; }
+    else { sv.hidden = true; if (sv.srcObject) sv.srcObject = null; }
+  }
   var h = '';
   if (c.phase == 'ended') {
     h = endCard(c);
+  } else if (mine) {
+    h = '<div class="cl-mine">'+ic('present')+'<div class="who">You’re showing your screen to '+esc(c.name)+'</div>'
+      + '<div class="sub">Your own screen isn’t shown here, so it doesn’t repeat itself.</div>'
+      + '<button class="cl-btn danger" data-act="share">'+ic('stopshare')+'Stop sharing</button></div>';
+  } else if (theirs) {
+    h = '';
   } else if (!showVideo) {
     var sub = c.phase == 'calling' ? (c.kind == 'video' ? 'Video call' : 'Audio call')+' · ringing'
             : c.phase == 'connecting' ? 'Connecting…'
@@ -662,8 +752,8 @@ function renderCall(){
   self.hidden = c.phase == 'ended' || !(hasCam || c.kind == 'video');
   q('.cl-self video').hidden = !(hasCam && c.cam);
   q('.cl-self .cl-off').hidden = !!(hasCam && c.cam);
-  banner.hidden = c.phase != 'reconnecting';
-  banner.textContent = 'Connection dropped. Reconnecting…';
+  banner.hidden = c.phase != 'reconnecting' && !(c.note && c.phase != 'ended');
+  banner.textContent = c.phase == 'reconnecting' ? 'Connection dropped. Reconnecting…' : c.note;
   renderControls();
   renderChat();
 }
@@ -676,6 +766,8 @@ function renderTop(){
   top.innerHTML = '<span class="cl-cname">'+esc(c.name)+'</span>'
     + (c.remoteMic === false && c.phase != 'calling' ? '<span class="cl-rmute" title="'+esc(c.name)+' is muted" aria-label="'+esc(c.name)+' is muted">'+ic('micoff')+'</span>' : '')
     + '<span class="cl-ctime">'+t+'</span>'
+    + (c.share == 'me' ? '<button class="cl-pill" data-act="share" title="Stop sharing your screen">'+ic('present')+'You’re sharing · Stop</button>'
+      : c.share == 'them' && theirScreen(c) ? '<span class="cl-pill">'+ic('present')+esc(c.name)+' is sharing</span>' : '')
     + (c.start ? '<span class="cl-safe" tabindex="0">'+ic('lock')+'Direct · encrypted'
       + '<span class="cl-tip" role="tooltip">Your sound, picture and chat go straight between your device and '+esc(c.name)+'’s, encrypted. No server is in the middle; Newbound only set up the call.'+(c.route ? '<br><br>Path: straight to '+esc(c.route)+'.' : '')+'</span></span>' : '')
     + (c.start ? '<span class="cl-bars q'+c.quality+'" title="Connection: '+(['poor','poor','fair','good'][c.quality])+'"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span>' : '');
@@ -697,9 +789,18 @@ function renderControls(){
   ctl.innerHTML =
       '<div class="cl-rbw"><button class="cl-rb'+(c.mic ? '' : ' off')+'" data-act="mic" aria-pressed="'+(!c.mic)+'" title="'+(c.mic ? 'Mute' : 'Unmute')+'">'+ic(c.mic ? 'mic' : 'micoff')+'</button>'+(c.mic ? 'Mute' : 'Unmute')+'</div>'
     + '<div class="cl-rbw"><button class="cl-rb'+(hasCam && !c.cam ? ' off' : '')+'" data-act="cam" title="'+camTitle+'"'+(hasCam ? ' aria-pressed="'+(!c.cam)+'"' : ' disabled')+'>'+ic(hasCam && c.cam ? 'video' : 'videooff')+'</button>'+(hasCam && c.cam ? 'Camera' : 'Camera off')+'</div>'
+    + (canShare() ? shareButton(c) : '')
     + '<div class="cl-rbw"><button class="cl-rb'+(c.chatOpen ? ' on' : '')+'" data-act="chat" aria-pressed="'+c.chatOpen+'" title="Chat">'+ic('chat')+(c.unread && !c.chatOpen ? '<span class="cl-dotn" aria-label="New message"></span>' : '')+'</button>Chat</div>'
     + '<div class="cl-rbw"><button class="cl-rb" data-act="settings" title="Microphone, camera and speaker">'+ic('gear')+'</button>Devices</div>'
     + '<div class="cl-rbw"><button class="cl-rb end" data-act="hangup" aria-label="Hang up">'+ic('hang')+'</button>Hang up</div>';
+}
+
+function shareButton(c){
+  var mine = c.share == 'me', theirs = c.share == 'them';
+  var title = mine ? 'Stop sharing your screen' : theirs ? c.name+' is sharing. One screen at a time.'
+    : c.phase != 'live' || c.peerV == null ? 'Share your screen (once the call is connected)' : 'Share your screen, a window or a tab';
+  var off = theirs || c.phase != 'live' || c.peerV == null;
+  return '<div class="cl-rbw"><button class="cl-rb'+(mine ? ' on' : '')+'" data-act="share" aria-pressed="'+mine+'" title="'+esc(title)+'"'+(off ? ' disabled' : '')+'>'+ic(mine ? 'stopshare' : 'present')+'</button>'+(mine ? 'Stop share' : 'Share')+'</div>';
 }
 
 function renderChat(){
@@ -1106,6 +1207,7 @@ $(ME).on('click', function(e){
     case 'mic': if (S.call && S.call.stream) { S.call.mic = !S.call.mic; S.call.stream.getAudioTracks().forEach(function(t){ t.enabled = S.call.mic; }); sendState(S.call); renderControls(); } break;
     case 'cam': if (S.call && S.call.stream) { S.call.cam = !S.call.cam; S.call.stream.getVideoTracks().forEach(function(t){ t.enabled = S.call.cam; }); sendState(S.call); renderCall(); } break;
     case 'chat': if (S.call) { S.call.chatOpen = !S.call.chatOpen; S.call.unread = 0; S.call.focusChat = S.call.chatOpen; renderControls(); renderChat(); } break;
+    case 'share': if (S.call) { if (S.call.share == 'me') shareStop(S.call); else shareStart(S.call); } break;
     case 'hangup': hangup(); break;
     case 'closecall': closeCall(); break;
     case 'again': callAgain(); break;
