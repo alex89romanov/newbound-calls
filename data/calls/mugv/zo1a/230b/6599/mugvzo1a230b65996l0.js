@@ -659,6 +659,7 @@ function closeCall(quiet){
   S.call = null;
   if (c) { clearTimers(c); stopStream(c.stream); stopStream(c.screen); try { if (c.pc) c.pc.close(); } catch (e) {} }
   q('.cl-callroot').innerHTML = '';
+  setBehind(false);
   if (quiet) return renderMain();
   if (c && !S.sel) select(c.peer);
   else renderMain();
@@ -681,8 +682,12 @@ function openCall(){
     + '<div class="cl-self" hidden><video autoplay playsinline muted></video><div class="cl-off" hidden>'+ic('videooff')+'</div><span class="cl-cap">You</span></div>'
     + '<div class="cl-ctl"></div></div><aside class="cl-chat" hidden></aside></div>';
   if (c.dir == 'out') document.title = 'Calling '+c.name+' — Calls';
+  setBehind(true);
   renderCall();
 }
+// While the call screen is up, the list and peer pane behind it are out of reach
+// (Tab, screen readers, clicks), so keyboard users stay in the call.
+function setBehind(off){ ['.cl-side', '.cl-main'].forEach(function(s){ var e = q(s); if (e) e.inert = off; }); }
 function attachLocal(c){
   var v = q('.cl-self video');
   if (v && c.stream) v.srcObject = c.stream;

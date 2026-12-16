@@ -65,6 +65,33 @@ async function capture(t, name, sizes = SIZES) {
   await t.size(1280, 800);
 }
 
+// 200% browser zoom on a 1440x900 screen = a 720x450 CSS viewport at 2 device pixels per px.
+async function zoom2(t, name) {
+  await t.send('Emulation.setDeviceMetricsOverride', { width: 720, height: 450, deviceScaleFactor: 2, mobile: false });
+  await sleep(350);
+  const file = `${name}-1440@2x.png`;
+  await t.shot(join(OUT, file));
+  const problems = await t.eval(AUDIT);
+  report.push({ screen: name, width: '1440@2x', file, problems });
+  if (problems.length) console.log(`  ${name} @1440@2x: ` + problems.join(' | '));
+  await t.size(1280, 800);
+}
+// Tab through the call screen: the order, each stop's spoken name, and a visible focus ring.
+async function keyboard(t, name, stops = 16) {
+  await t.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1');
+  const seen = [];
+  for (let i = 0; i < stops; i++) {
+    await t.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await t.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    seen.push(await t.eval(`(function(){var e=document.activeElement; if(!e||e===document.body) return '(page)';
+      var nm=(e.getAttribute('aria-label')||e.getAttribute('title')||e.textContent||'').trim().replace(/\\s+/g,' ').slice(0,60);
+      var s=getComputedStyle(e), ring=(s.outlineStyle!='none'&&parseFloat(s.outlineWidth)>0)||s.boxShadow!='none';
+      return (e.dataset.act||e.tagName.toLowerCase())+': '+(nm||'(NO NAME)')+(ring?'':' (NO FOCUS RING)')+(e.disabled?' [disabled]':'');})()`));
+  }
+  report.push({ screen: name, width: 'keyboard', file: '', problems: seen.filter((x) => /NO NAME|NO FOCUS RING/.test(x)), stops: seen });
+  console.log(`  ${name} keyboard: ` + seen.join(' → '));
+}
+
 let A, B, ba, bb, ta, tb;
 try {
   A = await instance('alex-desktop', 34711, { open: true });
@@ -93,6 +120,26 @@ try {
   await until('chat', async () => (await ta.eval(`${ROOT}.CALLS.call.msgs.length`)) == 2, 10000);
   await capture(ta, '08-live-chat');
   await ta.click('.cl-chat [data-act="chat"]');
+  await zoom2(ta, '07-live-video');
+  await keyboard(ta, '07-live-video');
+
+  // Share screen (Calls 6): a shares, b sees it big; then b's Share waits.
+  await until('both Calls 6', async () => (await ta.eval(`${ROOT}.CALLS.call.peerV`)) == 6 && (await tb.eval(`${ROOT}.CALLS.call.peerV`)) == 6, 10000);
+  await ta.click('.cl-ctl [data-act="share"]');
+  await until('b sees the screen', async () => tb.eval(`(function(){var v=${ROOT}.querySelector('.cl-screen'); return !!v && !v.hidden && v.videoWidth > 0})()`), 15000);
+  await sleep(800);
+  await capture(ta, '16-sharing');
+  await capture(tb, '17-sees-screen');
+  await zoom2(ta, '16-sharing'); await zoom2(tb, '17-sees-screen');
+  await keyboard(ta, '16-sharing');
+  // b's chat is still open from 08: the screen beside the chat, also at 200%.
+  if (await tb.eval(`${ROOT}.querySelector('.cl-chat').hidden`)) await tb.click('.cl-ctl [data-act="chat"]');
+  await sleep(300);
+  await capture(tb, '17b-sees-screen-chat');
+  await zoom2(tb, '17b-sees-screen-chat');
+  await tb.click('.cl-chat [data-act="chat"]');
+  await ta.click('.cl-pill');
+  await until('b back', async () => tb.eval(`${ROOT}.querySelector('.cl-screen').hidden`), 10000);
   await ta.click('.cl-ctl [data-act="settings"]'); await sleep(500);
   await capture(ta, '09-devices-in-call');
   await ta.key('Escape');
@@ -113,6 +160,22 @@ try {
   await until('declined', async () => (await st(tb)).reason == 'declined', 10000);
   await capture(tb, '12-declined');
   await tb.click('[data-act="closecall"]');
+
+  // Share against an older Calls (b plays one: no ctl): a says why.
+  await tb.eval("localStorage.setItem('calls.no_ctl', '1')");
+  await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+  await selectPeer(ta, B.id);
+  await ta.click('[data-call="video"]');
+  await until('ring', async () => (await st(tb)).incoming, 15000);
+  await tb.click('[data-act="accept"]');
+  await until('a counts b as older', async () => (await ta.eval(`${ROOT}.CALLS.call.peerV`)) === 0, 15000);
+  await ta.click('.cl-ctl [data-act="share"]'); await sleep(400);
+  await capture(ta, '18-share-older');
+  await ta.click('[data-act="hangup"]');
+  await until('ended', async () => (await st(tb)).phase == 'ended', 10000);
+  await ta.click('[data-act="closecall"]'); await tb.click('[data-act="closecall"]');
+  await tb.eval("localStorage.removeItem('calls.no_ctl')");
+  await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
   await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
 
   await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);

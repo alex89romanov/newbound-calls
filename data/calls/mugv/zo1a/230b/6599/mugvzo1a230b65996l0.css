@@ -126,6 +126,16 @@
 .cl-pill .ico { width: 14px; height: 14px; color: var(--accent); }
 button.cl-pill { cursor: pointer; }
 button.cl-pill:hover { border-color: var(--text-faint); }
+/* A narrow call area (a phone, or the chat open in a small window): the screen on top, the cameras small below. */
+.cl-stage { container-type: inline-size; }
+@container (max-width: 640px) {
+  /* the cameras sit in a short row above the controls; the screen ends above them */
+  .cl-screen { left: 8px; top: 60px; width: calc(100% - 16px); height: calc(100% - 268px); }
+  .cl-call.present .cl-safe { display: none; }
+  .cl-call.present .cl-cname { min-width: 48px; }
+  .cl-call.present .cl-remote { inset: auto auto 112px 12px; width: 132px; aspect-ratio: 16 / 10; }
+  .cl-call.present .cl-self { width: 132px; bottom: 112px; right: 12px; }
+}
 .cl-ctl { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 12px; padding: 18px 16px 22px; background: linear-gradient(transparent, #0e1013ee 40%); z-index: 4; }
 .cl-rbw { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--text-dim); }
 .cl-rb { position: relative; width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); color: var(--text); cursor: pointer; padding: 0; box-sizing: border-box; }
@@ -178,11 +188,6 @@ button.cl-pill:hover { border-color: var(--text-faint); }
 
 /* narrow: one pane at a time (Peerchat's rule) */
 @media (max-width: 640px) {
-  .cl-screen { left: 8px; top: 60px; width: calc(100% - 16px); height: calc(100% - 256px); }
-  .cl-call.present .cl-safe { display: none; }
-  .cl-call.present .cl-cname { min-width: 48px; }
-  .cl-call.present .cl-remote { inset: auto auto 100px 12px; width: 110px; aspect-ratio: 3 / 4; }
-  .cl-call.present .cl-self { width: 110px; }
   .cl-side { width: 100%; border-right: 0; }
   .cl-main { display: none; }
   .cl.open .cl-side { display: none; }
