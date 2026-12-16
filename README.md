@@ -32,6 +32,13 @@ anyone's. Calls uses no outside servers at all.
   both cameras small beside it; you see a "You're showing your screen" card
   and a **You're sharing · Stop** pill. One screen at a time. Stop from the
   button, the pill, the card or the browser's own "Stop sharing" bar.
+- **Group calls** (everyone on Calls 6): **People** → **Add** rings someone
+  into the call you're in; when they answer they connect to everyone. Up to
+  **4 people with video, 8 audio-only**. A grid of everyone (the green outline
+  is whoever is talking), the People panel (who is in, who is ringing, and
+  why someone can't be added), chat to everyone with names, share screen to
+  everyone (the people in a strip beside it). Hang up and the others carry
+  on. "Your connection is struggling. Turn off your camera?" when it is.
 - **Direct · encrypted** badge; its tooltip shows the path the call takes.
 - If the connection drops, Calls reconnects by itself (up to 30 s).
 - Call history on this device. Saving the in-call chat with it is a setting,
@@ -77,6 +84,7 @@ says so when it isn't.
 
 - Calls in progress: in memory only.
 - `runtime/calls/history.json`: up to 500 calls (and their chat, if saved).
+  A group call is one row, listing everyone who was in it.
 - `runtime/calls/settings.json`: `save_chat` (false), `ring_sound` (true).
 - Your microphone, camera and speaker choice: in the browser.
 - `runtime/dev/plugins.json`: the `calls-ring` entry Calls adds once at start
@@ -92,10 +100,10 @@ One library, `calls`, with two controls:
 - **`calls.calls`**: the page and its commands (`peers`, `check`, `call`,
   `answer`, `decline`, `hangup`, `signal`, `state`, `media`, `active`,
   `history`, `save_chat`, `settings`, `set_setting`, `set_allow`,
-  `clear_history`, `init`, `about`), all admin-only, plus five **doors** other peers call over
-  the peer network, open to the `calls` group: `hello`, `ring`, `answered`,
-  `remote_hangup`, `remote_signal`. A door takes the caller from the
-  authenticated peer connection, never from the message.
+  `clear_history`, `init`, `about`, and for groups `invite`, `room`, `leave`), all admin-only,
+  plus six **doors** other peers call over the peer network, open to the `calls` group:
+  `hello`, `ring`, `ring_group`, `answered`, `remote_hangup`, `remote_signal`. A door takes
+  the caller from the authenticated peer connection, never from the message.
 - **`calls.tile`**: the Peers dashboard tile.
 - **`calls.ring`**: the ring banner. Its `plugin` facet declares it for the
   ⌂ home control (`app.home`, slot `.nb-home-plugins`), so it loads on every
@@ -131,6 +139,27 @@ Unanswered calls end after 45 s (60 s on the servers, if a page vanished).
 The full spec is [docs/SPEC.md](docs/SPEC.md); the approved mockup is
 [docs/mockup.html](docs/mockup.html).
 
+### Group calls (Calls 6)
+
+Everyone connects to everyone (a mesh); there is still no server in the
+middle. Newbound rings only the person being added: the page calls `invite`,
+which checks their `hello` says 6 or more and rings their `ring_group` door
+with the room (`{room, host, members}`). Once they are connected to the person
+who added them, every page tells the others who is in the room
+(`{t:'room'}` on `ctl`), and for each pair not yet connected the one who joined
+later makes the offer. That offer and its answer travel as `{t:'relay'}` over
+`ctl`, through a member connected to both; the member passing it on names the
+sender by the connection it came on, never by what the message says.
+
+On each device the server keeps a **room** while its page keeps saying so
+(`room`, every few seconds): busy and history work per room, and one
+person's connection can end without ending the room. Hang up sends `leave`
+and tells everyone at once (`{t:'room', left}`).
+
+**Trust:** a member passing on a relayed offer could swap its encryption
+fingerprints, so you trust someone added to your call as much as you trust
+the person who added them, who is already in your call with you.
+
 ## Tests
 
 Build a Newbound host (`cargo build --release --features=serde_support` in a
@@ -139,10 +168,12 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | Suite | Runs | Command |
 |---|---|---|
 | `calls/tests/smoke.rs` S01–S09 | one instance: settings, permissions, refusals, tile, ring plugin registered once | `cargo test --release --features=serde_support --test smoke` |
-| `calls/tests/peers.rs` P01–P13 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
+| `calls/tests/peers.rs` P01–P19 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding; P14–P19 group rooms: invite, ring_group, busy per room, a fake member list refused, an old ring still works, the room outlives a leg, one history row per room | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
 | `tests/e2e/calls.mjs` E01–E29 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off; E26 Alerts; E27 a change mid-call travels over `ctl`, not the door; E28 a call with an older Calls (no `ctl`) works and Share says why not; E29 share screen: shown big, stop, share again on the same slot, stop from the browser's bar | `tests/e2e/run.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
+| `tests/e2e/groups.mjs` G01–G08 | five instances + five Chromes: adding a third person, two people added at once (all six connections), chat and share to everyone, a 6 s network drop, leaving, someone who can't reach another person (test switch `calls.unreach`), a full 4-way video call (caps measured), a 5-way audio call, packet loss and the struggling hint | `tests/e2e/run-groups.sh` |
 | `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit, plus a keyboard walk of the call screen | see the file header |
+| `tests/e2e/qa-groups.mjs` | 12 group screens at 4 widths and 200% zoom, keyboard walks and Esc | `tests/e2e/run-qa-groups.sh` |
 
 Peer tests run in a private network namespace because the Peers app's LAN
 discovery would otherwise reach real instances. The browser suites need
@@ -156,6 +187,9 @@ Node 22+ and Chrome; they use no npm packages.
 - If both of you call each other at the same moment, one call wins and rings; nobody hears "busy".
 - A call whose page vanished (browser crash) ends by itself after 45 s.
 - A link from outside Newbound can open a peer in Calls but never starts a call by itself.
+- A ring into a group is refused unless the caller is in the room it names; a page accepts a
+  relayed connection only from someone a member of its room announced; a member only ever
+  says that it left, never that someone else did.
 
 ## Notes for Marc (platform, not Calls)
 
@@ -169,7 +203,11 @@ Node 22+ and Chrome; they use no npm packages.
 
 ## Limits
 
-- One-to-one calls; one call at a time per device. Group calls are next.
+- One call (or group call) at a time per device. Groups: 4 people with video, 8 audio-only;
+  everyone must be able to reach everyone (the same network, or the same Nebula). Past that
+  it would need a server in the middle, which Calls doesn't use.
+- In a group each camera sends at most 600 kbit/s (about 640×360) to each person; one-to-one
+  calls aren't capped, and a shared screen never is.
 - No public connection helpers yet (Phase 3).
 - Share screen needs Calls 6 on both sides and a desktop browser: phone
   browsers can't share their screen. On a Mac the browser needs Screen
