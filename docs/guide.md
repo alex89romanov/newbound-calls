@@ -13,7 +13,7 @@ Calls works like Google Meet or Zoom, but nothing goes through a company server.
 - On the computer you call from, open Newbound at an address that starts with `http://localhost`, or over HTTPS. Browsers only allow the camera and microphone on those pages.
 - The other person has turned on **Can call me** for you in their Calls. If you're an admin on their device, you can always call them.
 
-To install Calls, open the **Development** app, choose **git import** and import `https://github.com/alex89romanov/newbound-calls`. Restart Newbound once. Later updates load without a restart.
+To install Calls, open the **Development** app, press **⎇ git** at the top, then **⇩ import from git**, and import `https://github.com/alex89romanov/newbound-calls`. Restart Newbound once. Later updates load without a restart.
 
 ## How to use it
 
