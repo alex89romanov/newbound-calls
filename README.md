@@ -3,7 +3,7 @@
 Audio and video calls between [Newbound](https://github.com/mraiser/newbound)
 peers. Pick a peer, press **Audio call** or **Video call**; their Calls rings.
 
-Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md) · [how to write them](docs/VOICE.md).
+Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md) · [how to write them](docs/VOICE.md) · [design standard](docs/DESIGN.md).
 
 Newbound only sets the call up, over the peer network you already have. The
 sound, the picture and the in-call chat go **straight from one browser to the
@@ -176,13 +176,39 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | `tests/e2e/groups.mjs` G01–G10 | five instances + five Chromes: adding a third person, two people added at once (all six connections), chat and share to everyone, a 6 s network drop, leaving, someone who can't reach another person (test switch `calls.unreach`), a full 4-way video call (caps measured), a 5-way audio call, packet loss and the struggling hint, a group call's saved chat on every device with who said what, a late answer about someone who left | `tests/e2e/run-groups.sh` |
 | `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit, plus a keyboard walk of the call screen | see the file header |
 | `tests/e2e/qa-groups.mjs` | 12 group screens at 4 widths and 200% zoom, keyboard walks and Esc | `tests/e2e/run-qa-groups.sh` |
-| `tools/docs_check.py` | the docs: feature IDs and the tests they name, the anti-slop detector, code changed without a docs change ([docs/VOICE.md](docs/VOICE.md)) | `python3 tools/docs_check.py --detector <avoid-ai-writing>/skills/avoid-ai-writing/scripts/detect.js` |
+| `tools/check.py` | runs both checks below; CI and the pre-push hook run it too | `python3 tools/check.py` |
+| `tools/docs_check.py` | the docs: feature IDs and the tests they name, the anti-slop detector, code changed without a docs change ([docs/VOICE.md](docs/VOICE.md)) | through `tools/check.py` |
+| `tools/design_check.py` | the UI under `data/`: colours, fonts, sizes, spacing, corners, shadows and icons ([docs/DESIGN.md](docs/DESIGN.md)). Only lines a change adds or edits must pass; `--all` audits everything ([docs/design-audit.md](docs/design-audit.md)) | through `tools/check.py`, or `python3 tools/design_check.py --all` |
 
 Peer tests run in a private network namespace because the Peers app's LAN
 discovery would otherwise reach real instances. The browser suites need
 Node 22+ and Chrome; they use no npm packages.
 
 `tools/nb.py` makes and drives disposable instances for development.
+
+### Before you push
+
+Turn on the pre-push hook once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+From then on every `git push` runs `python3 tools/check.py` on the commits it
+sends, the same checks CI runs on a pull request, and stops the push if one
+fails. It works offline on Linux, macOS, Windows (Git Bash) and the Pi, with
+`python3`, `python` or `py`. It covers pushes straight to `main` too, which
+CI never sees.
+
+- The anti-slop score also needs node and the pinned detector. Fetch it once
+  with `python3 tools/check.py --install-detector`. Without it the hook skips
+  only that score and says so; CI still runs it.
+- A line `Docs: not needed (reason)` in a pushed commit message counts like
+  the same line in a pull request. `DOCS_STRICT` comes from
+  `.github/workflows/docs.yml` unless you set it yourself.
+- A UI line that breaks the design standard on purpose gets a comment
+  `design-ok: <reason>` on the same line.
+- `git push --no-verify` skips the hook. CI still checks the pull request.
 
 ## Safety rails
 
