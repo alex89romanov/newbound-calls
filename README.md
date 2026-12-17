@@ -3,7 +3,7 @@
 Audio and video calls between [Newbound](https://github.com/mraiser/newbound)
 peers. Pick a peer, press **Audio call** or **Video call**; their Calls rings.
 
-Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md).
+Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md) · [how to write them](docs/VOICE.md).
 
 Newbound only sets the call up, over the peer network you already have. The
 sound, the picture and the in-call chat go **straight from one browser to the
@@ -176,6 +176,7 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | `tests/e2e/groups.mjs` G01–G08 | five instances + five Chromes: adding a third person, two people added at once (all six connections), chat and share to everyone, a 6 s network drop, leaving, someone who can't reach another person (test switch `calls.unreach`), a full 4-way video call (caps measured), a 5-way audio call, packet loss and the struggling hint | `tests/e2e/run-groups.sh` |
 | `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit, plus a keyboard walk of the call screen | see the file header |
 | `tests/e2e/qa-groups.mjs` | 12 group screens at 4 widths and 200% zoom, keyboard walks and Esc | `tests/e2e/run-qa-groups.sh` |
+| `tools/docs_check.py` | the docs: feature IDs and the tests they name, the anti-slop detector, code changed without a docs change ([docs/VOICE.md](docs/VOICE.md)) | `python3 tools/docs_check.py --detector <avoid-ai-writing>/skills/avoid-ai-writing/scripts/detect.js` |
 
 Peer tests run in a private network namespace because the Peers app's LAN
 discovery would otherwise reach real instances. The browser suites need
