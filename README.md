@@ -45,6 +45,13 @@ anyone's. Calls uses no outside servers at all.
 - If the connection drops, Calls reconnects by itself (up to 30 s).
 - Call history on this device. Saving the in-call chat with it is a setting,
   **off by default**.
+- **AI notes** (Calls 7, optional): with the Agent app and the Call notes add-on
+  (not released yet), **Notes** asks everyone in the call first; notes start only when
+  all allow. Everyone sees **Notes on · <name>**, the note-taker can **Pause**, and
+  anyone can **Stop notes**. **Always allow <name>** skips the question next time. The
+  request says where the work happens: speech becomes text on the note-taker's device,
+  and with an online AI model the text of the call goes to that service. Without the
+  add-on there is no Notes button; the label, the request and Stop still work.
 - A **Call** tile for the Peers app's dashboard (⋮ → Add Control → Call).
 - Works at phone width (one pane at a time).
 
@@ -101,7 +108,7 @@ One library, `calls`, with two controls:
 
 - **`calls.calls`**: the page and its commands (`peers`, `check`, `call`,
   `answer`, `decline`, `hangup`, `signal`, `state`, `media`, `active`,
-  `history`, `save_chat`, `settings`, `set_setting`, `set_allow`,
+  `history`, `save_chat`, `settings`, `set_setting`, `set_allow`, `notes_always`,
   `clear_history`, `init`, `about`, and for groups `invite`, `room`, `leave`), all admin-only,
   plus six **doors** other peers call over the peer network, open to the `calls` group:
   `hello`, `ring`, `ring_group`, `answered`, `remote_hangup`, `remote_signal`. A door takes
@@ -172,6 +179,7 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | `calls/tests/smoke.rs` S01–S09 | one instance: settings, permissions, refusals, tile, ring plugin registered once | `cargo test --release --features=serde_support --test smoke` |
 | `calls/tests/peers.rs` P01–P19 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding; P14–P19 group rooms: invite, ring_group, busy per room, a fake member list refused, an old ring still works, the room outlives a leg, one history row per room | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
 | `tests/e2e/calls.mjs` E01–E29 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off; E26 Alerts; E27 a change mid-call travels over `ctl`, not the door; E28 a call with an older Calls (no `ctl`) works and Share says why not; E29 share screen: shown big, stop, share again on the same slot, stop from the browser's bar | `tests/e2e/run.sh` |
+| `tests/e2e/notes.mjs` A01–A09 | two instances + two Chromes: AI notes with the test switch `calls.notes_stub` in place of the add-on: no trace without it, the request, allow, pause, stop from the other side, one no, Always allow, an online model named, an older Calls, phone width | `tests/e2e/run-notes.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
 | `tests/e2e/groups.mjs` G01–G10 | five instances + five Chromes: adding a third person, two people added at once (all six connections), chat and share to everyone, a 6 s network drop, leaving, someone who can't reach another person (test switch `calls.unreach`), a full 4-way video call (caps measured), a 5-way audio call, packet loss and the struggling hint, a group call's saved chat on every device with who said what, a late answer about someone who left | `tests/e2e/run-groups.sh` |
 | `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit, plus a keyboard walk of the call screen | see the file header |
@@ -238,6 +246,8 @@ CI never sees.
 - In a group each camera sends at most 600 kbit/s (about 640×360) to each person; one-to-one
   calls aren't capped, and a shared screen never is.
 - No public connection helpers yet (Phase 3).
+- AI notes need Calls 7 on every device in the call, and the Call notes add-on on the
+  note-taker's device. There's no button yet to undo **Always allow <name>**.
 - Share screen needs Calls 6 on both sides and a desktop browser: phone
   browsers can't share their screen. On a Mac the browser needs Screen
   Recording permission (System Settings → Privacy & Security) once.

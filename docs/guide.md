@@ -39,9 +39,9 @@ When you can't see Newbound (it's minimized or behind other windows), you get a 
 
 ### During a call
 
-The buttons along the bottom are **Mute**, **Camera** (to turn your camera on or off), **Share**, **People**, **Chat**, **Devices** (to choose your microphone, camera and speaker) and **Hang up**. The other side sees when you're muted or your camera is off.
+The buttons along the bottom are **Mute**, **Camera** (to turn your camera on or off), **Share**, **People**, **Chat**, **Notes** (only with AI notes installed, see [AI notes](#ai-notes)), **Devices** (to choose your microphone, camera and speaker) and **Hang up**. The other side sees when you're muted or your camera is off.
 
-On a narrow screen, like a phone, the bar has **Mute**, **Camera**, **More** and **Hang up**. **More** has **People**, **Chat**, **Share screen** and **Devices**.
+On a narrow screen, like a phone, the bar has **Mute**, **Camera**, **More** and **Hang up**. **More** has **People**, **Chat**, **Share screen**, **Notes** (with AI notes installed) and **Devices**.
 
 The **Direct · encrypted** badge shows how the call is connected. Hold the mouse over it to see the route the call takes.
 
@@ -89,6 +89,30 @@ To leave, press **Hang up**. The others stay in the call and your tile disappear
 **Calls version.** To add people, every device in the call and the device you add need Calls 6 or newer. If the person you want to add has an older Calls, **People** says "Older Calls: ask them to update". If someone already in the call has an older Calls, **Add** shows a message that their Calls is older. One-to-one calls with an older Calls work as before.
 
 **Who can join.** You can add only people who allow calls from you. Their device then connects to every other person in the call, including people who haven't turned on **Can call me** for them. So when you're in a call, you trust each person someone adds as much as you trust the person who added them.
+
+### AI notes
+
+AI notes write a summary of a call for you: what was discussed, what was agreed, the next steps with who does them, and the details, with who said what. They are an **optional** extra. Calls works the same without them.
+
+To take notes, your device needs the **Agent** app with an AI model chosen, and the **Call notes** add-on. The Call notes add-on isn't released yet. The other people in the call need Calls 7 or newer, and no AI.
+
+Take notes:
+
+1. During a call, press **Notes** (on a narrow screen, **More**, then **Notes**).
+2. **Take notes with AI** says where the work happens: speech becomes text on your device, and the summary is written by the AI model you chose in Agent.
+3. Press **Ask everyone**. Everyone else in the call is asked. The top of your call shows **Asking for notes** and how many have said yes.
+4. When everyone allows it, the top of the call shows **Notes on** and the **Notes** panel opens. In the panel, **Pause** stops the notes for a moment (nothing is saved while paused) and **Stop notes** ends them.
+
+When someone else asks:
+
+- You see "<name> wants AI notes for this call", with where the work happens. Press **Allow** or **Don't allow**. One **Don't allow** and there are no notes.
+- Tick **Always allow <name>** before **Allow**, and that person's next requests are allowed without asking you.
+- While notes run, the top of your call shows **Notes on · <name>**, or **Notes paused**. Click it to see where the work happens, or press **Stop notes** to end them. The note-taker sees who stopped them.
+- If you join a call that already has notes on, you're asked when you arrive: **Allow**, or **Leave call**.
+
+Where your words go: speech becomes text on the note-taker's device, and no sound goes online. If the note-taker's AI model runs on their device, nothing goes online. If it's an online service, the text of the call is sent to that service to write the summary, and the request says so, with the service's name, before you allow it.
+
+Notes can't start when someone in the call has a Calls older than 7, because their Calls can't show that notes are on. Calls says whose Calls needs updating.
 
 ### Use Calls from another device
 
@@ -213,18 +237,36 @@ Share screen
 - `CALLS-63` In a browser that can't share a screen, the **Share** button isn't shown.
 - `CALLS-64` **Clear call history** deletes nothing until you type `clear`.
 
+AI notes (optional: Agent and the Call notes add-on on the note-taker's device)
+
+- `CALLS-65` Without the Call notes add-on, a call has no **Notes** button and shows nothing about notes.
+- `CALLS-66` **Notes** opens **Take notes with AI**, which says where speech becomes text and where the summary is written. **Ask everyone** asks everyone in the call.
+- `CALLS-67` Everyone else sees "<name> wants AI notes for this call", with **Allow**, **Don't allow** and **Always allow <name>**. When the summary is written by an online service, the request names it and says the text of the call is sent there.
+- `CALLS-68` Notes start only when everyone allows them. The note-taker sees **Notes on** and the **Notes** panel; the others see **Notes on · <name>**.
+- `CALLS-69` One **Don't allow**, or no answer within a minute, and there are no notes. The note-taker is told who.
+- `CALLS-70` **Pause** and **Resume** in the Notes panel. Everyone sees **Notes paused** while paused.
+- `CALLS-71` Anyone in the call can stop the notes from **Notes on · <name>** → **Stop notes**. The note-taker is told who stopped them.
+- `CALLS-72` **Always allow <name>** answers that person's next requests by itself.
+- `CALLS-73` With a Calls older than 7 in the call, notes can't start, and Calls says whose Calls needs updating. Someone with an older Calls joining stops notes that are running.
+- `CALLS-74` Someone who joins a call with notes on is asked when they arrive, with **Allow** or **Leave call**.
+- `CALLS-75` On a narrow screen, **Notes** is under **More**, and the Notes panel fills the screen.
+- `CALLS-76` When the note-taker leaves the call, the notes stop for everyone.
+
 ## Your data
 
 - Calls never uses an outside server. In a group call, the sound, the video and the chat go directly between each pair of browsers. No other server handles them.
 - Your call history stays on this device, in `runtime/calls/history.json`. A group call is one row, with a list of everyone who was in it.
 - Call chat is saved only if you turn on **Save call chat with call history**. Otherwise it isn't kept after the call ends.
 - Your microphone, camera and speaker choices stay in your browser.
+- **Always allow <name>** for AI notes is kept on this device, in `runtime/calls/settings.json`.
+- AI notes are taken on the note-taker's device. Speech becomes text there. The text of the call leaves that device only when its AI model is an online service, and everyone is told before they allow it.
 
 ## What it doesn't do yet
 
 - One call at a time per device. A group call counts as one call.
 - A group video call fits 4 people and a group audio call fits 8. Every device in the call must be able to reach every other device directly.
 - No recording.
+- AI notes need the Call notes add-on, which isn't released yet. There's no button yet to undo **Always allow <name>**.
 - No outside servers to help calls connect across the internet, so calls over the internet need Nebula.
 - Restarting Newbound ends any call in progress.
 - A call only rings if a Newbound page is open: Calls, or another page with the ⌂ home button. With the browser closed, nothing rings.
@@ -248,4 +290,6 @@ Share screen
 | **Couldn't join the call** | Your device couldn't reach one of the others directly. In a group call, every device must be on the same network or in the same Nebula network. |
 | "Older Calls: ask them to update" or "Calls is older. Ask them to update" | Adding people needs Calls 6 or newer on every device in the call. Ask the person named to update Calls. |
 | **The call is full** | A video call fits 4 people and an audio call fits 8. |
+| "said no, so there are no AI notes for this call" | Someone pressed **Don't allow**. Talk about it, then ask again if they agree. |
+| **Notes aren't possible in this call** | The person named has a Calls older than 7. Ask them to update Calls. |
 | "Your connection is struggling." | Much of the sound and picture sent to you is lost. Click **Turn off your camera?** to turn your camera off. |

@@ -227,3 +227,19 @@ Phases C2–C7 and Q1 of `~/Desktop/newbound-work/specs/calls-next/SPEC.md`, as 
 | Struggling | Over 10 % packet loss on any leg for 10 s: "Your connection is struggling. Turn off your camera?" |
 | Test hooks | `localStorage calls.no_ctl` (an older Calls), `calls.unreach = <peer id>` (only unreachable addresses for that one person), `calls.late_state = <ms>` (the poll's answers arrive that much later). |
 | Tests | peers.rs P14–P19; groups.mjs G01–G08; qa-groups.mjs (59 checks). Not tested: a real Mac, Safari, Firefox, phones. |
+
+## Calls 7: AI notes in the call (2026-12-18)
+
+Phases N1a and N1b of `~/Desktop/newbound-work/specs/calls-notes/PLAN.md` (decisions N1 to N9, Alex 2026-12-17), as built.
+The notes themselves (Whisper, the summary, the notes page) come in the `callnotes` add-on, phases N2 to N5.
+
+| What | How |
+|---|---|
+| Versions | `hello` and the page's `hi` say 7 (`VERSION`, `MY_V`). Share and groups still need 6 (`CALLS_V`); notes need 7 on every connected leg (`NOTES_V`). Tests that waited for exactly 6 now wait for 6 or more. |
+| Server | `settings.json` gains `notes_always: [peer ids]`; `notes_always(peer, on)` (admin only) changes it, and `set_setting` keeps it. Nothing else on the server: the notes protocol is page to page. |
+| Finding the add-on | `/app/libs`, then `/callnotes/status` only when listed (`{ready, model: {name, online}}`). Test switch `calls.notes_stub`. |
+| Protocol | `{t:'notes', ask, model, late?}`, `{answer: yes/no/busy/leave}`, `{on, paused, model}`, `{stop}` on `ctl`. All must say yes; one no or 60 s without all answers ends it. A late joiner with 7 is asked (Allow or Leave call); a late joiner below 7 stops the notes. The note-taker leaving ends them for everyone. |
+| Page | **Notes** button (under More when narrow), the **Take notes with AI** popover, the centred request with **Always allow**, the label (**Notes on**, **Notes on · <name>**, **Notes paused**, **Asking for notes · n of m**), the Notes panel (status, where each step runs, Pause or Resume, Stop notes; lines come in N3), **Notes aren't possible in this call**. |
+| Tests | smoke S01/S02 (version, `notes_always`), peers P01 (version 7), notes.mjs A01 to A09. Not tested: the 60 s timeout, a late joiner, the note-taker leaving (all need three people). |
+| Open | No button to undo **Always allow** (goes with `callnotes` Settings, N2). |
+

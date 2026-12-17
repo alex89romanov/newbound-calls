@@ -103,7 +103,7 @@ async function addAndJoin(t, who, tw) {
   });
   await tw.click('[data-act="accept"]');
   // Joined: connected to the one who added them, and their Calls has said hi.
-  await until(who.name + ' joined', () => t.eval(`(function(){var L=${ROOT}.CALLS.call.legs['${who.id}']; return !!L && !!L.start && L.peerV == 6})()`), 20000);
+  await until(who.name + ' joined', () => t.eval(`(function(){var L=${ROOT}.CALLS.call.legs['${who.id}']; return !!L && !!L.start && L.peerV >= 6})()`), 20000);
 }
 async function three(A, B, C, ta, tb, tc, connect) {
   await connect();

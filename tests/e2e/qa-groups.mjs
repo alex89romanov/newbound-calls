@@ -63,7 +63,7 @@ try {
   for (let i = 0; i < 5; i++) { const b = await Browser.launch({ name: 'qg' + i, extra: ['--no-sandbox'] }); browsers.push(b); tabs.push(await page(b, nodes[i])); }
   const [A, B, C, D, E] = nodes, [ta, tb, tc, td, te] = tabs;
   const addTo = async (t, who) => { await openPeople(t); await until('Add ' + who.name, () => t.eval(`!!${ROOT}.querySelector('[data-act="add"][data-peer="${who.id}"]:not([disabled])')`), 15000); await t.click(`[data-act="add"][data-peer="${who.id}"]`); };
-  const joined = (t, who) => until(who.name + ' joined', () => t.eval(`(function(){var L=${ROOT}.CALLS.call.legs['${who.id}']; return !!L && !!L.start && L.peerV == 6})()`), 25000);
+  const joined = (t, who) => until(who.name + ' joined', () => t.eval(`(function(){var L=${ROOT}.CALLS.call.legs['${who.id}']; return !!L && !!L.start && L.peerV >= 6})()`), 25000);
 
   // A calls B; A adds C.
   await selectPeer(ta, B.id); await ta.click('[data-call="video"]');

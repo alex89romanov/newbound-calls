@@ -95,7 +95,7 @@ try {
   await keyboard(ta, '07-live-video');
 
   // Share screen (Calls 6): a shares, b sees it big; then b's Share waits.
-  await until('both Calls 6', async () => (await ta.eval(`${ROOT}.CALLS.call.peerV`)) == 6 && (await tb.eval(`${ROOT}.CALLS.call.peerV`)) == 6, 10000);
+  await until('both Calls 6', async () => (await ta.eval(`${ROOT}.CALLS.call.peerV`)) >= 6 && (await tb.eval(`${ROOT}.CALLS.call.peerV`)) >= 6, 10000);
   await ta.click('.cl-ctl [data-act="share"]');
   await until('b sees the screen', async () => tb.eval(`(function(){var v=${ROOT}.querySelector('.cl-screen'); return !!v && !v.hidden && v.videoWidth > 0})()`), 15000);
   await sleep(800);
