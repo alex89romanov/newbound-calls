@@ -27,6 +27,23 @@ var DEAD = false;           // not allowed to use Calls (not an admin, logged ou
 var SOUND_ON = true;        // Calls' "Ring sound" setting
 var BOX = null, RING = null, TIMER = null, NOTE_T = null, LOCKREL = null, LOCKABORT = null, WAKE = null;
 
+// Newbound's Alerts (window.NBAlerts, mounted by ⌂ on a Newbound that has
+// them): its "Incoming calls" switch, volume, permission ask and sound check.
+// On an older Newbound none of this exists and the banner works as before.
+function NA(){ return window.NBAlerts || null; }
+// Settings → Alerts turned "Incoming calls" off: don't ring on other pages
+// (Calls itself still rings). Unknown until the kinds load: then it rings.
+function ringOff(){
+  var a = NA(); if (!a || !a.kinds) return false;
+  return a.kinds().some(function(k){ return k.kind == 'calls.ring' && !k.on; });
+}
+// Alerts were turned off in Settings (the browser still allows them).
+function alertsOff(){ var a = NA(); return !!(a && a.state && a.state() == 'off' && 'Notification' in window && Notification.permission == 'granted'); }
+// No Newbound tab in this browser can play sound yet: none was clicked.
+function silentBrowser(){ var a = NA(); return !!(a && a.canSound && !a.canSound() && !RING); }
+// The ring follows Alerts' volume; its default (70%) is full ring volume.
+function loud(){ var a = NA(); if (!a || !a.volume) return 1; return Math.max(0, Math.min(1, a.volume() / 0.7)); }
+
 var P = {
   phone: '<path d="M7 3h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2L21 14v3a2.5 2.5 0 0 1-2.5 2.5A15.5 15.5 0 0 1 4.5 5.5 2.5 2.5 0 0 1 7 3Z"/>',
   hang: '<g transform="rotate(135 12 12)"><path d="M7 3h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2L21 14v3a2.5 2.5 0 0 1-2.5 2.5A15.5 15.5 0 0 1 4.5 5.5 2.5 2.5 0 0 1 7 3Z"/></g>',
@@ -53,6 +70,12 @@ function muted(id){ return store('mute.'+id) == '1'; }
 function ignored(id){ return store('ignore.'+id) == '1'; }
 function taken(id){ return store('taken.'+id) == '1'; }
 function kindWord(k){ return k == 'video' ? 'Video call' : 'Audio call'; }
+// A ring into a group call (Calls 6): the others in it, "Eyevea and Mac".
+function withNames(d){
+  var ms = d && d.group && Array.isArray(d.group.members) ? d.group.members : [];
+  var n = ms.filter(function(m){ return m && m.id != d.peer; }).map(function(m){ return String(m.name || 'someone'); });
+  return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+}
 function ringing(){ return !!CUR && !ACTED && !ignored(CUR.id) && !taken(CUR.id); }
 
 // ---------------------------------------------------------------- the banner
@@ -66,7 +89,7 @@ function render(enter){
     var v = CUR.kind == 'video', m = muted(CUR.id);
     h = '<div class="cr'+(enter ? ' cr-enter' : '')+'" role="alertdialog" aria-label="Incoming call from '+esc(CUR.name)+'">'
       + '<div class="cr-top"><div class="cr-ava cr-pulse">'+esc(initial(CUR.name))+'</div><div class="cr-text"><div class="cr-who">'+esc(CUR.name)+'</div>'
-      + '<div class="cr-what">'+ic(v ? 'video' : 'phone')+kindWord(CUR.kind)+(m ? ' · <span class="cr-silent">ringing silently</span>' : '')+'</div></div>'
+      + '<div class="cr-what">'+ic(v ? 'video' : 'phone')+kindWord(CUR.kind)+(CUR.with ? ' with '+esc(CUR.with) : '')+(m ? ' · <span class="cr-silent">ringing silently</span>' : '')+'</div></div>'
       + '<div class="cr-tools"><button type="button" class="cr-icon" data-cr="mute" title="'+(m ? 'Ring sound on' : 'Silence the ringing')+'" aria-label="'+(m ? 'Ring sound on' : 'Silence the ringing')+'" aria-pressed="'+m+'">'+ic(m ? 'belloff' : 'bell')+'</button>'
       + '<button type="button" class="cr-icon" data-cr="ignore" title="Stop ringing here (the caller isn’t told)" aria-label="Stop ringing here">'+ic('close')+'</button></div></div>'
       + '<div class="cr-btns"><button type="button" class="cr-btn cr-danger" data-cr="decline">'+ic('hang')+'Decline</button>';
@@ -75,6 +98,7 @@ function render(enter){
     h += '</div>';
     if (!SECURE) h += '<div class="cr-foot">'+ic('info')+'<span>To answer, open Newbound on this computer (localhost). Browsers only allow the camera and microphone there.</span></div>';
     else if ('Notification' in window && Notification.permission == 'default') h += '<div class="cr-foot">'+ic('bell')+'<span>Ring even when Newbound is behind other windows.</span><button type="button" data-cr="alerts">Turn on alerts</button></div>';
+    else if (SOUND_ON && !m && silentBrowser()) h += '<div class="cr-foot">'+ic('info')+'<span>This page can’t play sound until you click it.</span></div>';
     h += '</div>';
   }
   else if (MISSED && store('seen.'+MISSED.id) != '1') {
@@ -145,7 +169,7 @@ function play(ctx){
     if (!ctx.__ringOut) {
       var comp = ctx.createDynamicsCompressor(), vol = ctx.createGain();
       comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 8;
-      vol.gain.value = 0.9; comp.connect(vol); vol.connect(ctx.destination);
+      vol.gain.value = 0.9 * loud(); comp.connect(vol); vol.connect(ctx.destination);
       ctx.__ringOut = comp;
     }
     [0, 0.5].forEach(function(at){
@@ -162,6 +186,7 @@ function play(ctx){
   };
   RING = { ctx: ctx, timer: setInterval(beep, 2600) };
   beep();
+  render();                        // drops the "can't play sound" line
 }
 function soundStop(){
   if (RING) { clearInterval(RING.timer); try { RING.ctx.close(); } catch (e) {} RING = null; }
@@ -186,7 +211,9 @@ function registerWorker(){
   }).catch(function(){});
 }
 function notify(){
-  if (!ringing() || !document.hidden || !('Notification' in window) || Notification.permission != 'granted') return;
+  // In the background; or in front when no tab can play the ringtone, so
+  // the system's notification sound is the ring.
+  if (!ringing() || !(document.hidden || silentBrowser()) || alertsOff() || !('Notification' in window) || Notification.permission != 'granted') return;
   var c = CUR, title = c.name+' is calling', opts = {
     body: kindWord(c.kind)+' · click to answer', tag: 'calls-'+c.id, requireInteraction: true, silent: false,
     icon: '../app/asset/calls/calls.svg', data: { id: c.id, kind: c.kind, name: c.name }
@@ -215,7 +242,8 @@ function unnotify(c){
 function ring(d){
   if (DONE[d.id] || (CUR && CUR.id == d.id)) return;
   if (CUR) return;                 // one at a time (the server says "busy" to a second caller)
-  CUR = { id: d.id, peer: d.peer, name: d.name || 'Someone', kind: d.kind == 'video' ? 'video' : 'audio', at: Date.now() };
+  if (ringOff()) return;
+  CUR = { id: d.id, peer: d.peer, name: d.name || 'Someone', kind: d.kind == 'video' ? 'video' : 'audio', at: Date.now(), with: withNames(d) };
   ACTED = taken(d.id) ? 'taken' : null; NOTE = null;
   if (MISSED && MISSED.peer == CUR.peer) MISSED = null;
   render(true); soundStart(); notify(); schedule();
@@ -327,7 +355,7 @@ window.addEventListener('storage', function(e){
   }
   if (MISSED && e.key == 'calls.seen.'+MISSED.id) render();
 });
-document.addEventListener('visibilitychange', function(){ if (CUR) { if (document.hidden) notify(); else unnotify(CUR); } });
+document.addEventListener('visibilitychange', function(){ if (CUR) { if (document.hidden || silentBrowser()) notify(); else unnotify(CUR); } });
 
 $(document).on('click', '.cr-root [data-cr]', function(e){
   e.preventDefault();
@@ -342,6 +370,7 @@ $(document).on('click', '.cr-root [data-cr]', function(e){
     var m = MISSED; store('seen.'+m.id, '1'); MISSED = null; render();
     window.open('../calls/index.html#call='+encodeURIComponent(m.peer)+'&kind='+m.kind, '_blank');
   }
+  else if (act == 'alerts' && NA() && NA().ask) NA().ask(function(){ if (Notification.permission == 'granted') registerWorker(); render(); });
   else if (act == 'alerts' && 'Notification' in window) Notification.requestPermission().then(function(p){ if (p == 'granted') registerWorker(); render(); });
 });
 

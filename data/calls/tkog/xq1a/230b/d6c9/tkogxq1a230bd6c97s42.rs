@@ -16,7 +16,7 @@ if !peer.is_empty() {
 let mut out = DataArray::new();
 for r in history_rows() {
   let p = r.try_get_string("peer").unwrap_or_default();
-  if !peer.is_empty() && p != peer { continue; }
+  if !peer.is_empty() && !row_has(&r, &peer) { continue; }
   let mut o = r.clone();
   o.put_string("name", &peer_name(&p));
   out.push_object(o);

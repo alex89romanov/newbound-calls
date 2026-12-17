@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E25.
+// camera and microphone, real WebRTC calls between them. E01-E29.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -255,7 +255,9 @@ async function main() {
     await tb.click('[data-act="accept"]');
     await until('a live', async () => (await st(ta)).phase == 'live', 20000);
     await sleep(1500); await shot(ta, 'E12-a-phone-call');
-    await ta.click('[data-act="chat"]'); await sleep(300); await shot(ta, 'E12-a-phone-chat');
+    // A narrow call area: Chat is under More.
+    await ta.click('[data-act="more"]'); await sleep(200); await shot(ta, 'E12-a-phone-more');
+    await ta.click('.cl-sheet [data-act="chat"]'); await sleep(300); await shot(ta, 'E12-a-phone-chat');
     const over = await ta.eval("document.documentElement.scrollWidth > window.innerWidth");
     assert(!over, 'no sideways scrolling at 390 px');
     await ta.click('.cl-chat [data-act="chat"]');
@@ -542,6 +544,122 @@ async function main() {
     assert((await st(ta)).phase == 'calling', 'still ringing at the caller');
     await ta.click('[data-act="hangup"]');
     await tc.ws.close();
+  });
+
+  // ---- Newbound's Alerts (mraiser/newbound#76): only on a Newbound that has them
+  await test('E26 Settings → Alerts lists Calls; "Incoming calls" off: no banner on other pages, Calls still rings', async () => {
+    try { await until('Alerts on the page', () => tr.eval('!!window.NBAlerts && window.NBAlerts.kinds().length > 0'), 10000); }
+    catch (e) { console.log('     note: this Newbound has no Alerts; nothing to check'); return; }
+    const kinds = await tr.eval(`NBAlerts.kinds().filter(k => k.app == 'calls').map(k => k.kind + '=' + k.what + (k.rings ? ' (rings)' : '')).join(', ')`);
+    assert(kinds == 'calls.ring=Incoming calls (rings), calls.missed=Missed calls', 'Calls\' kinds: ' + kinds);
+    // A peer may ring 6 times a minute (P13), and E19–E25 just used them up.
+    await sleep(61000);
+    // E25's call left a missed-call card: clear it, so a banner below means a ring.
+    await tr.eval(`(function(){ var x = document.querySelector('.cr-root [data-cr="dismiss"]'); if (x) x.click(); })()`);
+    await until('no card', async () => !(await banner(tr)), 5000);
+    await tr.eval(`new Promise(r => NBAlerts.setKind('calls.ring', false, r))`);
+    try {
+      await reset();
+      await aCalls('audio');
+      try { await until('b rings in Calls', async () => (await st(tb)).incoming, 15000); }
+      catch (e) { console.log('     a: ' + JSON.stringify(await st(ta)) + ' | b: ' + JSON.stringify(await st(tb))); throw e; }
+      await sleep(3500);   // a few of the banner's checks
+      assert(!(await banner(tr)), 'no banner: ' + await banner(tr));
+      assert(!(await rs(tr)).cur, 'not ringing on the page');
+      await ta.click('[data-act="hangup"]');
+      await until('b stops ringing', async () => !(await st(tb)).incoming, 10000);
+    } finally {
+      await tr.eval(`new Promise(r => NBAlerts.setKind('calls.ring', true, r))`);
+    }
+    // Back on: it rings again.
+    await reset();
+    await aCalls('audio');
+    await until('the banner', async () => (await banner(tr)).includes('Audio call'), 15000);
+    await ta.click('[data-act="hangup"]');
+    await until('the banner goes', async () => !(await banner(tr)).includes('Audio call'), 10000);
+  });
+
+  // ---- Calls 6: the ctl channel (share screen, groups and recording build on it)
+  const cv = (t, expr) => t.eval(`(function(){var c=${ROOT}.CALLS.call; return c ? (${expr}) : null})()`);
+  async function liveVideoCall() {
+    await reset();
+    await aCalls('video');
+    await until('b rings', async () => (await st(tb)).incoming, 15000);
+    await tb.click('[data-act="accept"]');
+    await until('both live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
+  }
+
+  await test('E27 Calls 6 on both sides: a track added mid-call travels over ctl, not the signal door', async () => {
+    await liveVideoCall();
+    await until('both know the other is Calls 6', async () => (await cv(ta, 'c.peerV')) == 6 && (await cv(tb, 'c.peerV')) == 6, 10000);
+    const id = (await st(ta)).id;
+    const sig0 = (await api(A, '/calls/state?id=' + id)).data.signal;
+    assert((await cv(tb, 'c.remote.getVideoTracks().length')) == 1, 'b has one remote video track to begin with');
+    await ta.eval(`(function(){var c=${ROOT}.CALLS.call; var cv=document.createElement('canvas'); cv.width=320; cv.height=180; var g=cv.getContext('2d'), n=0;
+      window.__e27 = setInterval(function(){ g.fillStyle = (n++ % 2) ? '#f0a63c' : '#56a3d9'; g.fillRect(0, 0, 320, 180); }, 100);
+      var s = cv.captureStream(10); c.pc.addTrack(s.getVideoTracks()[0], s); return 1})()`);
+    // A second stream is kept apart from the camera (it's how a shared screen arrives).
+    await until('b receives the new stream', async () => (await cv(tb, 'Object.keys(c.extra).length')) == 1, 10000);
+    assert((await cv(tb, 'c.remote.getVideoTracks().length')) == 1, "the camera's stream is unchanged");
+    await until('frames on the new track', async () => (await tb.eval(`(async function(){var c=${ROOT}.CALLS.call, s=await c.pc.getStats(), n=0; s.forEach(function(x){ if(x.type=='inbound-rtp'&&x.kind=='video') n++; }); return n})()`)) >= 2, 10000);
+    const sig1 = (await api(A, '/calls/state?id=' + id)).data.signal;
+    assert(sig1 == sig0, 'no renegotiation went through the signal door: ' + sig0 + ' then ' + sig1);
+    assert((await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 'the call stays live');
+    await ta.eval('clearInterval(window.__e27)');
+    await ta.click('[data-act="hangup"]');
+  });
+
+  await test('E28 against an older Calls (no ctl): the call works and the newer side knows', async () => {
+    await tb.eval("localStorage.setItem('calls.no_ctl', '1')");
+    try {
+      await liveVideoCall();
+      await until('a counts b as older (no hi within 3 s)', async () => (await cv(ta, 'c.peerV')) === 0, 8000);
+      assert((await cv(tb, 'c.ctl')) === null, 'b plays an older Calls: no ctl channel');
+      await until('video frames both ways', async () => { const ma = await media(ta), mb = await media(tb); return ma.video > 20 && mb.video > 20; }, 20000);
+      assert((await cv(ta, 'c.negPending')) === false, 'nothing waits to renegotiate');
+      if (await ta.eval("!!document.querySelector('.cl-ctl [data-act=\"share\"]')")) {
+        await ta.click('.cl-ctl [data-act="share"]');
+        await until('a says why it can\'t share', async () => /older/.test(await ta.eval("(document.querySelector('.cl-banner:not([hidden])')||{}).textContent||''")), 5000);
+        assert((await cv(ta, 'c.share')) === null, 'nothing is shared');
+        await shot(ta, 'E28-a-older');
+      }
+      await ta.click('[data-act="hangup"]');
+    } finally {
+      await tb.eval("localStorage.removeItem('calls.no_ctl')");
+    }
+  });
+
+  await test('E29 share screen: B sees it big beside the cameras; stop, share again, stop from the browser bar', async () => {
+    await liveVideoCall();
+    await until('both on Calls 6', async () => (await cv(ta, 'c.peerV')) == 6 && (await cv(tb, 'c.peerV')) == 6, 10000);
+    const bScreen = () => tb.eval(`(function(){var r=${ROOT}, v=r.querySelector('.cl-screen'), c=r.CALLS.call; return {present: r.querySelector('.cl-call').classList.contains('present'), shown: !!v && !v.hidden, w: v ? v.videoWidth : 0, mine: v && c && v.srcObject && v.srcObject.id, cam: c && c.remote && c.remote.getVideoTracks().length, camEl: c && r.querySelector('.cl-remote').srcObject === c.remote, pill: (r.querySelector('.cl-pill')||{}).textContent||''}})()`);
+    await ta.click('.cl-ctl [data-act="share"]');
+    await until('a shares', async () => (await cv(ta, 'c.share')) == 'me', 10000);
+    await until('b shows the screen big', async () => { const x = await bScreen(); return x.present && x.shown && x.w > 0; }, 15000);
+    let x = await bScreen();
+    assert(x.cam == 1 && x.camEl, "b keeps a's camera in its own place: " + JSON.stringify(x));
+    assert(x.pill.includes('is sharing'), 'b says who is sharing: ' + x.pill);
+    assert(await ta.eval("!!document.querySelector('.cl-mine') && document.querySelector('.cl-call').classList.contains('present')"), "a sees the you're-sharing card");
+    assert(await tb.eval("document.querySelector('.cl-ctl [data-act=\"share\"]').disabled"), "b's Share waits: one screen at a time");
+    await sleep(800); await shot(ta, 'E29-a-sharing'); await shot(tb, 'E29-b-sees-screen');
+    await tb.size(390, 800); await ta.size(390, 800); await sleep(600);
+    await shot(tb, 'E29-b-phone-width'); await shot(ta, 'E29-a-phone-width');
+    await tb.size(1280, 800); await ta.size(1280, 800); await sleep(300);
+    const tx1 = await cv(ta, 'c.pc.getTransceivers().length');
+    // Stop from the pill in the top bar.
+    await ta.click('.cl-pill');
+    await until('b back to the camera', async () => { const y = await bScreen(); return !y.present && !y.shown; }, 10000);
+    assert((await cv(ta, 'c.screen')) === null, "a's screen capture stopped");
+    // Share again: the same sending slot, no new SDP lines.
+    await ta.click('.cl-ctl [data-act="share"]');
+    await until('b shows it again', async () => { const y = await bScreen(); return y.present && y.shown && y.w > 0; }, 15000);
+    assert((await cv(ta, 'c.pc.getTransceivers().length')) == tx1, 'no new transceiver on the second share');
+    // The browser's own "Stop sharing" bar ends the track.
+    await ta.eval(`(function(){var t=${ROOT}.CALLS.call.screen.getVideoTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); return 1})()`);
+    await until('b back again', async () => { const y = await bScreen(); return !y.present && !y.shown; }, 10000);
+    assert((await cv(ta, 'c.share')) === null && !(await ta.eval("!!document.querySelector('.cl-mine')")), 'a is back to the call');
+    assert((await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 'the call stays live');
+    await ta.click('[data-act="hangup"]');
   });
 }
 
