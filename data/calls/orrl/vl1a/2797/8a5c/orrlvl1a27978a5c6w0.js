@@ -67,6 +67,8 @@ var P = {
 };
 function ic(n){ return '<svg class="cr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+// A person's circle colour (DESIGN.md §X.7): the same hash of the peer id as in Calls.
+function avBg(id){ var h = 0; id = String(id || ''); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return id ? ' style="background:var(--avatar-'+(h % 8 + 1)+')"' : ''; } // design-ok: --avatar-1..8, N from the hash
 function initial(n){ var c = String(n || '?').trim().charAt(0); return c ? c.toUpperCase() : '?'; }
 function pad(n){ return n < 10 ? '0'+n : ''+n; }
 function clock(t){ var d = new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes()); }
@@ -99,7 +101,7 @@ function render(enter){
   if (ringing()) {
     var v = CUR.kind == 'video', m = muted(CUR.id);
     h = '<div class="cr'+(enter ? ' cr-enter' : '')+'" role="alertdialog" aria-label="Incoming call from '+esc(CUR.name)+'">'
-      + '<div class="cr-top"><div class="cr-ava cr-pulse"><span>'+esc(initial(CUR.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(CUR.name)+'</div>'
+      + '<div class="cr-top"><div class="cr-ava cr-pulse"'+avBg(CUR.peer)+'><span>'+esc(initial(CUR.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(CUR.name)+'</div>'
       + '<div class="cr-what">'+ic(v ? 'video' : 'phone')+kindWord(CUR.kind)+(CUR.with ? ' with '+esc(CUR.with) : '')+(m ? ' · <span class="cr-silent">ringing silently</span>' : '')+'</div></div>'
       + '<div class="cr-tools"><button type="button" class="cr-icon" data-cr="mute" title="'+(m ? 'Ring sound on' : 'Silence the ringing')+'" aria-label="'+(m ? 'Ring sound on' : 'Silence the ringing')+'" aria-pressed="'+m+'">'+ic(m ? 'belloff' : 'bell')+'</button>'
       + '<button type="button" class="cr-icon" data-cr="ignore" title="Stop ringing here (the caller isn’t told)" aria-label="Stop ringing here">'+ic('close')+'</button></div></div>'
@@ -114,7 +116,7 @@ function render(enter){
   }
   else if (MISSED && store('seen.'+MISSED.id) != '1') {
     h = '<div class="cr cr-missed'+(enter ? ' cr-enter' : '')+'" role="status">'
-      + '<div class="cr-top"><div class="cr-ava"><span>'+esc(initial(MISSED.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(MISSED.name)+'</div>'
+      + '<div class="cr-top"><div class="cr-ava"'+avBg(MISSED.peer)+'><span>'+esc(initial(MISSED.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(MISSED.name)+'</div>'
       + '<div class="cr-what">'+ic('missed')+'Missed '+(MISSED.kind == 'video' ? 'video' : 'audio')+' call · '+clock(MISSED.at)+'</div></div>'
       + '<div class="cr-tools"><button type="button" class="cr-icon" data-cr="dismiss" title="Dismiss" aria-label="Dismiss">'+ic('close')+'</button></div></div>'
       + '<div class="cr-btns"><button type="button" class="cr-btn cr-sm" data-cr="callback">'+ic(MISSED.kind == 'video' ? 'video' : 'phone')+'Call back</button></div></div>';
