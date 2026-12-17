@@ -20,7 +20,7 @@ To install Calls, open the **Development** app, press **⎇ git** at the top, th
 ### Make a call
 
 1. Open **Calls**. The list on the left shows your peers (the devices and people your Newbound is connected to).
-2. Click a peer.
+2. Click a peer. On a phone, the peer opens on its own page; **Calls** at the top takes you back to the list.
 3. Press **Audio call** or **Video call**.
 
 If a call isn't possible, the peer's page tells you why before you try: they're offline, they're on another call, they don't have Calls, or they haven't allowed calls from you yet.
@@ -112,12 +112,16 @@ Open a peer in Calls and use the **Can call me** switch. Turning it on adds them
 
 ### Settings
 
-The gear at the top of the list opens **Calls settings**:
+⚙ at the top right opens **Calls settings** on the right side of the page. The list still works while it's open. ⚙ again, ✕ or Esc closes it.
 
 - **Save call chat with call history**: off by default.
 - **Ring sound**: on by default.
 - **Microphone**, **Camera** and **Speaker**: which devices this browser uses.
-- **Clear call history**.
+- **Clear call history**: deletes every call and saved chat on this device, for every peer. You type `clear` to confirm.
+
+In a call, **Devices** opens just the microphone, camera and speaker, next to the button.
+
+**?** next to ⚙ says in a few lines what Calls is.
 
 ## Features
 
@@ -207,6 +211,7 @@ Share screen
 - `CALLS-61` Calls shares the picture of the screen, never the sound of the computer.
 - `CALLS-62` When the computer doesn't allow the browser to record the screen, Calls says so, with the steps for a Mac.
 - `CALLS-63` In a browser that can't share a screen, the **Share** button isn't shown.
+- `CALLS-64` **Clear call history** deletes nothing until you type `clear`.
 
 ## Your data
 
