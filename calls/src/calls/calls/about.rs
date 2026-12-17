@@ -15,8 +15,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::path::PathBuf;
 
 /// What `hello` tells other devices. 6 = the first Calls with the `ctl` channel
-/// (share screen, groups, recording). Pages also say it to each other over ctl.
-pub const VERSION: &str = "6";
+/// (share screen, groups, recording). 7 = AI notes: the page can show "Notes on",
+/// ask, pause and stop. Pages also say it to each other over ctl.
+pub const VERSION: &str = "7";
 /// An unanswered call ends after this long, on both servers, even if no page is left to end it.
 pub const RING_MS: i64 = 60_000;
 /// Ended calls stay readable this long, so a page can show how a call ended.
@@ -450,23 +451,53 @@ pub fn alert_missed(row: &DataObject) {
   fire_event("app", "NOTIFY", d);
 }
 
+/// The peer ids in a settings list (`notes_always`), valid ids only, no repeats.
+fn id_list(s: &DataObject, key: &str) -> DataArray {
+  let mut out = DataArray::new();
+  let mut seen: Vec<String> = Vec::new();
+  if let Ok(a) = s.try_get_array(key) {
+    for d in a.objects() {
+      let id = Data::as_string(d);
+      if valid_peer(&id) && !seen.contains(&id) { out.push_string(&id); seen.push(id); }
+    }
+  }
+  out
+}
+
+fn settings_from(old: &DataObject) -> DataObject {
+  let mut s = DataObject::new();
+  s.put_boolean("save_chat", old.try_get_boolean("save_chat").unwrap_or(false));
+  s.put_boolean("ring_sound", old.try_get_boolean("ring_sound").unwrap_or(true));
+  // Calls 7: peers whose AI notes this device allows without asking ("Always allow <name>").
+  s.put_array("notes_always", id_list(old, "notes_always"));
+  s
+}
+
 pub fn settings_obj() -> DataObject {
   let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
-  let s = read_obj("settings.json");
-  let mut o = DataObject::new();
-  o.put_boolean("save_chat", s.try_get_boolean("save_chat").unwrap_or(false));
-  o.put_boolean("ring_sound", s.try_get_boolean("ring_sound").unwrap_or(true));
-  o
+  settings_from(&read_obj("settings.json"))
 }
 
 pub fn put_setting(key: &str, value: bool) -> DataObject {
   // One lock around read, change and write, so two quick changes can't lose one.
   let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
-  let old = read_obj("settings.json");
-  let mut s = DataObject::new();
-  s.put_boolean("save_chat", old.try_get_boolean("save_chat").unwrap_or(false));
-  s.put_boolean("ring_sound", old.try_get_boolean("ring_sound").unwrap_or(true));
+  let mut s = settings_from(&read_obj("settings.json"));
   s.put_boolean(key, value);
+  write_obj("settings.json", &s);
+  s
+}
+
+/// Adds or removes a peer in `notes_always`. Returns the settings.
+pub fn put_notes_always(peer: &str, on: bool) -> DataObject {
+  let _g = FILES.lock().unwrap_or_else(|e| e.into_inner());
+  let mut s = settings_from(&read_obj("settings.json"));
+  let mut a = DataArray::new();
+  for d in id_list(&s, "notes_always").objects() {
+    let id = Data::as_string(d);
+    if id != peer { a.push_string(&id); }
+  }
+  if on { a.push_string(peer); }
+  s.put_array("notes_always", a);
   write_obj("settings.json", &s);
   s
 }

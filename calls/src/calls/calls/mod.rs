@@ -1,5 +1,6 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod notes_always;
 pub mod leave;
 pub mod room;
 pub mod invite;
@@ -55,4 +56,5 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("wtutng1a28053ab66g9".to_string(), invite::execute, "".to_string()));
     cmds.push(("nvnzgy1a28053b00cuc".to_string(), room::execute, "".to_string()));
     cmds.push(("nuvglr1a28053b4cbnf".to_string(), leave::execute, "".to_string()));
+    cmds.push(("ztjgnz1a284d05c48w2".to_string(), notes_always::execute, "".to_string()));
 }

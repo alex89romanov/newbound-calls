@@ -24,7 +24,7 @@ fn s01_loads_and_answers() {
     let inst = Instance::start();
     let mut c = inst.login_admin();
     let j = ok(&c.call("calls", "about", &[]));
-    assert_eq!(j.get_object("data").get_string("version"), "6");
+    assert_eq!(j.get_object("data").get_string("version"), "7");
     // No peers on a fresh instance.
     let j = ok(&c.call("calls", "peers", &[]));
     assert_eq!(j.get_array("data").len(), 0);
@@ -46,6 +46,18 @@ fn s02_settings_default_and_change() {
     assert!(inst.data_dir().join("settings.json").is_file());
     let e = err(&c.call("calls", "set_setting", &[("key", "nope"), ("value", "true")]));
     assert_eq!(e, "unknown setting");
+    // Calls 7: "Always allow <name>" for AI notes, a list of peer ids kept with the other settings.
+    assert_eq!(s.get_array("notes_always").len(), 0, "nobody is always allowed at first");
+    let p = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    for _ in 0..2 {
+        let s = ok(&c.call("calls", "notes_always", &[("peer", p), ("on", "true")])).get_object("data");
+        assert_eq!(s.get_array("notes_always").len(), 1, "added once, never twice");
+        assert!(s.get_boolean("save_chat"), "the other settings are kept");
+    }
+    let s = ok(&c.call("calls", "set_setting", &[("key", "ring_sound"), ("value", "false")])).get_object("data");
+    assert_eq!(s.get_array("notes_always").get_string(0), p, "set_setting keeps the list");
+    let s = ok(&c.call("calls", "notes_always", &[("peer", p), ("on", "false")])).get_object("data");
+    assert_eq!(s.get_array("notes_always").len(), 0, "removed");
 }
 
 #[test]
@@ -84,6 +96,7 @@ fn s04_page_commands_are_admin_only() {
             ("invite", vec![("room", "r1"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")]),
             ("room", vec![("room", "r1"), ("host", p), ("members", "[]")]),
             ("leave", vec![("room", "r1"), ("reason", "hangup")]),
+            ("notes_always", vec![("peer", p), ("on", "true")]),
         ] {
             let t = c.call("calls", cmd, &params).text();
             assert!(!t.contains("\"status\":\"ok\"") && !t.contains("That call has ended") && !t.contains("\"ended\""), "{} answered a non-admin: {}", cmd, t);
@@ -102,6 +115,7 @@ fn s05_bad_input_is_refused() {
     assert_eq!(err(&c.call("calls", "check", &[("peer", "x")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "history", &[("peer", "x/..")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "set_allow", &[("peer", "x"), ("allow", "true")])), "not a peer id");
+    assert_eq!(err(&c.call("calls", "notes_always", &[("peer", "../x"), ("on", "true")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "state", &[("id", "nope")])), "That call has ended.");
     // Calls 6 groups.
     assert_eq!(err(&c.call("calls", "invite", &[("room", "../x"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")])), "bad room");

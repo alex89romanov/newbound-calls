@@ -28,11 +28,12 @@ The app bundle also includes `sw.js`, a service worker that only handles the not
 | `active` | Calls in progress on this device, so a newly opened tab can show a ringing call |
 | `history(peer)` | History, newest first; all peers when `peer` is empty. A row matches when `peer` is its `peer` or one of its `members`. Marks missed calls as seen |
 | `save_chat(id, chat)` | Stores the call's chat in its history row, only when the setting is on |
-| `settings`, `set_setting(key, value)` | `save_chat` and `ring_sound` |
+| `settings`, `set_setting(key, value)` | `save_chat` and `ring_sound`. `settings` also returns `notes_always` |
+| `notes_always(peer, on)` | **Always allow <name>** for AI notes (Calls 7): adds the peer to `notes_always`, or removes them. Returns the settings |
 | `set_allow(peer, allow)` | The **Can call me** switch |
 | `clear_history` | Empties the history |
 | `invite(room, peer, kind, offer, tab)` | Rings `peer` into group call `room` through their `ring_group` door. `room` is this device's room, or the id of the live one-to-one call, which becomes the room. Returns `{id, state}` like `call`; `state` is `ringing`, or `ended` with a `reason` (`busy`, `old`, `offline`, `not_allowed`, `not_installed`, `failed`) |
-| `room(room, host, members)` | The page says who is in its group call (`[{id, name, v}]`), on every 3 s poll. Keeps the room and its legs alive on this device |
+| `room(room, host, members)` | The page says who is in its group call (`[{id, name, v}]`): at once when it learns the call became a group, then on every 3 s poll. Keeps the room and its legs alive on this device |
 | `leave(room, reason)` | **Hang up** in a group call: ends the room on this device and its legs, and writes one history row. Returns `{room, ended}` |
 | `init` | Boot timer: registers the dashboard tile and, once, the ring plugin |
 | `about` | Returns `{version}` |
@@ -43,7 +44,7 @@ Doors are the commands that another Newbound device runs on this one over the pe
 
 | Door | Does |
 |---|---|
-| `hello` | Answers `calls <version> idle` or `busy`. The version is `6` since Calls 6 (`VERSION` in `about.rs`) |
+| `hello` | Answers `calls <version> idle` or `busy`. The version is `7` since Calls 7 (`VERSION` in `about.rs`): `6` added `ctl`, `7` AI notes |
 | `ring(id, kind, offer)` | An incoming call. Replies `RINGING`, `BUSY`, or `GLARE` when both sides are calling each other |
 | `ring_group(id, kind, offer, room)` | A ring into a group call. `room` is `{room, host, members: [{id, name, v}]}` as the caller sees it. Replies `RINGING`, or `BUSY` when this device is in a different call. A new door, because flowlang refuses a command when a declared parameter is missing, so a `room` parameter on `ring` would break rings from Calls 5. Both doors share `ring_in` |
 | `answered(id, answer)` | The other side answered this device's call |
@@ -117,6 +118,32 @@ Newbound rings only the person being added. Every other leg is created page to p
 
 **Trust.** A member who forwards a relayed offer could replace the encryption fingerprints in it. So you trust someone added to your call as much as you trust the person who added them, who is already in the call with you. The added person's device connects to every member, including members who haven't allowed calls from them in **Can call me**.
 
+## AI notes (Calls 7)
+
+Calls doesn't take notes itself. The note-taker's device does the work through the optional `callnotes` add-on, which needs the Agent app. Calls asks everyone first, shows who takes notes, and lets anyone stop them. All of it travels as `{t:'notes', …}` on `ctl`; no door and no server command is involved, except `notes_always`.
+
+**Versions.** A page says `{t:'hi', v: 7}` (`MY_V`). Share screen and groups still need 6 (`CALLS_V`), so a Calls 6 page keeps them. Notes need 7 (`NOTES_V`) on every connected leg, because a page that can't show "Notes on" must never be in a call that is being noted. A leg with no `ctl` counts as 0 after 3 s.
+
+**Finding the add-on.** On load the page reads `/app/libs`. Only if `callnotes` is listed does it read `/callnotes/status`, because an unknown library answers 404. The **Notes** button shows when the status says `ready`, with `model: {name, online}`. Without the add-on there is no button, but the page still answers asks, shows the label and offers **Stop notes**.
+
+**Messages.**
+
+| Message | From | Means |
+|---|---|---|
+| `{t:'notes', ask: true, model, late?}` | note-taker | Asks this person. `late` when they joined while notes run |
+| `{t:'notes', answer: 'yes' \| 'no' \| 'busy' \| 'leave'}` | asked person | The answer. `busy`: someone else already takes notes. `leave`: a late joiner said no and leaves the call |
+| `{t:'notes', on, paused, model}` | note-taker | The state, to everyone, after each change |
+| `{t:'notes', stop: true}` | anyone | Asks the note-taker to stop |
+
+1. **Ask everyone** sends `ask` on every connected leg and waits for all of them. One answer other than `yes`, or 60 s without all answers (`NOTES_ASK_MS`), ends it: `{on: false}`, and the note-taker's page names who.
+2. When all said `yes`, the note-taker's page sends `{on: true}` to everyone and opens the Notes panel.
+3. A page takes `on` and `paused` only from the leg that asked it. **Pause** sends `{paused: true}`.
+4. **Stop notes** on another page sends `stop` to the note-taker, whose page ends the notes and tells everyone with `{on: false}`.
+5. While notes run, the note-taker's page sends `ask` with `late: true` to each new leg that says `hi` with 7 or more. A new leg below 7 stops the notes. If the note-taker's leg ends, every other page drops the notes.
+6. A page whose `settings.notes_always` lists the asker answers `yes` without showing the request.
+
+The text the pages show about where the work happens comes from the add-on's `model`. When `online` is true, the request names the service and says the text of the call is sent there.
+
 ## The page (DESIGN.md v1.1)
 
 Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it (0 issues today; 7 lines marked `design-ok`, 3 of them the avatar colours that move to `--avatar-N` once mraiser/newbound#95 ships).
@@ -144,7 +171,7 @@ The secure address belongs to Newbound itself: the `app.https` control, with its
 | Calls in progress | Memory only. Ended calls stay readable for 2 minutes, so a page can show how they ended |
 | Group rooms | Memory only: `{room, host, kind, members, ever, created, media, seen}`, until `leave` or 45 s without a `room` call |
 | History | `runtime/calls/history.json`, newest first, at most 500 rows: `{id, peer, dir, kind, start, dur, result, seen, chat?, members?, room?}` |
-| Settings | `runtime/calls/settings.json`: `{save_chat: false, ring_sound: true}` |
+| Settings | `runtime/calls/settings.json`: `{save_chat: false, ring_sound: true, notes_always: []}` |
 | Ring plugin registered | `runtime/calls/ring_plugin_added`, so a plugin you remove in Development stays removed |
 | Device choices (mic, camera, speaker) | The browser's local storage |
 | Alert kinds | `data/calls/_ASSETS/alerts.json`: `calls.ring` "Incoming calls" and `calls.missed` "Missed calls", both on by default |
@@ -166,6 +193,7 @@ A missed call fires `app NOTIFY` with `record_only: true`: it shows in Alerts' "
 - One peer can ring this device at most 6 times a minute.
 - A link from outside Newbound (`/calls/index.html#call=…`) only opens the peer. Only this device's own pages, such as the dashboard tile, can start a call without a second click.
 - An SDP over 128,000 bytes is refused.
+- `notes_always` is admin only and takes only a peer id. A page takes notes messages only as the table under [AI notes](#ai-notes-calls-7) allows: `on` and `paused` from the leg that asked it, answers only from legs it asked, `stop` only when it takes the notes.
 
 ## Settings
 
@@ -173,10 +201,11 @@ A missed call fires `app NOTIFY` with `record_only: true`: it shows in Alerts' "
 |---|---|---|
 | `save_chat` | `false` | Saves a call's chat in its history row |
 | `ring_sound` | `true` | Plays the ringtone |
+| `notes_always` | `[]` | Peers whose AI notes requests are allowed without asking. Changed with `notes_always(peer, on)`, not `set_setting` |
 
 Any other key is refused with "unknown setting". Group calls and the secure address add no settings.
 
-Test switch (for the automated tests only): `localStorage` `calls.unreach` set to a peer id makes the page's relayed leg with that one person impossible. The page changes every address in that leg's offers and answers, sent and received, to `192.0.2.1`, which nobody can reach. G05 uses it.
+Test switch (for the automated tests only): `localStorage` `calls.unreach` set to a peer id makes the page's relayed leg with that one person impossible. The page changes every address in that leg's offers and answers, sent and received, to `192.0.2.1`, which nobody can reach. G05 uses it. `calls.notes_stub` set to `{"model": {"name": …, "online": …}}` makes the page act as if `callnotes` were installed and ready (A02 to A09). `calls.no_ctl` set to `1` plays a Calls with no `ctl` (E28, A08).
 
 ## Timeouts and limits
 
@@ -201,12 +230,13 @@ Test switch (for the automated tests only): `localStorage` `calls.unreach` set t
 | Secure address card waits for `NBSecure` | 6 s | `me.ready` in JS |
 | An older Calls is assumed when no `hi` arrives | 3 s | `HI_WAIT_MS` in JS |
 | History rows | 500 | `MAX_HISTORY` |
+| An AI notes request nobody answers counts as no | 60 s | `NOTES_ASK_MS` in JS |
 
 Other limits: one call at a time per device (a group call counts as one), every member of a group must reach every other member directly, and restarting Newbound ends any call in progress. Ringing needs an open Newbound page with Calls or ⌂. The notification's buttons need Chrome or Edge.
 
 ## Feature checks
 
-Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E) and `tests/e2e/groups.mjs` (G). No automated test covers the secure address.
+Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E), `tests/e2e/groups.mjs` (G) and `tests/e2e/notes.mjs` (A). AI notes checks (`CALLS-65` to `CALLS-76`) give A the `calls.notes_stub` test switch in place of the `callnotes` add-on. No automated test covers the secure address.
 
 | ID | Steps | Expected | Test |
 |---|---|---|---|
@@ -274,3 +304,15 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-62` | On a Mac, deny Screen Recording to the browser; press **Share** | The note names System Settings → Privacy & Security → Screen Recording | *none* |
 | `CALLS-63` | Open a call in a browser without `getDisplayMedia` (most phones) | No **Share** button | *none* |
 | `CALLS-64` | Settings → **Clear call history**; type `cle` | The red button stays off until the field says `clear`; Cancel keeps the history | *none* |
+| `CALLS-65` | Without the add-on, call B | No **Notes** button and no word about notes on either page; `about` says 7 | A01, S01 |
+| `CALLS-66` | On A, during a call, press **Notes** | **Take notes with AI** says speech becomes text on this device and names the model; **Ask everyone** | A02 |
+| `CALLS-67` | Press **Ask everyone**; then do it again with an online model | B sees "<A's name> wants AI notes for this call" with **Always allow**; with the online model it says the text of the call is sent there | A02, A07 |
+| `CALLS-68` | On B press **Allow** | A shows **Notes on** and the Notes panel; B shows **Notes on · <A's name>** | A02 |
+| `CALLS-69` | Ask again; on B press **Don't allow**; then ask and let it wait 60 s | A says B said no; after 60 s, A says B didn't answer; no notes | A05 (the 60 s: *none*) |
+| `CALLS-70` | On A press **Pause**, then **Resume** | B shows **Notes paused**, then **Notes on** | A03 |
+| `CALLS-71` | On B click **Notes on · …** → **Stop notes** | Notes end on both; A says B stopped them | A04 |
+| `CALLS-72` | On B tick **Always allow**, **Allow**; stop; ask again | The second time B isn't asked; B's settings list A in `notes_always` | A06, S02 |
+| `CALLS-73` | Give B `calls.no_ctl`; on A press **Notes** | **Notes aren't possible in this call**, naming B; nothing reaches B | A08 |
+| `CALLS-74` | Notes on in a call of A and B; A adds C | C is asked on arrival with **Allow** or **Leave call** | *none* |
+| `CALLS-75` | Make A's window 390 px wide; **More** → **Notes**; allow on B | **Notes** is in the More sheet; the Notes panel fills the screen | A09 |
+| `CALLS-76` | Notes on in a call of A, B and C; A hangs up | B and C drop the label and say A left, so the notes stopped | *none* |

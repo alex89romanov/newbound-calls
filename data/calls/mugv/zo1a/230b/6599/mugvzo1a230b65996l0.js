@@ -20,6 +20,10 @@ var HANDOFF_MS = 15000;
 // and the newer features. Both sides send {t:'hi', v} when it opens; an older
 // Calls has no ctl and says nothing, so after HI_WAIT_MS it counts as old.
 var CALLS_V = 6;
+// Calls 7: AI notes. This page says 7 in its hi. Notes need 7 on every leg, because a page
+// that can't show "Notes on" must never be in a call that is being noted.
+var MY_V = 7, NOTES_V = 7;
+var NOTES_ASK_MS = 60000; // a notes request nobody answers counts as no
 var HI_WAIT_MS = 3000;     // an Answer clicked on another Newbound page (calls.ring) waits this long for us
 // The ring banner on other pages opens this tab by name, so a Calls tab it
 // opened before is reused rather than a new one each time. Only a top-level
@@ -50,7 +54,14 @@ var P = {
   more: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
   present: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 13V7.5M9 10l3-3 3 3"/>',
-  stopshare: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9.5 7.5l5 5m0-5-5 5"/>'
+  stopshare: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9.5 7.5l5 5m0-5-5 5"/>',
+  // AI notes (Calls 7)
+  spark: '<path d="M12 3.5l1.7 5 5 1.7-5 1.7-1.7 5-1.7-5-5-1.7 5-1.7Z"/><path d="M18.5 15.5l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6Z"/>',
+  device: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>',
+  cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9a4.75 4.75 0 0 1-.5 9.5Z"/>',
+  pause: '<path d="M9 5v14M15 5v14"/>',
+  play: '<path d="M7 4.5v15l12-7.5Z"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>'
 };
 function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
 
@@ -269,7 +280,9 @@ function newCall(o){
            // announced (id -> the member); myAt: when I joined, as the person who added me said
            roster: {}, invited: {}, myAt: 0, peopleOpen: false,
            // failed: people who couldn't join (id -> {name, text}), for Try again in People
-           failed: {} };
+           failed: {},
+           // Calls 7 AI notes: who takes them ('me' or a peer id), and the Notes panel
+           notes: notesBlank(), notesOpen: false };
   newLeg(c, { peer: o.peer, name: c.name, id: c.id, dir: o.dir });
   // The main leg's connection, as one-to-one code (and the tests) read it: c.pc, c.remote, c.peerV ...
   LEG_FIELDS.forEach(function(k){
@@ -356,7 +369,7 @@ function makePC(c, L){
   if (store('no_ctl') != '1') {
     L.ctl = pc.createDataChannel('ctl', { negotiated: true, id: 1 });
     L.ctl.onopen = function(){
-      ctlSend(L, { t: 'hi', v: CALLS_V });
+      ctlSend(L, { t: 'hi', v: MY_V });
       L.timers.hi = setTimeout(function(){ if (L.peerV == null) { L.peerV = 0; if (S.call === c) renderCall(); } }, HI_WAIT_MS);
     };
     L.ctl.onmessage = function(e){ onCtl(c, L, e.data); };
@@ -389,6 +402,7 @@ function onCtl(c, L, data){
     var v = Math.floor(+m.v) || 0;
     clearTimeout(L.timers.hi); delete L.timers.hi;
     if (L.peerV !== v) { L.peerV = v; renderCall(); }
+    if (v >= NOTES_V) notesCheckLegs(c);
     if (L.negPending) negotiate(c, L);
     // ctl opens a moment after the connection: who is in the room goes out now.
     if (c.room && v >= CALLS_V) ctlSend(L, roomMsg(c));
@@ -400,6 +414,177 @@ function onCtl(c, L, data){
   if (m.t == 'share') onShareMsg(c, L, !!m.on, typeof m.stream == 'string' ? m.stream.slice(0, 100) : '');
   if (m.t == 'room') onRoomMsg(c, L, m);
   if (m.t == 'relay') onRelay(c, L, m);
+  if (m.t == 'notes') onNotesMsg(c, L, m);
+}
+
+// ---- AI notes (Calls 7)
+// The note-taker's device does the work, through the optional callnotes add-on. Calls itself
+// asks everyone first, shows who takes notes, and lets anyone stop them. Without callnotes
+// there is no Notes button, but the label, the ask and Stop still work, so a person with no
+// AI installed still sees that notes are on and can say no. Messages: {t:'notes', ...} on ctl.
+S.notesCap = null; // {ready, model: {name, online}} from callnotes.status, or null
+function notesBlank(){ return { st: 'off', by: '', model: null, yes: {}, wait: {}, lines: [] }; }
+function cleanModel(m){ return { name: String(m && m.name || 'the AI model').slice(0, 80), online: !!(m && m.online) }; }
+function notesProbe(){
+  // Test switch for the automated tests: calls.notes_stub = {"model":{...}} acts as a ready callnotes.
+  var stub = store('notes_stub');
+  if (stub) { try { var s = JSON.parse(stub); S.notesCap = { ready: true, model: cleanModel(s.model) }; } catch (e) { S.notesCap = null; } return; }
+  // Ask callnotes only when it is installed: an unknown library answers 404.
+  fetch('../app/libs', { credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(r){
+    var has = r && Array.isArray(r.data) && r.data.some(function(l){ return l && l.id == 'callnotes'; });
+    return has ? fetch('../callnotes/status', { credentials: 'same-origin' }).then(function(x){ return x.json(); }) : null;
+  }).then(function(r){
+    S.notesCap = r && ok(r) && r.data && r.data.ready ? { ready: true, model: cleanModel(r.data.model) } : null;
+    if (S.call) renderControls();
+  }).catch(function(){ S.notesCap = null; });
+}
+function notesLegs(c){ return legList(c).filter(function(L){ return L.start; }); }
+// Someone connected whose Calls can't show "Notes on" (older than 7, or no ctl at all).
+function notesOld(c){ return notesLegs(c).filter(function(L){ return L.peerV != null && L.peerV < NOTES_V; })[0] || null; }
+function notesMine(c){ return !!c && c.notes.by == 'me'; }
+function notesRunning(c){ return !!c && (c.notes.st == 'on' || c.notes.st == 'paused'); }
+function notesByName(c){ var L = c.legs[c.notes.by]; return L ? L.name : 'Someone'; }
+function notesState(c){ return { t: 'notes', on: notesRunning(c), paused: c.notes.st == 'paused', model: c.notes.model }; }
+function notesSendAll(c, m){ notesLegs(c).forEach(function(L){ ctlSend(L, m); }); }
+// The note-taker presses Ask everyone.
+function notesAsk(c){
+  var ls = notesLegs(c);
+  if (!S.notesCap || !ls.length || c.notes.st != 'off') return;
+  if (notesOld(c)) { S.modal = 'notesold'; renderModal(); return; }
+  c.notes = notesBlank(); c.notes.st = 'asking'; c.notes.by = 'me'; c.notes.model = S.notesCap.model;
+  ls.forEach(function(L){ c.notes.wait[L.peer] = 1; ctlSend(L, { t: 'notes', ask: true, model: c.notes.model }); });
+  clearTimeout(c.timers.notesAsk);
+  c.timers.notesAsk = setTimeout(function(){
+    if (S.call !== c || c.notes.st != 'asking') return;
+    var who = Object.keys(c.notes.wait).map(function(p){ return c.legs[p] ? c.legs[p].name : ''; }).filter(Boolean);
+    notesOff(c, (who.length ? who.join(' and ') : 'Someone')+' didn’t answer, so there are no AI notes for this call.');
+  }, NOTES_ASK_MS);
+  renderCall();
+}
+// Notes end here; when I take them, everyone is told.
+function notesOff(c, why){
+  var mine = notesMine(c);
+  clearTimeout(c.timers.notesAsk);
+  c.notes = notesBlank(); c.notesOpen = false;
+  if (mine) notesSendAll(c, { t: 'notes', on: false });
+  if (S.modal == 'notesinfo' || S.modal == 'notes') { S.modal = null; renderModal(); }
+  if (why) showNote(c, why); else renderCall();
+}
+// While I take notes: ask anyone who joins, and stop if someone's Calls can't show it.
+function notesCheckLegs(c){
+  if (!notesMine(c) || c.notes.st == 'off') return;
+  var old = notesOld(c);
+  if (old) { notesOff(c, 'Notes stopped: '+old.name+'’s Calls is older and can’t show that notes are on.'); return; }
+  if (!notesRunning(c)) return;
+  notesLegs(c).forEach(function(L){
+    if (L.peerV >= NOTES_V && !c.notes.yes[L.peer] && !c.notes.wait[L.peer]) { c.notes.wait[L.peer] = 1; ctlSend(L, { t: 'notes', ask: true, late: true, model: c.notes.model }); }
+  });
+}
+function onNotesMsg(c, L, m){
+  if (m.ask === true) {
+    // Someone wants to take notes, or I joined a call that has them.
+    if (c.notes.st != 'off' && c.notes.by != L.peer) { ctlSend(L, { t: 'notes', answer: 'busy' }); return; }
+    c.notes = notesBlank(); c.notes.st = 'asking'; c.notes.by = L.peer; c.notes.model = cleanModel(m.model);
+    if ((S.settings.notes_always || []).indexOf(L.peer) >= 0) { ctlSend(L, { t: 'notes', answer: 'yes' }); renderCall(); return; }
+    S.notesAsk = { peer: L.peer, name: L.name, model: c.notes.model, late: m.late === true };
+    renderModal(); renderCall(); return;
+  }
+  if (typeof m.answer == 'string' && notesMine(c)) {
+    if (!c.notes.wait[L.peer]) return;
+    delete c.notes.wait[L.peer];
+    if (m.answer == 'yes') c.notes.yes[L.peer] = 1;
+    else if (c.notes.st == 'asking') { notesOff(c, m.answer == 'busy' ? L.name+' is already in a call with notes.' : L.name+' said no, so there are no AI notes for this call.'); return; }
+    else return; // a late joiner who doesn't allow notes leaves the call
+    if (c.notes.st == 'asking' && !Object.keys(c.notes.wait).length) {
+      clearTimeout(c.timers.notesAsk); c.notes.st = 'on'; c.notesOpen = true; c.chatOpen = false; c.peopleOpen = false;
+      notesSendAll(c, notesState(c)); showNote(c, 'Everyone allowed it. Taking notes.'); return;
+    }
+    if (notesRunning(c)) ctlSend(L, notesState(c));
+    renderCall(); return;
+  }
+  if (m.stop === true && notesMine(c)) { notesOff(c, L.name+' stopped the notes. The notes so far are kept.'); return; }
+  if (typeof m.on == 'boolean' && c.notes.by == L.peer) {
+    if (!m.on) {
+      var was = notesRunning(c);
+      c.notes = notesBlank();
+      if (S.notesAsk && S.notesAsk.peer == L.peer) { S.notesAsk = null; renderModal(); }
+      if (S.modal == 'notesinfo') { S.modal = null; renderModal(); }
+      if (was) showNote(c, L.name+'’s notes stopped.'); else renderCall();
+      return;
+    }
+    c.notes.st = m.paused === true ? 'paused' : 'on';
+    if (m.model) c.notes.model = cleanModel(m.model);
+    renderCall();
+  }
+}
+// My answer to a notes request.
+function notesAnswer(yes){
+  var a = S.notesAsk, c = S.call, box = q('[data-notes-always]'), always = !!(box && box.checked);
+  S.notesAsk = null; renderModal();
+  if (!a || !c || !c.legs[a.peer]) return;
+  var L = c.legs[a.peer];
+  if (yes && always) send_notes_always(a.peer, true, function(r){ if (ok(r) && r.data) S.settings = r.data; });
+  if (!yes && a.late) { ctlSend(L, { t: 'notes', answer: 'leave' }); hangup(); return; }
+  ctlSend(L, { t: 'notes', answer: yes ? 'yes' : 'no' });
+  if (!yes) c.notes = notesBlank();
+  renderCall();
+}
+// Stop: the note-taker ends them; anyone else asks the note-taker to.
+function notesStop(c){
+  if (notesMine(c)) { notesOff(c, 'Notes stopped. The notes so far are written when the call ends.'); return; }
+  var L = c.legs[c.notes.by], name = notesByName(c);
+  if (L) ctlSend(L, { t: 'notes', stop: true });
+  c.notes = notesBlank(); S.modal = null; renderModal();
+  showNote(c, 'You stopped the notes. '+name+' is told.');
+}
+function notesPause(c){
+  if (!notesMine(c) || !notesRunning(c)) return;
+  c.notes.st = c.notes.st == 'paused' ? 'on' : 'paused';
+  notesSendAll(c, notesState(c));
+  showNote(c, c.notes.st == 'paused' ? 'Notes paused for everyone. Nothing is saved until you resume.' : 'Notes on again.');
+}
+// Where the work happens, said plainly: speech to text never leaves the device; the summary may.
+function notesWhere(model, where){
+  var m = model || cleanModel(null);
+  return '<div class="cl-where"><div>'+ic('device')+'<span>Speech becomes text on '+where+' (Whisper). No sound goes online.</span></div>'
+    + (m.online ? '<div class="warn">'+ic('cloud')+'<span>The summary is written by <b>'+esc(m.name)+'</b>, online. The text of the call is sent there.</span></div>'
+                : '<div>'+ic('device')+'<span>The summary is written by '+esc(m.name)+', on '+where+'. Nothing goes online.</span></div>')
+    + '</div>';
+}
+function notesPill(c){
+  var n = c.notes;
+  if (n.st == 'asking') return notesMine(c) ? '<span class="cl-pill cl-pill-wait">Asking for notes · '+Object.keys(n.yes).length+' of '+(Object.keys(n.yes).length + Object.keys(n.wait).length)+'</span>' : '';
+  if (!notesRunning(c)) return '';
+  var paused = n.st == 'paused', mine = notesMine(c);
+  return '<button class="cl-pill cl-pill-notes'+(paused ? ' paused' : '')+'" data-act="'+(mine ? 'notespanel' : 'notesinfo')+'" title="'+(mine ? 'Open the notes panel' : esc(notesByName(c))+' is taking notes')+'">'
+    + (paused ? 'Notes paused' : mine ? 'Notes on' : 'Notes on · '+esc(notesByName(c)))+'</button>';
+}
+function notesButton(c){
+  if (!S.notesCap) return '';
+  var n = c.notes, mine = notesMine(c), theirs = n.st != 'off' && !mine, old = notesOld(c), live = c.phase == 'live';
+  var title = theirs ? notesByName(c)+' is taking notes' : mine && n.st == 'asking' ? 'Asking everyone' : mine ? 'The notes panel'
+    : old ? old.name+'’s Calls is older. Ask them to update.' : !live ? 'Take notes with AI (once the call is connected)' : 'Take notes with AI';
+  var on = mine && notesRunning(c) ? c.notesOpen : S.modal == 'notes';
+  return '<div class="cl-rbw"><button class="cl-rb'+(on ? ' on' : '')+'" data-act="notes" aria-pressed="'+!!on+'" title="'+esc(title)+'"'+(theirs || !live || n.st == 'asking' ? ' disabled' : '')+'>'+ic('spark')+'</button>Notes</div>';
+}
+function renderNotes(){
+  var c = S.call, box = q('.cl-notes');
+  if (!c || !box) return;
+  var n = c.notes, show = c.notesOpen && notesMine(c) && notesRunning(c) && c.phase != 'ended';
+  box.hidden = !show;
+  if (!show) return;
+  var paused = n.st == 'paused', m = n.model || cleanModel(null);
+  var h = '<header class="cl-bar"><span class="cl-title">Notes</span><button class="cl-iconbtn" data-act="notespanel" title="Close the notes panel" aria-label="Close the notes panel">'+ic('close')+'</button></header>'
+    + '<div class="cl-nstat'+(paused ? ' paused' : '')+'"><span class="st">'+(paused ? 'Paused. Nothing is saved.' : 'Taking notes')+'</span>'
+    + '<dl class="cl-nwhere"><dt>Text</dt><dd>Whisper, on this device</dd><dt>Notes</dt><dd'+(m.online ? ' class="warn"' : '')+'>'+esc(m.name)+(m.online ? ', online' : ', on this device')+'</dd></dl></div>'
+    + '<div class="cl-nlines" aria-live="polite">';
+  if (!n.lines.length) h += '<div class="cl-note">Lines appear here a few seconds after people speak.</div>';
+  n.lines.forEach(function(l){ h += '<div class="cl-nl" style="'+avStyle(l.from)+'"><div class="w"><b>'+esc(l.name)+'</b><span>'+clock(l.at)+'</span></div><div class="t">'+esc(l.t)+'</div></div>'; });
+  h += '</div><div class="cl-nfoot"><div class="cl-nrow"><button class="cl-btn" data-act="notespause">'+ic(paused ? 'play' : 'pause')+(paused ? 'Resume' : 'Pause')+'</button>'
+    + '<button class="cl-btn" data-act="notesstop">'+ic('stop')+'Stop notes</button></div>'
+    + '<p class="cl-text">Everyone sees “'+(paused ? 'Notes paused' : 'Notes on')+'” at the top of their call. The notes are written when the call ends.</p></div>';
+  box.innerHTML = h;
+  var ls = q('.cl-nlines'); if (ls) ls.scrollTop = ls.scrollHeight;
 }
 
 // ---- share screen (Calls 6): one sharer at a time
@@ -666,7 +851,7 @@ function rosterOut(c){
   // Connected people and everyone known; not someone still ringing (they join with a time once in).
   legList(c).forEach(function(L){ var r = c.roster[L.peer]; if (L.start || r) out.push({ id: L.peer, name: L.name, v: L.peerV || 0, at: r ? r.at : 0 }); });
   Object.keys(c.roster).forEach(function(id){ if (!c.legs[id]) out.push(c.roster[id]); });
-  if (S.me) out.push({ id: S.me, name: '', v: CALLS_V, at: c.myAt || 0 });
+  if (S.me) out.push({ id: S.me, name: '', v: MY_V, at: c.myAt || 0 });
   return out;
 }
 function roomMsg(c){ return { t: 'room', room: c.room, host: c.host, members: rosterOut(c) }; }
@@ -681,6 +866,8 @@ function onRoomMsg(c, L, m){
     // Someone in this one-to-one call added a person: it is a group call now.
     if (m.room != c.id && m.room != L.id) return;
     c.room = m.room; c.host = typeof m.host == 'string' && PEER_ID.test(m.host) ? m.host : '';
+    // Tell this device's server now, not at the next poll: its leg belongs to the room from here on.
+    send_room(c.room, c.host, roomMembers(c), function(){});
   }
   if (m.room != c.room) return;
   if (typeof m.invited == 'string' && PEER_ID.test(m.invited)) c.invited[m.invited] = L.peer;
@@ -777,6 +964,8 @@ function joinFailed(c, L){
 // Someone is gone from a group call for good. If they were the last one with me, the call ends.
 function dropPerson(c, L){
   if (!c.legs[L.peer]) return;
+  if (c.notes.by == L.peer && c.notes.st != 'off') { c.notes = notesBlank(); if (S.notesAsk && S.notesAsk.peer == L.peer) { S.notesAsk = null; renderModal(); } showNote(c, L.name+' left, so the notes stopped.'); }
+  if (notesMine(c)) { delete c.notes.wait[L.peer]; delete c.notes.yes[L.peer]; }
   delete c.roster[L.peer];
   if (legList(c).length <= 1) {
     if (c.room) send_leave(c.room, 'hangup', function(){});
@@ -1061,6 +1250,7 @@ function renderSheet(){
     + (S.me ? row('people', 'people', 'People', peopleIn(c)+' in the call · add someone') : '')
     + row('chat', 'chat', 'Chat', c.unread ? 'New message' : '')
     + (canShare() ? row('share', c.share == 'me' ? 'stopshare' : 'present', c.share == 'me' ? 'Stop sharing' : 'Share screen', theirs ? sharerName(c)+' is sharing' : '', theirs || c.phase != 'live' || c.peerV == null) : '')
+    + (S.notesCap ? row('notes', 'spark', 'Notes', notesMine(c) && notesRunning(c) ? (c.notes.st == 'paused' ? 'Paused' : 'On') : c.notes.st != 'off' ? notesByName(c)+' is taking notes' : 'Summary after the call', c.notes.st != 'off' && !notesMine(c) || c.phase != 'live') : '')
     + row('settings', 'gear', 'Devices', 'Microphone, camera, speaker')
     + '</div>';
 }
@@ -1243,6 +1433,8 @@ function giveUp(c, serverReason, localReason){
 }
 function endLocal(c, reason, detail){
   if (c.phase == 'ended') return;
+  if (S.notesAsk) { S.notesAsk = null; renderModal(); }
+  clearTimeout(c.timers.notesAsk);
   c.secs = c.start ? Math.round((Date.now() - c.start) / 1000) : 0;
   c.phase = 'ended'; c.reason = reason; c.detail = detail || '';
   clearTimers(c);
@@ -1295,7 +1487,7 @@ function openCall(){
     + '<div class="cl-top"></div><div class="cl-banner" hidden></div>'
     + '<div class="cl-video"><div class="cl-grid" hidden></div><video class="cl-screen" autoplay playsinline muted hidden></video><video class="cl-remote" autoplay playsinline hidden></video><audio class="cl-remote-audio" autoplay hidden></audio><div class="cl-center"></div></div>'
     + '<div class="cl-self" hidden><video autoplay playsinline muted></video><div class="cl-off" hidden>'+ic('videooff')+'</div><span class="cl-cap">You</span></div>'
-    + '<div class="cl-ctl"></div><div class="cl-sheetroot"></div></div><aside class="cl-chat" hidden></aside><aside class="cl-chat cl-people" hidden></aside></div>';
+    + '<div class="cl-ctl"></div><div class="cl-sheetroot"></div></div><aside class="cl-chat" hidden></aside><aside class="cl-chat cl-people" hidden></aside><aside class="cl-chat cl-notes" aria-label="Notes" hidden></aside></div>';
   if (c.dir == 'out') document.title = 'Calling '+c.name+' — Calls';
   setBehind(true);
   watchSize();
@@ -1383,8 +1575,10 @@ function renderCall(){
   renderControls();
   renderChat();
   renderPeople();
+  renderNotes();
   renderGrid(c);
   renderSheet();
+  notesCheckLegs(c);
 }
 
 function renderTop(){
@@ -1396,6 +1590,7 @@ function renderTop(){
   top.innerHTML = '<span class="cl-cname">'+esc(grp ? groupTitle(c) : c.name)+(grp ? ' <span class="cl-cn">· '+peopleIn(c)+' people</span>' : '')+'</span>'
     + (!grp && c.remoteMic === false && c.phase != 'calling' ? '<span class="cl-rmute" title="'+esc(c.name)+' is muted" aria-label="'+esc(c.name)+' is muted">'+ic('micoff')+'</span>' : '')
     + '<span class="cl-ctime">'+t+'</span>'
+    + notesPill(c)
     + (c.share == 'me' ? '<button class="cl-pill" data-act="share" title="Stop sharing your screen">'+ic('present')+'You’re sharing · Stop</button>'
       : c.share && c.share != 'me' && theirScreen(c) ? '<span class="cl-pill">'+ic('present')+esc(sharerName(c))+' is sharing</span>' : '')
     + (c.start ? '<span class="cl-safe" tabindex="0">'+ic('lock')+'Direct · encrypted'
@@ -1432,6 +1627,7 @@ function renderControls(){
     + (canShare() ? shareButton(c) : '')
     + (S.me ? '<div class="cl-rbw"><button class="cl-rb'+(c.peopleOpen ? ' on' : '')+'" data-act="people" aria-pressed="'+c.peopleOpen+'" title="People: who is in the call, and add someone">'+ic('people')+'<span class="n">'+peopleIn(c)+'</span></button>People</div>' : '')
     + '<div class="cl-rbw"><button class="cl-rb'+(c.chatOpen ? ' on' : '')+'" data-act="chat" aria-pressed="'+c.chatOpen+'" title="Chat">'+ic('chat')+dot+'</button>Chat</div>'
+    + notesButton(c)
     + '<div class="cl-rbw"><button class="cl-rb" data-act="settings" title="Microphone, camera and speaker">'+ic('gear')+'</button>Devices</div>'
     + end;
 }
@@ -1511,6 +1707,7 @@ function placePop(){
   top = Math.max(box.top + gap, Math.min(top, box.bottom - h - gap));
   pop.style.left = (left - box.left)+'px'; pop.style.top = (top - box.top)+'px';
 }
+var NOTES_POPS = ['notes', 'notesinfo', 'notesold'];
 function renderModal(){
   var root = q('.cl-modalroot'), h = '';
   if (S.incoming) {
@@ -1525,6 +1722,25 @@ function renderModal(){
       + '</div></div></div>';
     document.title = inc.name+' is calling — Calls';
   }
+  else if (S.notesAsk) {
+    var na = S.notesAsk, nn = esc(na.name);
+    h = '<div class="cl-backdrop"><div class="cl-modal cl-askbox" role="alertdialog" aria-modal="true" aria-label="'+nn+(na.late ? ' is taking AI notes' : ' wants AI notes')+'">'
+      + '<div class="cl-dh"><span class="cl-ava" style="'+avStyle(na.peer)+'" aria-hidden="true"><span>'+esc(initial(na.name))+'</span></span><h2>'+(na.late ? nn+' is taking AI notes in this call' : nn+' wants AI notes for this call')+'</h2></div>'
+      + '<div class="cl-db"><p class="cl-text">'+nn+'’s device turns what everyone says into text and writes a summary, decisions and next steps.</p>'
+      + notesWhere(na.model, nn+'’s device')
+      + '<p class="cl-text">You’ll see “Notes on” at the top while it runs, and you can stop it any time.'+(na.late ? ' To join without notes, leave the call.' : '')+'</p>'
+      + '<label class="cl-check"><input type="checkbox" data-notes-always>Always allow '+nn+'</label>'
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="'+(na.late ? 'notesleave' : 'notesdeny')+'">'+(na.late ? 'Leave call' : 'Don’t allow')+'</button><button class="cl-btn primary" data-act="notesallow">Allow</button></div></div></div></div>';
+  }
+  else if (S.modal == 'notes') h = popover('Take notes with AI', '<p class="cl-text">Writes a summary, decisions, next steps and details, with who said what. You read them first, then choose who gets them.</p>'
+      + notesWhere(S.notesCap && S.notesCap.model, 'this device')
+      + '<p class="cl-text">Everyone in the call is asked first. Notes start when all say yes, and anyone can stop them.</p>'
+      + '<div class="cl-actions cl-end"><button class="cl-btn quiet" data-act="closemodal">Cancel</button><button class="cl-btn primary" data-act="notesask">Ask everyone</button></div>');
+  else if (S.modal == 'notesinfo' && S.call) h = popover(notesByName(S.call)+' is taking notes', notesWhere(S.call.notes.model, esc(notesByName(S.call))+'’s device')
+      + '<p class="cl-text">You get the notes only if '+esc(notesByName(S.call))+' sends them to you.</p>'
+      + '<div class="cl-actions cl-end"><button class="cl-btn quiet" data-act="closemodal">Close</button><button class="cl-btn" data-act="notesstop">'+ic('stop')+'Stop notes</button></div>');
+  else if (S.modal == 'notesold' && S.call) h = popover('Notes aren’t possible in this call', '<p class="cl-text">'+esc((notesOld(S.call) || { name: 'Someone' }).name)+'’s Calls is older and can’t show that notes are on. Ask them to update Calls.</p>'
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">OK</button></div>');
   else if (S.modal == 'settings') h = drawer('Calls settings', 'Calls settings', settingsHtml());
   else if (S.modal == 'devices') h = popover('Devices', devicesHtml());
   else if (S.modal == 'about') h = popover('About Calls', '<p class="cl-text">Audio and video calls with your Newbound peers. The sound, the video and the chat go straight from one browser to the other, encrypted; no company server is in the middle.</p>'
@@ -1540,8 +1756,9 @@ function renderModal(){
   // The button that opened a drawer or popover shows its pressed look while it's open.
   ['settings', 'about'].forEach(function(k){ ME.querySelectorAll('.cl-bar [data-act="'+k+'"]').forEach(function(b){ b.classList.toggle('on', S.modal == k); b.setAttribute('aria-expanded', S.modal == k ? 'true' : 'false'); }); });
   if (S.modal == 'settings' || S.modal == 'devices') fillDevices();
-  if (S.modal == 'devices' || S.modal == 'about') placePop();
+  if (S.modal == 'devices' || S.modal == 'about' || NOTES_POPS.indexOf(S.modal) >= 0) placePop();
   if (S.clearing && S.modal == 'settings') { var ci = q('.cl-confirm input'); if (ci) { ci.value = S.clearing.typed || ''; ci.focus(); } return; }
+  if (S.notesAsk) { var nb = root.querySelector('.cl-askbox [data-act="notesallow"]'); if (nb) nb.focus(); return; }
   var f = root.querySelector('.cl-modal button.primary, .cl-drawer [data-act="closemodal"], .cl-pop [data-act="closemodal"], .cl-modal button');
   if (f) f.focus();
 }
@@ -1860,7 +2077,7 @@ function busyNow(){ return !!(S.incoming || (S.call && S.call.phase != 'ended'))
 // ---------------------------------------------------------------- input
 $(ME).on('click', function(e){
   // A click outside an open popover closes it (and still does what it was for).
-  if ((S.modal == 'about' || S.modal == 'devices') && !e.target.closest('.cl-pop') && !e.target.closest('[data-act="settings"],[data-act="about"],[data-act="more"]')) { S.modal = null; stopPreview(); renderModal(); }
+  if ((S.modal == 'about' || S.modal == 'devices' || NOTES_POPS.indexOf(S.modal) >= 0) && !e.target.closest('.cl-pop') && !e.target.closest('[data-act="settings"],[data-act="about"],[data-act="more"],[data-act="notes"],[data-act="notesinfo"]')) { S.modal = null; stopPreview(); renderModal(); if (S.call) renderControls(); }
   var t = e.target.closest('[data-sel],[data-call],[data-act],[data-chat]');
   if (!t || !ME.contains(t)) return;
   var d = t.dataset;
@@ -1904,15 +2121,30 @@ $(ME).on('click', function(e){
     case 'alerts': if ('Notification' in window) Notification.requestPermission().then(function(p){ if (p == 'granted') registerWorker(); renderFoot(); }); break;
     case 'mic': if (S.call && S.call.stream) { S.call.mic = !S.call.mic; S.call.stream.getAudioTracks().forEach(function(t){ t.enabled = S.call.mic; }); sendState(S.call); renderControls(); } break;
     case 'cam': if (S.call && S.call.stream) { S.call.cam = !S.call.cam; S.call.stream.getVideoTracks().forEach(function(t){ t.enabled = S.call.cam; }); sendState(S.call); renderCall(); } break;
-    case 'chat': if (S.call) { S.call.sheet = false; renderSheet(); if (!S.call.chatOpen && S.call.peopleOpen) { S.call.peopleOpen = false; renderPeople(); } S.call.chatOpen = !S.call.chatOpen; S.call.unread = 0; S.call.focusChat = S.call.chatOpen; renderControls(); renderChat(); } break;
+    case 'chat': if (S.call) { S.call.sheet = false; renderSheet(); if (!S.call.chatOpen && S.call.peopleOpen) { S.call.peopleOpen = false; renderPeople(); } if (!S.call.chatOpen && S.call.notesOpen) { S.call.notesOpen = false; renderNotes(); } S.call.chatOpen = !S.call.chatOpen; S.call.unread = 0; S.call.focusChat = S.call.chatOpen; renderControls(); renderChat(); } break;
     case 'share': if (S.call) { if (S.call.sheet) { S.call.sheet = false; renderSheet(); } if (S.call.share == 'me') shareStop(S.call); else shareStart(S.call); } break;
-    case 'people': if (S.call) { S.call.sheet = false; S.call.peopleOpen = !S.call.peopleOpen; if (S.call.peopleOpen) { S.call.chatOpen = false; checkForPeople(S.call); } renderCall(); } break;
+    case 'people': if (S.call) { S.call.sheet = false; S.call.peopleOpen = !S.call.peopleOpen; if (S.call.peopleOpen) { S.call.chatOpen = false; S.call.notesOpen = false; checkForPeople(S.call); } renderCall(); } break;
     case 'more': if (S.call) { S.call.sheet = !S.call.sheet; renderControls(); renderSheet(); } break;
     case 'cancel-add':
       var cx = S.call, LX = cx && d.peer && cx.legs[d.peer];
       if (LX && LX.invitee && !LX.answered) { if (LX.id) send_hangup(LX.id, 'cancelled', function(){}); closeLeg(cx, LX); }
       break;
     case 'add': if (S.call && d.peer) addPerson(S.call, d.peer); break;
+    case 'notes':
+      if (!S.call) break;
+      var nc = S.call; if (nc.sheet) { nc.sheet = false; renderSheet(); }
+      if (notesMine(nc) && notesRunning(nc)) { nc.notesOpen = !nc.notesOpen; if (nc.notesOpen) { nc.chatOpen = false; nc.peopleOpen = false; } renderCall(); break; }
+      if (nc.notes.st != 'off') break;
+      if (notesOld(nc)) { S.modal = S.modal == 'notesold' ? null : 'notesold'; }
+      else S.modal = S.modal == 'notes' ? null : 'notes';
+      S.modalFrom = q('.cl-ctl [data-act="notes"]') || q('.cl-ctl [data-act="more"]'); renderModal(); renderControls(); break;
+    case 'notesask': S.modal = null; renderModal(); if (S.call) notesAsk(S.call); break;
+    case 'notespanel': if (S.call && notesMine(S.call)) { S.call.notesOpen = !S.call.notesOpen; if (S.call.notesOpen) { S.call.chatOpen = false; S.call.peopleOpen = false; } renderCall(); } break;
+    case 'notesinfo': if (S.call) { S.modal = S.modal == 'notesinfo' ? null : 'notesinfo'; S.modalFrom = t; renderModal(); } break;
+    case 'notespause': if (S.call) notesPause(S.call); break;
+    case 'notesstop': if (S.call) notesStop(S.call); break;
+    case 'notesallow': notesAnswer(true); break;
+    case 'notesdeny': case 'notesleave': notesAnswer(false); break;
     case 'hangup': hangup(); break;
     case 'closecall': closeCall(); break;
     case 'again': callAgain(); break;
@@ -1933,7 +2165,7 @@ $(ME).on('input', '.cl-confirm input', function(){
   var b = q('[data-act="clearyes"]'); if (b) b.disabled = this.value.trim().toLowerCase() != 'clear';
 });
 $(ME).on('keydown', '.cl-confirm input', function(e){ if (e.key == 'Enter') { var b = q('[data-act="clearyes"]'); if (b && !b.disabled) b.click(); } });
-window.addEventListener('resize', function(){ if (S.modal == 'devices' || S.modal == 'about') placePop(); });
+window.addEventListener('resize', function(){ if (S.modal == 'devices' || S.modal == 'about' || NOTES_POPS.indexOf(S.modal) >= 0) placePop(); });
 $(ME).on('submit', 'form[data-form="chat"]', function(e){
   e.preventDefault();
   var c = S.call, inp = q('.cl-chatin'); if (!c || !inp) return;
@@ -1958,6 +2190,7 @@ $(ME).on('keydown', function(e){
     if (c.sheet) { c.sheet = false; renderControls(); renderSheet(); back = '[data-act="more"]'; }
     else if (c.peopleOpen) { c.peopleOpen = false; renderCall(); back = '.cl-ctl [data-act="people"]'; }
     else if (c.chatOpen) { c.chatOpen = false; renderControls(); renderChat(); back = '.cl-ctl [data-act="chat"]'; }
+    else if (c.notesOpen) { c.notesOpen = false; renderCall(); back = '.cl-ctl [data-act="notes"]'; }
     var b = back && (q(back) || q('[data-act="more"]')); if (b) b.focus();
   }
 });
@@ -2003,6 +2236,7 @@ me.ready = function(){
   if (!SECURE) (function wait(n){ if (window.NBSecure) { NBSecure.offer(); renderFoot(); renderMain(); } else if (n > 0) setTimeout(function(){ wait(n - 1); }, 300); })(20);
   renderMain();
   loadSettings();
+  notesProbe();
   if ('Notification' in window && Notification.permission == 'granted') registerWorker();
   loadPeers(function(){ deepLink(); checkHandoff(); poll(); });
   // This device's own id: group calls name everyone by id.
