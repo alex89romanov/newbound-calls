@@ -156,7 +156,8 @@ try {
   await capture(ta, '04-settings');
   await ta.click('[data-act="clear"]'); await sleep(300);
   await capture(ta, '04b-clear-confirm');
-  await ta.click('.cl-modal [data-act="closemodal"].cl-btn');
+  await ta.click('[data-act="clearno"]');
+  await ta.click('.cl-drawer [data-act="closemodal"]');
 
   await selectPeer(tb, A.id);
   await tb.click('[data-act="allow"]');

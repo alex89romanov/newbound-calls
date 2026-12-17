@@ -1483,6 +1483,32 @@ function endCard(c){
 }
 
 // ---------------------------------------------------------------- popups
+// Dialogs (DESIGN.md §X.12): the incoming call is a centred box; Settings and a
+// saved chat open as a right-hand drawer under the header; Devices (in a call)
+// and About open as a popover on their button. One at a time; its button again,
+// ✕ or Escape closes it.
+function drawer(label, title, body){
+  return '<div class="cl-drawer" role="dialog" aria-label="'+esc(label)+'"><div class="cl-dh"><h2>'+title+'</h2><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="cl-db">'+body+'</div></div>';
+}
+function popover(label, body){
+  return '<div class="cl-pop" role="dialog" aria-label="'+esc(label)+'"><div class="cl-dh"><h2>'+esc(label)+'</h2><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="cl-db">'+body+'</div></div>';
+}
+// A popover sits by the button that opened it: under it in the top half of the page, above it in the bottom half.
+function placePop(){
+  var pop = q('.cl-pop'), b = S.modalFrom && ME.contains(S.modalFrom) ? S.modalFrom : null;
+  if (!pop) return;
+  var box = ME.querySelector('.cl').getBoundingClientRect();
+  var br = b ? b.getBoundingClientRect() : null, bar = b && b.closest('.cl-bar');
+  // From the header, a popover opens 8 px under the header, not under the button.
+  var r = br ? { top: br.top, bottom: bar ? bar.getBoundingClientRect().bottom : br.bottom, left: br.left, right: br.right } : { top: box.top + 52, bottom: box.top + 52, left: box.right - 40, right: box.right - 16 };
+  var w = pop.offsetWidth, h = pop.offsetHeight, gap = 8;
+  var left = (r.left + r.right) / 2 > (box.left + box.right) / 2 ? r.right - w : r.left;
+  if (S.modal == 'devices') left = (r.left + r.right) / 2 - w / 2;
+  left = Math.max(box.left + gap, Math.min(left, box.right - w - gap));
+  var top = r.top > box.top + box.height / 2 ? r.top - h - gap : r.bottom + gap;
+  top = Math.max(box.top + gap, Math.min(top, box.bottom - h - gap));
+  pop.style.left = (left - box.left)+'px'; pop.style.top = (top - box.top)+'px';
+}
 function renderModal(){
   var root = q('.cl-modalroot'), h = '';
   if (S.incoming) {
@@ -1497,39 +1523,46 @@ function renderModal(){
       + '</div></div></div>';
     document.title = inc.name+' is calling — Calls';
   }
-  else if (S.modal == 'settings') h = settingsHtml();
-  else if (S.modal == 'clear') {
-    h = '<div class="cl-backdrop" data-act="closemodal"><div class="cl-modal" role="alertdialog" aria-modal="true" aria-label="Clear call history" data-stop><div class="cl-modal-h"><span>Clear call history?</span><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div>'
-      + '<div class="cl-modal-b"><p class="cl-text">Every call in the history on this device, and any saved call chats, will be deleted. This can’t be undone.</p>'
-      + '<div class="cl-actions" style="justify-content:flex-end"><button class="cl-btn" data-act="closemodal">Cancel</button><button class="cl-btn danger" data-act="clearyes">Clear history</button></div></div></div></div>';
-  }
+  else if (S.modal == 'settings') h = drawer('Calls settings', 'Calls settings', settingsHtml());
+  else if (S.modal == 'devices') h = popover('Devices', devicesHtml());
+  else if (S.modal == 'about') h = popover('About Calls', '<p class="cl-text">Audio and video calls with your Newbound peers. The sound, the video and the chat go straight from one browser to the other, encrypted; no company server is in the middle.</p>'
+      + '<p class="cl-text" style="margin-top:8px">Calls ring while Calls is open in a browser tab, or on any Newbound page with call alerts on. Who can call you: the peers you turn on <b>“Can call me”</b> for.</p>');
   else if (S.modal && S.modal.chat) {
-    var x = S.modal.chat;
-    h = '<div class="cl-backdrop" data-act="closemodal"><div class="cl-modal" role="dialog" aria-modal="true" aria-label="Call chat" data-stop><div class="cl-modal-h"><span style="font-size:16px">Chat · '+esc(x.name)+' · '+esc(day(x.start)+' '+clock(x.start))+'</span><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="cl-modal-b"><div class="cl-msgs">';
-    (x.chat || []).forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="--h:'+hueOf(m.from || '')+'">'+(x.grp && !m.me && m.name ? '<div class="cl-msg-w">'+esc(m.name)+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+(m.at ? clock(m.at) : '')+'</div></div>'; });
-    h += '</div></div></div></div>';
+    var x = S.modal.chat, b = '<p class="cl-text">'+esc(day(x.start)+' '+clock(x.start))+'</p><div class="cl-msgs">';
+    (x.chat || []).forEach(function(m){ b += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="--h:'+hueOf(m.from || '')+'">'+(x.grp && !m.me && m.name ? '<div class="cl-msg-w">'+esc(m.name)+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+(m.at ? clock(m.at) : '')+'</div></div>'; });
+    h = drawer('Call chat', 'Chat with '+esc(x.name), b + '</div>');
   }
   if (!S.incoming && S.call && S.call.phase != 'ended') document.title = 'Call with '+S.call.name+' — Calls';
   else if (!S.incoming && !S.call) document.title = 'Calls';
   root.innerHTML = h;
-  if (S.modal == 'settings') fillDevices();
-  var f = root.querySelector('.cl-modal button.good, .cl-modal [data-act="closemodal"].cl-iconbtn, .cl-modal button');
+  // The button that opened a drawer or popover shows its pressed look while it's open.
+  ['settings', 'about'].forEach(function(k){ ME.querySelectorAll('.cl-bar [data-act="'+k+'"]').forEach(function(b){ b.classList.toggle('on', S.modal == k); b.setAttribute('aria-expanded', S.modal == k ? 'true' : 'false'); }); });
+  if (S.modal == 'settings' || S.modal == 'devices') fillDevices();
+  if (S.modal == 'devices' || S.modal == 'about') placePop();
+  if (S.clearing && S.modal == 'settings') { var ci = q('.cl-confirm input'); if (ci) { ci.value = S.clearing.typed || ''; ci.focus(); } return; }
+  var f = root.querySelector('.cl-modal button.primary, .cl-drawer [data-act="closemodal"], .cl-pop [data-act="closemodal"], .cl-modal button');
   if (f) f.focus();
 }
-
+function devFields(){
+  return '<div class="cl-devs">'
+    + '<div class="cl-field"><label class="cl-flabel" for="cl-mic-'+me.UUID+'">Microphone</label><select class="cl-sel" id="cl-mic-'+me.UUID+'" data-dev="mic"></select><div class="cl-meter" aria-hidden="true"><i></i></div></div>'
+    + '<div class="cl-field"><label class="cl-flabel" for="cl-cam-'+me.UUID+'">Camera</label><select class="cl-sel" id="cl-cam-'+me.UUID+'" data-dev="cam"></select></div>'
+    + '<div class="cl-field cl-spkfield"><label class="cl-flabel" for="cl-spk-'+me.UUID+'">Speaker</label><select class="cl-sel" id="cl-spk-'+me.UUID+'" data-dev="spk"></select></div>'
+    + '<div class="cl-field cl-allowdev" hidden><button class="cl-btn" data-act="allowdevices">Show device names</button><div class="cl-text" style="margin-top:8px">The browser asks once before Calls may see your microphone and camera.</div></div>'
+    + '</div>';
+}
+function devicesHtml(){ return devFields(); }
 function settingsHtml(){
-  return '<div class="cl-backdrop" data-act="closemodal"><div class="cl-modal" role="dialog" aria-modal="true" aria-label="Calls settings" data-stop><div class="cl-modal-h"><span>Calls Settings</span><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="cl-modal-b">'
-    + '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Save call chat with call history</div><div class="cl-opt-sub">Kept on this device only. Off: the chat disappears when the call ends.</div></div><button class="cl-sw" role="switch" aria-checked="'+!!S.settings.save_chat+'" data-act="savechat" aria-label="Save call chat with call history"></button></div>'
+  var clearing = S.clearing
+    ? '<div class="cl-confirm" role="group" aria-label="Clear call history"><p class="cl-text">This deletes every call and saved chat on this device, for every peer. It can’t be undone. Type <b>clear</b> to confirm.</p>'
+      + '<input class="cl-input" aria-label="Type clear to confirm" autocomplete="off" spellcheck="false">'
+      + '<div class="cl-confirm-b"><button class="cl-btn quiet" data-act="clearno">Cancel</button><button class="cl-btn danger" data-act="clearyes" disabled>Clear call history</button></div></div>'
+    : '<button class="cl-btn danger" data-act="clear">Clear call history</button>';
+  return '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Save call chat with call history</div><div class="cl-opt-sub">Kept on this device only. Off: the chat disappears when the call ends.</div></div><button class="cl-sw" role="switch" aria-checked="'+!!S.settings.save_chat+'" data-act="savechat" aria-label="Save call chat with call history"></button></div>'
     + '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Ring sound</div><div class="cl-opt-sub">Play a sound for incoming calls.</div></div><button class="cl-sw" role="switch" aria-checked="'+!!S.settings.ring_sound+'" data-act="ringsound" aria-label="Ring sound"></button></div>'
-    + '<div class="cl-devs">'
-    + '<div class="cl-field"><label class="lbl" for="cl-mic-'+me.UUID+'">Microphone</label><select class="cl-sel" id="cl-mic-'+me.UUID+'" data-dev="mic"></select><div class="cl-meter" aria-hidden="true"><i></i></div></div>'
-    + '<div class="cl-field"><label class="lbl" for="cl-cam-'+me.UUID+'">Camera</label><select class="cl-sel" id="cl-cam-'+me.UUID+'" data-dev="cam"></select></div>'
-    + '<div class="cl-field cl-spkfield"><label class="lbl" for="cl-spk-'+me.UUID+'">Speaker</label><select class="cl-sel" id="cl-spk-'+me.UUID+'" data-dev="spk"></select></div>'
-    + '<div class="cl-field cl-allowdev" hidden><button class="cl-btn small" data-act="allowdevices">Show device names</button><div class="cl-text" style="margin-top:6px">The browser asks once before Calls may see your microphone and camera.</div></div>'
-    + '</div>'
-    + '<div class="cl-field"><span class="lbl">Who can call me</span><div class="cl-text">Peers in your <b>Calls</b> group. Change it per peer with “Can call me”, or in <a class="cl-link" href="../security/index.html">Security</a>.</div></div>'
-    + '<div class="cl-field" style="margin-top:24px"><button class="cl-btn text-danger" data-act="clear">Clear call history</button></div>'
-    + '</div></div></div>';
+    + devFields()
+    + '<div class="cl-sect"><span class="lbl">Who can call me</span><div class="cl-text">Peers in your <b>Calls</b> group. Change it per peer with “Can call me”, or in <a class="cl-link" href="../security/index.html">Security</a>.</div></div>'
+    + '<div class="cl-sect"><span class="lbl">Call history</span>'+clearing+'</div>';
 }
 
 // ---- devices: names, choice (per browser), mic level, live switch in a call
@@ -1578,7 +1611,7 @@ function previewMic(){
     })();
   };
   if (live) go(live, false);
-  else navigator.mediaDevices.getUserMedia(constraints(false)).then(function(s){ if (S.modal == 'settings') go(s, true); else stopStream(s); }).catch(function(){});
+  else navigator.mediaDevices.getUserMedia(constraints(false)).then(function(s){ if (S.modal == 'settings' || S.modal == 'devices') go(s, true); else stopStream(s); }).catch(function(){});
 }
 function stopPreview(){
   if (!PREVIEW) return;
@@ -1824,6 +1857,8 @@ function busyNow(){ return !!(S.incoming || (S.call && S.call.phase != 'ended'))
 
 // ---------------------------------------------------------------- input
 $(ME).on('click', function(e){
+  // A click outside an open popover closes it (and still does what it was for).
+  if ((S.modal == 'about' || S.modal == 'devices') && !e.target.closest('.cl-pop') && !e.target.closest('[data-act="settings"],[data-act="about"],[data-act="more"]')) { S.modal = null; stopPreview(); renderModal(); }
   var t = e.target.closest('[data-sel],[data-call],[data-act],[data-chat]');
   if (!t || !ME.contains(t)) return;
   var d = t.dataset;
@@ -1837,8 +1872,17 @@ $(ME).on('click', function(e){
     case 'back': S.sel = null; renderList(); renderMain(); break;
     case 'recheck': checkPeer(S.sel); break;
     case 'secure': if (window.NBSecure) NBSecure.offer({ force: true }); break;
-    case 'settings': if (S.call && S.call.sheet) { S.call.sheet = false; renderControls(); renderSheet(); } S.modal = 'settings'; loadSettings(); renderModal(); break;
-    case 'closemodal': S.modal = null; stopPreview(); renderModal(); break;
+    case 'settings':
+      // In a call, Devices opens just the devices as a popover; otherwise ⚙ opens the Settings drawer. Its button again closes it.
+      if (S.call && S.call.sheet) { S.call.sheet = false; renderControls(); renderSheet(); }
+      var want = S.call && S.call.phase != 'ended' ? 'devices' : 'settings';
+      stopPreview(); S.clearing = null;
+      if (S.modal == want) { S.modal = null; renderModal(); break; }
+      S.modal = want; S.modalFrom = want == 'devices' ? (q('.cl-ctl [data-act="settings"]') || q('.cl-ctl [data-act="more"]')) : t;
+      if (want == 'settings') loadSettings();
+      renderModal(); break;
+    case 'about': S.clearing = null; stopPreview(); S.modal = S.modal == 'about' ? null : 'about'; S.modalFrom = t; renderModal(); break;
+    case 'closemodal': S.modal = null; S.clearing = null; stopPreview(); renderModal(); break;
     case 'allow':
       var p = peerById(S.sel); if (!p || p.admin) break;
       var want = !p.allow; p.allow = want; renderMain();
@@ -1850,8 +1894,11 @@ $(ME).on('click', function(e){
       navigator.mediaDevices.getUserMedia({ audio: true, video: true }).catch(function(){ return navigator.mediaDevices.getUserMedia({ audio: true }); })
         .then(function(s){ stopStream(s); fillDevices(); }).catch(function(){});
       break;
-    case 'clear': S.modal = 'clear'; stopPreview(); renderModal(); break;
-    case 'clearyes': send_clear_history(function(){ S.modal = null; renderModal(); loadPeers(); if (S.sel) loadHistory(); }); break;
+    case 'clear': S.clearing = { typed: '' }; renderModal(); break;
+    case 'clearno': S.clearing = null; renderModal(); var cb = q('[data-act="clear"]'); if (cb) cb.focus(); break;
+    case 'clearyes':
+      if (!S.clearing || S.clearing.typed.trim().toLowerCase() != 'clear') break;
+      send_clear_history(function(){ S.clearing = null; renderModal(); loadPeers(); if (S.sel) loadHistory(); }); break;
     case 'alerts': if ('Notification' in window) Notification.requestPermission().then(function(p){ if (p == 'granted') registerWorker(); renderFoot(); }); break;
     case 'mic': if (S.call && S.call.stream) { S.call.mic = !S.call.mic; S.call.stream.getAudioTracks().forEach(function(t){ t.enabled = S.call.mic; }); sendState(S.call); renderControls(); } break;
     case 'cam': if (S.call && S.call.stream) { S.call.cam = !S.call.cam; S.call.stream.getVideoTracks().forEach(function(t){ t.enabled = S.call.cam; }); sendState(S.call); renderCall(); } break;
@@ -1877,6 +1924,14 @@ function set(key){
   send_set_setting(key, v, function(r){ if (ok(r) && r.data) S.settings = r.data; renderModal(); if (S.call) renderChat(); });
 }
 $(ME).on('change', 'select[data-dev]', function(){ switchDevice(this.dataset.dev, this.value); });
+// Clear call history: the button wakes up once the field says "clear".
+$(ME).on('input', '.cl-confirm input', function(){
+  if (!S.clearing) return;
+  S.clearing.typed = this.value;
+  var b = q('[data-act="clearyes"]'); if (b) b.disabled = this.value.trim().toLowerCase() != 'clear';
+});
+$(ME).on('keydown', '.cl-confirm input', function(e){ if (e.key == 'Enter') { var b = q('[data-act="clearyes"]'); if (b && !b.disabled) b.click(); } });
+window.addEventListener('resize', function(){ if (S.modal == 'devices' || S.modal == 'about') placePop(); });
 $(ME).on('submit', 'form[data-form="chat"]', function(e){
   e.preventDefault();
   var c = S.call, inp = q('.cl-chatin'); if (!c || !inp) return;
@@ -1891,7 +1946,10 @@ $(ME).on('submit', 'form[data-form="chat"]', function(e){
 });
 $(ME).on('keydown', function(e){
   if (e.key == 'Enter' && e.target.matches && e.target.matches('.cl-row')) { e.preventDefault(); e.target.click(); }
-  if (e.key == 'Escape' && S.modal) { S.modal = null; stopPreview(); renderModal(); }
+  if (e.key == 'Escape' && S.modal) {
+    var from = S.modal == 'settings' || S.modal == 'about' ? q('.cl-bar [data-act="'+S.modal+'"]') : null;
+    S.modal = null; S.clearing = null; stopPreview(); renderModal(); if (from) from.focus();
+  }
   else if (e.key == 'Escape' && S.call && S.call.phase != 'ended') {
     // Esc closes what's open over the call (More, then People, then Chat), and the keyboard goes back to its button.
     var c = S.call, back = null;
@@ -1936,6 +1994,7 @@ ME.CALLS = S;
 me.ready = function(){
   q('.cl-gear').innerHTML = ic('gear');
   q('.cl-home').innerHTML = ic('home');
+  q('.cl-help').innerHTML = ic('help');
   renderFoot();
   // ⌂ mounts NBSecure alongside this page: once it's there, offer the secure
   // address (it stays away after “Not now”) and show the buttons.

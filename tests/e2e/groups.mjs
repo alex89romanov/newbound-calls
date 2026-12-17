@@ -329,9 +329,9 @@ async function main() {
     await selectPeer(tc, A.id);
     await until('View chat', () => tc.eval(`!!${ROOT}.querySelector('.cl-h-chat')`), 10000);
     await tc.click('.cl-h-chat');
-    await until('the chat with names', async () => JSON.stringify(await tc.eval(`Array.from(${ROOT}.querySelectorAll('.cl-modal .cl-msg-w')).map(function(e){return e.textContent})`)) == JSON.stringify([A.name, B.name]), 5000);
+    await until('the chat with names', async () => JSON.stringify(await tc.eval(`Array.from(${ROOT}.querySelectorAll('.cl-drawer .cl-msg-w')).map(function(e){return e.textContent})`)) == JSON.stringify([A.name, B.name]), 5000);
     await shot(tc, 'G09-c-saved-chat');
-    await tc.click('.cl-modal [data-act="closemodal"]');
+    await tc.click('.cl-drawer [data-act="closemodal"]');
   });
 
   await test('G10 late answers about someone who left: b and c carry on (one used to end b\'s call)', async () => {
