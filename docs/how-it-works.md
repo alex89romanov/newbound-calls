@@ -144,9 +144,9 @@ Calls doesn't take notes itself. The note-taker's device does the work through t
 
 The text the pages show about where the work happens comes from the add-on's `model`. When `online` is true, the request names the service and says the text of the call is sent there.
 
-## The page (DESIGN.md v1.1)
+## The page (DESIGN.md v1.5)
 
-Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it (0 issues today; 7 lines marked `design-ok`, 3 of them the avatar colours that move to `--avatar-N` once mraiser/newbound#95 ships).
+Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it. Calls was built to v1.1. Under v1.5 the check finds 20 issues, all from rules v1.4 added: 13 focus styles that show the hover look with no amber ring, 3 dialogs with no phone sheet, the call banner floating over the call, and the app page with no doctype, no `lang` and zoom blocked. `docs/design-audit.md` lists them; they get fixed in Calls' own redesign PR. 7 lines are marked `design-ok`, 3 of them the avatar colours, which can move to the `--avatar-N` tokens now that mraiser/newbound#95 has shipped.
 
 - One header over the list and the page: ⌂, **Calls**, then the open peer (`Calls ▸ marc-laptop`, with **Calls** the way back), and ⚙ and **?** on the right. Calls draws it itself until the shared `app:header` exists.
 - The list is 280 px of 40 px rows; under 760 px it is the first page and a peer opens full screen.

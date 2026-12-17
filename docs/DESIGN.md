@@ -1,8 +1,8 @@
-> **Pinned copy.** This is `docs/design/DESIGN.md` from [mraiser/newbound](https://github.com/mraiser/newbound/blob/82261bc636d23587c56b138d8224a3cc728a7708/docs/design/DESIGN.md) at commit `82261bc636d23587c56b138d8224a3cc728a7708`. Don't edit it here. Change it upstream, copy it again and move the pin in all three files (`docs/DESIGN.md`, `docs/bench.md`, `docs/icons.md`). `tools/design_check.py` reads its numbers.
+> **Pinned copy.** This is `docs/design/DESIGN.md` from [mraiser/newbound](https://github.com/mraiser/newbound/blob/41a1d33b0c095eaae44a2e9e2add602dd85f95b7/docs/design/DESIGN.md) at commit `41a1d33b0c095eaae44a2e9e2add602dd85f95b7` (guide v1.5, PR #100). Don't edit it here. Change it upstream, copy it again and move the pin in all three files (`docs/DESIGN.md`, `docs/bench.md`, `docs/icons.md`). `tools/design_check.py` reads its numbers.
 
 # Newbound platform design spec
 
-**v1.1 · 2026-12-17 · decided by Alex (UI owner)**
+**v1.5 · 2026-12-18 · decided by Alex (UI owner)**
 
 This is Newbound's design standard: what we build and what we ship. Anyone running Newbound can restyle their own install however they like; this is the default.
 
@@ -13,7 +13,7 @@ It extends [`bench.md`](bench.md), the *Shelf & Bench — Frontend Design Specif
 - The bench spec covers Development only. This adds **Part X: every app**, so all 12 apps share one header, one stylesheet and one set of components.
 - Everything in Part X is decided: the doc *Newbound UI and brand spec: decisions* (2026-12-16/17) and three rounds of mockups. Nothing is left marked Proposed.
 - Nine places change the bench spec on purpose. They're listed first.
-- **Marc's concerns are left alone:** the Dev app's UI isn't changed, the 3D apps stay 3D, and the Newbound green and the spheres aren't touched.
+- **Marc's concerns are left alone:** the Dev app's UI isn't changed, the 3D apps stay 3D, and the spheres aren't touched. The Newbound greens are set for the icons only (§X.7).
 - The code follows in small PRs, one phase each (§X.15).
 
 ## What changes in the bench spec
@@ -26,7 +26,7 @@ It extends [`bench.md`](bench.md), the *Shelf & Bench — Frontend Design Specif
 | 3.2 | "No left sidebar" | Stays for Dev's Bench. Other apps may have a side list below the header (§X.4). | Files, Calls, Peerchat and Agent are list-and-detail apps |
 | 5.3 | System stacks only, no webfont; display face is the Futura stack, weight 500 | Fonts may ship from the store (Newbound Mono already does). Display face: **Newbound Sans**, a font we make. Until it ships: system sans 16/500. Mono labels 11 px instead of 10. | The Futura stack looks different on every OS, and plain sans on a Pi. 10 px labels are hard to read. |
 | 5.4 | No native `<select>` | Native `<select>` is allowed | Already themed dark by `color-scheme`, and accessible on every OS for free |
-| 5.4 / 5.7 | 2 px amber focus ring on everything | The main button fills amber with the ring. Everything else you can click (buttons, icon buttons, tabs, the Show details switch, list rows) shows its hover look, no ring. Text fields keep the amber ring. | Alex tried both live and picked this (2026-12-17). See the note in §X.10. |
+| 5.4 / 5.7 | 2 px amber focus ring on everything | The ring is for the **keyboard only** (`:focus-visible`): Tab shows a 2 px amber ring on everything you can click, and the main button also fills amber. A mouse click shows no ring. Text fields keep the ring on click too. | A click leaving a ring looked noisy. The first fix, the hover look (2026-12-17), is 1.11:1 and fails WCAG; keyboard-only keeps clicks clean and passes (7.6:1). Alex, 2026-12-18. |
 | 5.5 vs 5.3 | Lowercase mono labels (§5.5) vs uppercase mono labels (§5.3) | Sentence case for titles, buttons, tabs and dialogs. UPPERCASE only for small mono section labels. Lowercase for platform object names. | The two sections contradicted each other. Sentence case is what Google and Microsoft use. |
 | 5.2 | `--danger` for destructive actions | Add `--danger-text: #E08585` for red text. `--text-faint` only for disabled states and decoration, never readable text. | `--danger` is 3.6:1 as text and `--text-faint` is 3.0:1; both fail AA |
 
@@ -88,6 +88,7 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - 280 px wide, `--panel`, 1 px `--line` on its right.
 - A search field on top if the list can grow long.
 - Rows are 40 px. The selected row gets `--panel-2` and a 2 px amber bar on its left edge.
+- **Chat lists** (Peerchat) use 56 px rows on two lines: a 36 px avatar, the name over the last message, and the time over the unread count at the right. The last message is what people scan a chat list for.
 - Section labels are small UPPERCASE mono (§X.9).
 - Row layout (already shared by Files, Calls and Peerchat): status dot, name, meta in `--text-dim`, time in mono at the right.
 - **Phones (under 760 px):** the list becomes the app's first page. Tapping an item opens it full screen, and the path is the way back: `⌂ Peerchat ▸ Marc`.
@@ -109,8 +110,20 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 ### X.6 Full-screen 3D apps
 
 - **Atlas:** the standard header and side list, **see-through** over the map: `--glass` with a 14 px blur, and a `--glass-edge` border instead of `--line`. The map fills the whole window behind them.
-- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Show details, ⚙ and `?` float top-right, in exactly the spots they have in a normal header. Each group sits on a small see-through plate, the same material as Atlas's bars.
+- **Peers:** fully 3D, no bar. ⌂ + title float top-left, and Show details, ⚙ and `?` float top-right, in exactly the spots they have in a normal header. Each group sits on a small see-through plate, the same material as Atlas's bars. After the title comes a pill with the online count, "● 3 of 6 online" (§X.14 pill): it's about the whole app, so it sits with the app's name, not with the controls on the right.
 - Browsers without `backdrop-filter` get solid `--panel` plates (`@supports not (backdrop-filter: blur(1px))`).
+- **Peers canvas:** pure black (`--canvas-3d`, `#000000`) with the floor grid in Newbound dark green (`--grid-3d`, `#4B8C2A`). It's the one place black is allowed (§X.7): on graphite the scene looked washed out. Atlas's map keeps its own look.
+- **Moons (Peers):** small spheres round a peer's orb, one for each add-on that has something to show.
+  - Each kind has its own colour from the icon palette, never amber: Alerts coral `#E2725B`, Chats blue `#56A3D9`, Camera raspberry `#E4567A`, Fillmore violet `#A78BDA`, Files mint `#38EF7D`.
+  - The **number is big**, on the moon, in dark ink (`--ground`): 4.9–11.5:1 on those colours. No outline, no white.
+  - A **corner badge** says what the number counts: a dark circle with a thin ring, and the add-on's icon in the moon's colour, so colour is never the only signal. It turns `--danger-text` when the moon needs attention (low disk).
+  - A recording camera shows a light dot instead of a number. "Not shared" (lock) and "+N" (more) moons are grey stone.
+  - Orbs, their labels and the Nebula lines are Marc's and don't change.
+- **This device (Peers):** a card bottom-left on the glass plate, 380 px wide in both states so it never jumps.
+  - **By default, values only:** the device name (20/500 in `--this-device`, lime, 7.9:1 on the plate), the device ID right under it (13 px mono, `--text-dim`, with a copy button), then each address on its own line, the ports as "4243 · 5773", and three icon buttons: My code, Add device, Update all. Hovering a value names it.
+  - **With Show details:** the same card gains its titles: "This device" above the name, "ID" before the ID, "Home network", "Nebula" and "Ports" before the values, and the words on the three buttons.
+  - "Home network" is the LAN address; "Nebula" shows only when the device is on a Nebula network. Docker and link-local addresses aren't shown.
+  - The online count is not on the card (see the title pill above).
 
 ### X.7 Colour
 
@@ -118,8 +131,10 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - **Add** these, so no app needs a raw value: `--on-accent: #1A1408` (text on amber), `--accent-tint: rgba(240,166,60,.10)` and `--danger-tint: rgba(193,90,90,.12)` (hovers), `--glass: rgba(31,36,42,.62)` and `--glass-edge: rgba(255,255,255,.07)` (§X.6).
 - **Add** `--danger-text: #E08585` (5.85:1 on `--panel`) for error messages and danger button labels. `--danger` stays for outlines and fills.
 - `--text-faint` is for disabled states, dividers and decoration only. Readable text uses `--text-dim` or brighter. Placeholders use `--text-dim`.
+- **Wallpapers** that ship with an app (Peerchat's Dusk, Lake and Pine) are pictures, like a photo, and keep their own colours. Everything drawn on top of them uses tokens and the glass plate.
 - **Paper** (`--paper`, `--ink`) is only for the user's own content: Dev's control cards, file previews, flow nodes. Everything else is graphite.
-- No pure black: canvases and video backgrounds use `--ground`.
+- No pure black, except the Peers canvas (§X.6): other canvases and video backgrounds use `--ground`.
+- **Add** `--canvas-3d: #000000` and `--grid-3d: #4B8C2A` for the Peers scene, `--this-device: #83BC00` for your own device's name in Peers, and the five moon colours as `--moon-alerts`, `--moon-chats`, `--moon-camera`, `--moon-fillmore`, `--moon-files` (§X.6).
 - **Avatar colours:** eight muted pairs, a circle colour and a name colour, kept away from amber (selection) and red (danger). A person's colour is a hash of their peer id, mod 8. Only avatars and the sender's name in a group chat use them. Initials on the circle (`--text`) are 5.4–7.6:1; names on `--panel`/`--panel-2` are 5.0–9.3:1.
 
   | Token | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
@@ -127,8 +142,9 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
   | `--avatar-N` (circle) | `#3C4C5D` | `#3C3E5D` | `#4A3C5D` | `#5D3C5B` | `#5D3C44` | `#5D423C` | `#3C5D3C` | `#3C5D55` |
   | `--avatar-N-text` (name) | `#90B2D5` | `#9096D5` | `#AD90D5` | `#D590CF` | `#D590A1` | `#D59E90` | `#90D590` | `#90D5C4` |
 
-- The favicon stays the 2023 green N for now. It's the one allowed exception to the palette.
-- **The Newbound green and the spheres** are Marc's. Their place in the palette is still to be discussed with him; until then nothing here changes them.
+- **The Newbound greens** are dark green `#4B8C2A` and lime `#83BC00`, the 2023 brand colours. They belong to the icons: Development, Peers, Security and Terminal are dark green; Agent and Browser are lime on graphite and dark green on paper; the two Newbound marks use both ([`icons.md`](icons.md) v1.3). Decided by Alex on 2026-12-18; Marc may still change it. In the interface they are not tokens, except two places in Peers: the floor grid (`--grid-3d`) and your own device's name (`--this-device`, lime, meaning "this one is you"). A green state (online, success) still uses `--good`.
+- The favicon stays the 2023 `favicon.ico` until one of the two Newbound marks in `icons.md` is picked to replace it.
+- **The spheres** are Marc's; nothing here changes them.
 
 ### X.8 Type
 
@@ -142,7 +158,8 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 - `body` sets the font in both `app.tokens` and `app.ui`, so nothing falls back to Times New Roman. Buttons and form fields inherit it, so nothing renders in Arial.
 - **Size scale:** 11, 13, 14, 16, 20, 26 px, and no others (today there are 15). 11 for mono labels; 13 for buttons, fields, labels, list rows and help text (colour tells labels and help apart); 14 for body and tabs; 16 for app and drawer titles; 20 for a page heading; 26 for the wordmark.
 - **Weights:** 400 and 500, and no others. The one exception is bold that people write themselves (`<strong>` in chat messages, docs and notes), which uses 700. Names, titles and counts use 500, never 600 or 700.
-- **Avatar initials** are the one text off the size scale: they're part of the picture, sized to the circle at 40% of its height (the circle is a size container, the initials `font-size: 40cqh`), Newbound Sans 500.
+- **Avatar initials** are off the size scale: they're part of the picture, sized to the circle at 40% of its height (the circle is a size container, the initials `font-size: 40cqh`), Newbound Sans 500.
+- **Big emoji:** a message that is only emoji (up to three) shows them at 48 px. Like avatar initials they're a picture, not text, and the only other size off the scale.
 - The bench rule holds: things that *name* a platform object are mono; things that *explain* are sans.
 - **Newbound Sans:** made with ChatGPT, the way Newbound Mono was made, and shipped from the store so it looks the same on Linux, macOS, Windows and a Pi. Three files: Regular (400) and Medium (500) for the UI, Bold (700) for people's own bold text, all with accented Latin letters. Its licence is decided together with Newbound Mono's, which is still TBD.
 
@@ -160,22 +177,23 @@ For list-and-detail apps: Files, Calls, Peerchat and Agent. Atlas's layers list 
 | Kind | Normal | Hover | Keyboard focus | Disabled |
 |---|---|---|---|---|
 | **Main** | amber outline, amber text | faint amber tint | amber fill, dark text, 2 px amber ring | faded outline (45%) |
-| **Secondary** | `--panel-2` fill, `--line` border | `--panel-3` | same as hover | 45% |
-| **Quiet** | text in `--text-dim`, no border | `--text`, `--panel-2` fill | same as hover | 45% |
-| **Danger** | `--danger` outline, `--danger-text` label | faint red tint | same as hover | 45% |
+| **Secondary** | `--panel-2` fill, `--line` border | `--panel-3` | 2 px amber ring | 45% |
+| **Quiet** | text in `--text-dim`, no border | `--text`, `--panel-2` fill | 2 px amber ring | 45% |
+| **Danger** | `--danger` outline, `--danger-text` label | faint red tint | 2 px amber ring | 45% |
 
-- All buttons: 32 px tall, 14 px side padding, 8 px corners, 13/500 in the body font.
+- All buttons: 32 px tall, 14 px side padding, 8 px corners, 13/500 in the body font. The 14 px is on purpose: it's the one padding off the spacing scale (§X.14).
 - At most one main button per screen or dialog, on the right.
 - Danger follows bench §5.6, with its label in the body font, sentence case, like every button: never next to the main button, and an inline type-the-name confirm, not a pop-up.
-- **Icon buttons** (⌂, ⚙, `?`, ✕) are buttons too: on focus they show their hover look.
-- **Focus, everywhere except text fields:** tabs, the Show details switch and list rows also show their hover look on focus, like the buttons. A focused row and the selected row are both `--panel-2`; only the selected row's amber bar tells them apart. Hover only changes the grey slightly (`--panel-2` → `--panel-3` is 1.12:1), so keyboard users get less to go on than WCAG asks for. It was chosen after trying both side by side. If it proves hard to follow in real use, the fallback is a thin white ring (`--text`), not amber, so a focused "Cancel" never looks like a main button.
+- **Icon buttons** (⌂, ⚙, `?`, ✕) are buttons too, with the same focus ring.
+- **Focus is for the keyboard.** Buttons, icon buttons, tabs, the Show details switch and list rows get a 2 px amber ring on `:focus-visible` only, 2 px outside buttons and the switch, inside tabs and list rows (they fill their bar); a mouse click shows none. The ring says where the keyboard is; the main button's amber fill says what Enter does. 7.6:1 on `--panel`. A white ring was the other candidate (15.6:1); amber keeps one colour for "you can act here".
 
 ### X.11 Forms
 
 - Fields: 32 px tall, `--ground` fill, 1 px `--line`, 8 px corners, 13 px text.
 - The label sits above the field in 13 px `--text-dim`, with help text under it in 13 px `--text-dim`.
 - Native `<select>` is allowed. Native date and colour pickers stay banned (bench §5.4).
-- Fields keep the 2 px amber focus ring.
+- Fields keep the 2 px amber focus ring, on click too.
+- **Rules a value must follow** ("lowercase letters, digits and _ only") are a help line under the field, always shown and linked with `aria-describedby`. Never only in the placeholder (it vanishes as you type) and never behind Show details. An error message points at the same line.
 
 ### X.12 Dialogs and settings
 
@@ -191,20 +209,22 @@ Which kind to use depends on the size of the content:
 - Every one has a sentence-case title ("Camera settings"), ✕ at the top right, and closes with Escape.
 - Footer: Cancel and Save at the right. Settings that apply instantly have no footer.
 - Popovers and drawers float, so they get a shadow (§X.14).
+- **Phones (under 760 px):** every popover, drawer and dialog opens as a full-width sheet from the bottom, title and ✕ on top, like the side list becoming the first page (§X.4). Nothing runs off the screen.
+- **Banners** ("Get alerts on this device?") sit in the page, right under the header, and push the content down. They never float over controls, so Tab never lands on something hidden.
 
 ### X.13 Show details and help
 
-- **Show details** is P5's mechanism: one switch in the header that reveals help text and technical names across the app. "Show help" and "Show config keys" are renamed to it.
+- **Show details** is P5's mechanism: one switch in the header that reveals help text and technical names across the app. "Show help" and "Show config keys" are renamed to it. It hides only explanations; rules you need to fill something in are always shown (§X.11).
 - **`?`** opens the app's docs page. The product docs project gives each app one page. Until a page exists, `?` opens the app's description.
 
 ### X.14 Shape and depth
 
 - **Corners:** 8 px for controls (buttons, fields, tags), 10 px for cards, panels and dialogs. App tiles keep 25% (the icon system). Status dots and pills are fully round. `app.ui`'s 3/6/12 px radii change to match.
-- **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on. This is [`icons.md`](icons.md) v1.1.
+- **App tiles are see-through:** no plate fill, just the 1 px outline, so a tile takes the colour of whatever it sits on ([`icons.md`](icons.md)). The outline is `#3B4550` on graphite and `#D9D2C4` on paper. Those two live in the icon files, not in `app.tokens`, because an icon shown with `<img>` can't read tokens.
 - **Depth:** graphite panels get a 1 px `--line`, no shadow. Popovers and menus get the line plus `0 12px 32px rgba(0,0,0,.6)`. Drawers get the heaviest, `-18px 0 40px rgba(0,0,0,.55)`. Paper cards get the bench spec's `0 6px 22px rgba(0,0,0,.45)`. This follows bench §5.4; the old `app.ui` "no shadows" note is corrected.
 - **Badges and pills** are fully round (`999px`) with a fixed height and padding on the sides only, so the text is centred by the height, not by padding: **count** 18 px tall, 4 px sides, 11/500; **pill** 24 px, 8 px sides, 13; **banner** 32 px, 12 px sides, 13. A red count is `--danger-text` on `--danger-tint` with a 1 px `--danger` outline (5.2:1), not white on red.
 - **Text over video and images:** no text shadows. Labels sit on the glass plate (`--glass`, 1 px `--glass-edge`, 14 px blur, §X.6). A bar along the top or bottom of a video fades from `--ground` to clear: `linear-gradient(color-mix(in srgb, var(--ground) 85%, transparent), transparent)`.
-- **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px. 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
+- **Spacing:** every gap, margin and padding is one of 4, 8, 12, 16, 24, 32 px, except a button's 14 px side padding (§X.10). 4 keeps a label tight on its field; 12 is for the header and footers. Today 10, 14 and 18 px appear too, from hand-written CSS.
 
 ### X.15 Code: one stylesheet, one header
 
@@ -215,20 +235,32 @@ Which kind to use depends on the size of the content:
 
 **Phases** (each its own PR, on a branch, merged only with Marc's OK):
 
+0. **Page template**, first and small: a doctype on every page (out of quirks mode, then a look over every app, since layouts can shift a pixel or two), `lang="en"`, and pinch-zoom allowed again (no `maximum-scale=1`). It has no app to ride along with (§X.16).
 1. **Tokens:** body and button fonts, `--danger-text` and the other new tokens (§X.7), radii, the faint-grey uses, `app.ui`'s shadow note.
 2. **Shared header:** `app:header`, with ⌂, title, path/tabs, page action, search, Show details, ⚙, `?`. Try it on one app (Security).
 3. **App by app** onto the header and `app.tokens` + `app.ui`: Applications, Camera, Automations, Nebula, Files, Calls, Peerchat, Agent, then Atlas and Peers (the 3D variants). **Dev is left as it is for now** (Marc's area).
 4. **Login** wordmark.
 5. **Newbound Sans:** shipped (PR #89).
 
-Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Calls, Camera, Files and Nebula become see-through (icons v1.1), Peers' lime `#83BC00` and black canvases, Dev's title weight, the shared fallback tile for Atlas and Peerchat, and the `#3B4550` tile edge.
+Plain fixes ride along in the phase that touches each file: the opaque tile plates in Agent, Calls, Camera, Files and Nebula become see-through (icons v1.1), Dev's title weight, and the shared fallback tile for Atlas and Peerchat (both have their own icons now, `icons.md`).
 
-### X.16 Open
+### X.16 Accessibility
+
+Each rule rides along in the phase that touches the page (§X.15), and the design check learns it so it doesn't come back. The aim is WCAG 2.2 AA.
+
+- **Structure:** the app title in the header is the page's `h1`; section titles ("Users", "Groups") are `h2`, not styled text. The content sits in `<main>`, the header in `<header>`, a side list in `<nav>`.
+- **Page template:** doctype, `lang`, zoom allowed (phase 0).
+- **Images:** every picture that means something has alt text; decorative ones and app tiles next to their name get `alt=""`.
+- **Focus:** the keyboard ring (§X.10). **Field rules:** always shown (§X.11). **Banners** never cover controls, and **dialogs** become sheets on phones (§X.12).
+- **Colour is never the only signal:** a status dot has a word, a moon has its icon (§X.6), a red count is also a number.
+- **Contrast:** text 4.5:1, large text and the parts of a control 3:1. `--text-faint` is never readable text (§X.7).
+
+### X.17 Open
 
 - **Font licence** for Newbound Mono and Newbound Sans: TBD (Newbound LLC).
-- **The Newbound green and the spheres:** to discuss with Marc (§X.7).
+- **The spheres:** Marc's (§X.7).
 - **The rename's details:** Marc (§X.9).
 
 ---
 
-*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17.*
+*History: decided by Alex on 2026-12-16/17, from a 22-row decisions doc, three rounds of mockups and three audits of all 12 apps (an inventory, a brand check and a UI audit). v1.1 adds six rules the design check needed (weights, avatar colours and initials, badges, text over video, no backup colours), decided by Alex on 2026-12-17. v1.2 adds three rules from bringing Peerchat onto the standard (chat rows, big emoji, wallpapers) and says plainly that the button padding is the one off the spacing scale, decided by Alex on 2026-12-17. v1.3 takes in the icon kit's 1.4.0 release through `icons.md` v1.2: the Newbound greens on the core apps, the icon colour families and the two Newbound marks, while tiles stay see-through, decided by Alex on 2026-12-18. v1.4 brings the Peers moons back to colour ("Before, fixed"), puts the Peers scene on black with a green grid, moves focus to a keyboard-only amber ring (the hover look failed WCAG), and adds the accessibility section from the Dec 18 re-scan: field rules always shown, banners in the page, sheets on phones, the page template first; decided by Alex on 2026-12-18. v1.5 takes in icon kit 1.5.1 through `icons.md` v1.3: the kit's tiles are see-through themselves and Calls has its icon, and adds the Peers "this device" card (values first, titles with Show details, the name in lime, the online count next to the title), on 2026-12-18.*
