@@ -13,7 +13,10 @@
     python3 tools/docs_check.py --detector <avoid-ai-writing>/skills/avoid-ai-writing/scripts/detect.js
     python3 tools/docs_check.py --all ...      every page, no base needed
 
-Exit code 1 when a check fails. Needs git, and node for the prose check.
+Usually run through tools/check.py, which also runs the design check and
+finds the detector. Exit code 1 when a check fails. Needs git, and node for
+the prose check. --no-slop skips only the detector score, with a warning
+(for the pre-push hook on a machine without node or the pinned detector).
 """
 import argparse
 import json
@@ -128,12 +131,16 @@ def check_ids(rep, base):
     rep.ok("%d features, %d covered by a named test" % (len(seen), mapped))
 
 
-def check_prose(rep, pages, detector):
+def check_prose(rep, pages, detector, no_slop=None):
+    if pages and not detector and no_slop:
+        rep.warn("anti-slop score skipped: %s. Em dashes are still checked, and CI runs the score" % no_slop)
     for page in pages:
         text = Path(page).read_text(encoding="utf-8")
         dashes = text.count("—")
         if dashes:
             rep.error("%d em dash%s. Use a period, comma or colon" % (dashes, "" if dashes == 1 else "es"), page)
+        if not detector and no_slop:
+            continue
         if not detector:
             rep.error("no detector given, so the anti-slop check didn't run (see docs/VOICE.md)", page)
             continue
@@ -176,6 +183,7 @@ def main():
     ap.add_argument("--base", default="origin/main", help="branch to compare with (default origin/main)")
     ap.add_argument("--all", action="store_true", help="check every page; skip the code-without-docs check")
     ap.add_argument("--detector", default=os.environ.get("AAW_DETECT"), help="path to avoid-ai-writing's detect.js")
+    ap.add_argument("--no-slop", metavar="REASON", help="skip the detector score with this warning instead of failing")
     args = ap.parse_args()
 
     os.chdir(git("rev-parse", "--show-toplevel").strip())
@@ -191,7 +199,7 @@ def main():
 
     check_ids(rep, base)
     pages = PROSE if args.all else [p for p in PROSE if p in changed]
-    check_prose(rep, [p for p in pages if Path(p).exists()], args.detector)
+    check_prose(rep, [p for p in pages if Path(p).exists()], args.detector, args.no_slop)
     if base:
         check_code_without_docs(rep, changed, os.environ.get("PR_BODY", ""))
 
