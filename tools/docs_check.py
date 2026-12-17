@@ -168,10 +168,10 @@ def check_code_without_docs(rep, changed, body):
         rep.ok("code and docs changed together")
         return
     if OPT_OUT.search(body or ""):
-        rep.ok("code changed; the pull request says the docs need no update")
+        rep.ok("code changed; the pull request or a commit says the docs need no update")
         return
     msg = ("%d code file%s changed but %s and %s didn't. Update them, or add a line "
-           "\"Docs: not needed (reason)\" to the pull request" % (len(code), "" if len(code) == 1 else "s", GUIDE, HOW))
+           "\"Docs: not needed (reason)\" to the pull request or a commit message" % (len(code), "" if len(code) == 1 else "s", GUIDE, HOW))
     if os.environ.get("DOCS_STRICT") == "1":
         rep.error(msg)
     else:

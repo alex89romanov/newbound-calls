@@ -105,7 +105,7 @@ def main():
 
     docs = [sys.executable, "tools/docs_check.py"] + (["--all"] if args.all else ["--base", args.base])
     if IN_CI and os.environ.get("AAW_REF") and os.environ["AAW_REF"] != AAW_REF:
-        print("error: AAW_REF in %s (%s) and in tools/check.py (%s) differ. Move both together"
+        print("::error::AAW_REF in %s (%s) and in tools/check.py (%s) differ. Move both together"
               % (WORKFLOW, os.environ["AAW_REF"][:12], AAW_REF[:12]))
         failed = True
     detector, why = find_detector(args.detector)
