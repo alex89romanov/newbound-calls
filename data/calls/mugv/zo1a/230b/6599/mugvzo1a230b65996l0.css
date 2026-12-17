@@ -3,13 +3,18 @@
    Follows DESIGN.md v1.1: sizes 11/13/14/16/20/26, weights 400/500, spacing 4/8/12/16/24/32,
    corners 8 (controls) / 10 (panels) / round. */
 
-.cl { position: relative; display: flex; height: 100vh; height: 100dvh; background: var(--ground); color: var(--text); overflow: hidden; }
+.cl { position: relative; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--ground); color: var(--text); overflow: hidden; }
 .cl [hidden] { display: none !important; }
 .cl .ico { width: 20px; height: 20px; flex: none; display: block; }
+/* the header (DESIGN.md §X.2): ⌂, the title and the path on the left; ⚙ and ? on the right */
 .cl-bar { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; box-sizing: border-box; }
-.cl-home { color: var(--text-dim); text-decoration: none; font-size: 16px; }
-.cl-home:hover { color: var(--accent); }
-.cl-title { font-family: var(--disp); font-size: 16px; font-weight: 500; flex: 1; }
+.cl-path { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.cl-title, .cl-crumb { margin: 0; font-family: var(--disp); font-size: 16px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-up { flex: none; background: none; border: 0; padding: 0; color: var(--text-dim); cursor: pointer; }
+.cl-up:hover, .cl-up:focus-visible { color: var(--text); outline: none; }
+.cl-sep { flex: none; color: var(--text-dim); font-size: 13px; }
+.cl-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.cl-cols { flex: 1; display: flex; min-height: 0; }
 .cl-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--text-dim); background: none; border: 0; cursor: pointer; }
 .cl-iconbtn:hover, .cl-iconbtn:focus-visible { background: var(--panel-2); color: var(--text); outline: none; }
 
@@ -18,20 +23,21 @@
 .cl-ava > span, .cl-tava > span, .cl-pp-ava > span { font-size: 40cqh; line-height: 1; font-weight: 500; }
 
 /* the list */
+/* the side list (§X.4) */
 .cl-side { width: 280px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-width: 0; }
 .cl-list { flex: 1; overflow-y: auto; }
-.cl-row { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 0; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+.cl-row { position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; font-size: 13px; cursor: pointer; box-sizing: border-box; }
 .cl-row:hover, .cl-row:focus-visible { background: var(--panel-2); outline: none; }
-.cl-row.on { background: var(--panel-3); }
-.cl-row .cl-dot { grid-row: 1 / span 2; }
-.cl-row-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cl-row-time { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
-.cl-row-last { display: flex; align-items: center; gap: 4px; color: var(--text-dim); font-size: 13px; white-space: nowrap; overflow: hidden; min-height: 1.2em; }
+.cl-row.on { background: var(--panel-2); }
+.cl-row.on::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.cl-row-name { flex: none; max-width: 55%; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-row-time { flex: none; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+.cl-row-last { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; color: var(--text-dim); white-space: nowrap; overflow: hidden; }
 .cl-row-last span { overflow: hidden; text-overflow: ellipsis; }
 .cl-row-last .ico { width: 14px; height: 14px; }
 .cl-row-last.missed { color: var(--danger); }
 .cl-row-last.none { color: var(--text-dim); }
-.cl-badge { justify-self: end; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; box-sizing: border-box; background: var(--danger); color: var(--text); font-size: 11px; font-weight: 500; }
+.cl-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; box-sizing: border-box; background: var(--danger); color: var(--text); font-size: 11px; font-weight: 500; }
 .cl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); flex: none; }
 .cl-dot.on { background: var(--good); }
 .cl-none { padding: 16px; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
@@ -42,15 +48,15 @@
 /* a peer */
 .cl-main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
 .cl-blank { margin: auto; color: var(--text-dim); padding: 0 24px; text-align: center; }
-.cl-back { display: none; color: var(--text-dim); font-size: 20px; line-height: 1; padding: 0 4px 0 0; background: none; border: 0; cursor: pointer; }
-.cl-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cl-state { color: var(--text-dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cl-body { flex: 1; overflow-y: auto; padding: 32px 24px; }
-.cl-card { max-width: 520px; margin: 0 auto; }
-.cl-who { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 8px 0 24px; }
+/* the page (§X.5): an 860 px column, the heading on its left edge */
+.cl-body { flex: 1; overflow-y: auto; padding: 24px; }
+.cl-col { max-width: 860px; margin: 0 auto; }
+.cl-ph { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.cl-ph h2 { margin: 0; font-size: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.cl-ph-sub { margin-top: 4px; display: flex; align-items: center; gap: 8px; color: var(--text-dim); font-size: 13px; }
+.cl-ph .cl-ava { width: 56px; height: 56px; }
+.cl-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .cl-ava { position: relative; width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); font-family: var(--disp); color: var(--text); flex: none; box-sizing: border-box; }
-.cl-who-name { font-size: 20px; font-weight: 500; margin-top: 4px; overflow-wrap: anywhere; }
-.cl-who-state { color: var(--text-dim); font-size: 13px; display: flex; align-items: center; gap: 8px; }
 .cl-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 
 /* buttons (DESIGN.md §X.10): main = amber outline; secondary = grey; quiet; danger = red outline */
@@ -67,7 +73,7 @@
 .cl-btn.text-danger { color: var(--danger); }
 .cl-btn:disabled { opacity: 0.45; cursor: default; }
 
-.cl-why { margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line-soft); color: var(--text-dim); font-size: 13px; line-height: 1.5; text-align: left; display: flex; align-items: flex-start; gap: 8px; }
+.cl-why { margin-top: 16px; padding: 8px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line-soft); color: var(--text-dim); font-size: 13px; line-height: 1.5; text-align: left; display: flex; align-items: flex-start; gap: 8px; }
 .cl-why .ico { width: 16px; height: 20px; color: var(--text-dim); }
 .cl-why.warn { border-color: var(--accent-dim); color: var(--text); }
 .cl-sect { margin-top: 24px; }
@@ -83,16 +89,16 @@
 .cl-sw[aria-checked="true"]::after { transform: translateX(16px); background: var(--accent); }
 .cl-sw:hover:not(:disabled), .cl-sw:focus-visible { border-color: var(--text-dim); outline: none; }
 .cl-sw:disabled { opacity: .45; cursor: default; }
-.cl-hist { border: 1px solid var(--line-soft); border-radius: 10px; overflow: hidden; }
-.cl-h { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 12px; background: var(--panel); }
-.cl-h + .cl-h { border-top: 1px solid var(--line-soft); }
+/* the history shares the heading's left edge: no box, no inset */
+.cl-hist { border-top: 1px solid var(--line-soft); }
+.cl-h { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .cl-h .ico { width: 16px; height: 16px; color: var(--text-dim); }
 .cl-h.missed .ico, .cl-h.missed .cl-h-what { color: var(--danger); }
 .cl-h-what { font-size: 13px; }
 .cl-h-when { font-family: var(--mono); font-size: 11px; color: var(--text-dim); white-space: nowrap; }
 .cl-h-chat { grid-column: 2 / span 2; justify-self: start; font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
 .cl-h-chat:hover, .cl-h-chat:focus-visible { text-decoration: underline; outline: none; }
-.cl-hnone { padding: 12px; color: var(--text-dim); font-size: 13px; background: var(--panel); }
+.cl-hnone { padding: 12px 0; color: var(--text-dim); font-size: 13px; }
 
 /* the call screen: the whole window, like Meet */
 .cl-call { position: absolute; inset: 0; z-index: 10; display: flex; background: var(--ground); }
@@ -255,14 +261,15 @@ button.cl-pill:hover, button.cl-pill:focus-visible { border-color: var(--text-di
 .cl-ringbox .cl-actions { margin-top: 24px; }
 .cl-modal .cl-msgs { padding: 0; }
 
-/* narrow: one pane at a time (Peerchat's rule) */
-@media (max-width: 640px) {
+/* phones (§X.4): the list is the first page; opening a person shows it full screen, the path is the way back */
+@media (max-width: 759px) {
   .cl-side { width: 100%; border-right: 0; }
   .cl-main { display: none; }
   .cl.open .cl-side { display: none; }
   .cl.open .cl-main { display: flex; }
-  .cl-back { display: block; }
   .cl-body { padding: 24px 16px; }
+}
+@media (max-width: 640px) {
   .cl-chat { position: absolute; inset: 0; width: auto; z-index: 6; border-left: 0; }
   .cl-self { width: 110px; bottom: 100px; right: 12px; }
   .cl-ctl { gap: 8px; }

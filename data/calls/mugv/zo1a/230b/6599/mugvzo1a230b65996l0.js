@@ -39,6 +39,8 @@ var P = {
   chat: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>',
   gear: '<path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.4M12 16.8v.2"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
   in: '<path d="M17 7 7 17m0-8v8h8"/>',
@@ -128,13 +130,14 @@ function renderList(){
   var h = '';
   peers.forEach(function(p){
     var l = p.last;
+    // One 40 px line (§X.4): status dot, name, last call, missed count, time.
     h += '<div class="cl-row'+(S.sel == p.id ? ' on' : '')+'" role="listitem button" tabindex="0" data-sel="'+esc(p.id)+'" aria-label="'+esc(p.name)+(p.connected ? ', online' : ', offline')+(p.missed ? ', '+p.missed+' missed' : '')+'">'
       + '<span class="cl-dot'+(p.connected ? ' on' : '')+'"></span>'
       + '<span class="cl-row-name">'+esc(p.name)+'</span>'
-      + '<span class="cl-row-time">'+(l ? esc(stamp(l.start)) : '')+'</span>'
-      + (l ? '<span class="cl-row-last'+(l.result == 'missed' ? ' missed' : '')+'">'+ic(l.dir == 'out' ? 'out' : 'in')+'<span>'+esc(histLine(l))+'</span></span>'
+      + (l ? '<span class="cl-row-last'+(l.result == 'missed' ? ' missed' : '')+'"><span>'+esc(histLine(l))+'</span></span>'
            : '<span class="cl-row-last none"><span>No calls yet</span></span>')
-      + (p.missed ? '<span class="cl-badge" title="Missed calls">'+p.missed+'</span>' : '<span></span>')
+      + (p.missed ? '<span class="cl-badge" title="Missed calls">'+p.missed+'</span>' : '')
+      + '<span class="cl-row-time">'+(l ? esc(stamp(l.start)) : '')+'</span>'
       + '</div>';
   });
   list.innerHTML = h;
@@ -158,20 +161,25 @@ function stateText(p, chk){
   return { ok: 'Online', busy: 'Online · on another call', offline: 'Offline', not_allowed: 'Online · hasn’t allowed calls from you', not_installed: 'Online · no Calls app', error: 'Online' }[chk.state] || 'Online';
 }
 
+// The header's path (§X.2): "Calls", or "Calls ▸ marc-laptop" with "Calls" the way back.
+function renderHead(p){
+  var path = q('.cl-path'); if (!path) return;
+  path.innerHTML = p ? '<button class="cl-title cl-up" data-act="back" title="Back to all calls">Calls</button><span class="cl-sep" aria-hidden="true">▸</span><h1 class="cl-crumb">'+esc(p.name)+'</h1>'
+                     : '<h1 class="cl-title">Calls</h1>';
+}
 function renderMain(){
   var main = q('.cl-main');
   var p = S.sel ? peerById(S.sel) : null;
   ME.querySelector('.cl').classList.toggle('open', !!p);
+  renderHead(p);
   if (!p) { main.innerHTML = '<div class="cl-blank">'+(S.peers.length ? 'Pick a peer to call.' : '')+'</div>'; return; }
   var chk = S.check[p.id];
   var st = chk ? chk.state : 'checking';
   var can = SECURE && p.connected && (st == 'ok');
-  var h = '<header class="cl-bar"><button class="cl-back" data-act="back" title="Back to the list" aria-label="Back to the list">&#8249;</button>'
-    + '<span class="cl-dot'+(p.connected ? ' on' : '')+'"></span><span class="cl-name">'+esc(p.name)+'</span><span class="cl-state">'+esc(stateText(p, chk))+'</span></header>';
-  h += '<div class="cl-body"><div class="cl-card"><div class="cl-who"><div class="cl-ava" aria-hidden="true"><span>'+esc(initial(p.name))+'</span></div>'
-    + '<div class="cl-who-name">'+esc(p.name)+'</div>'
-    + '<div class="cl-who-state"><span class="cl-dot'+(p.connected ? ' on' : '')+'"></span>'+(p.connected ? 'Online' : 'Offline')+'</div>'
-    + '<div class="cl-actions">'
+  // The page heading (§X.5): the person, on the content's left edge; then the call buttons, the main one last.
+  var h = '<div class="cl-body"><div class="cl-col"><div class="cl-ph"><div class="cl-ava" aria-hidden="true"><span>'+esc(initial(p.name))+'</span></div>'
+    + '<div><h2>'+esc(p.name)+'</h2><div class="cl-ph-sub"><span class="cl-dot'+(p.connected ? ' on' : '')+'"></span>'+esc(stateText(p, chk))+'</div></div></div>'
+    + '<div class="cl-acts">'
     + '<button class="cl-btn" data-call="audio"'+(can ? '' : ' disabled')+'>'+ic('phone')+'Audio call</button>'
     + '<button class="cl-btn primary" data-call="video"'+(can ? '' : ' disabled')+'>'+ic('video')+'Video call</button></div>';
   var why = '', warn = false;
@@ -183,7 +191,6 @@ function renderMain(){
   else if (st == 'busy') why = esc(p.name)+' is on another call right now.';
   else if (st == 'error') why = 'Couldn’t reach '+esc(p.name)+'’s Calls: '+esc(chk.detail || 'unknown error')+' <button class="cl-btn small" data-act="recheck">Try again</button>';
   if (why) h += '<div class="cl-why'+(warn ? ' warn' : '')+'">'+ic('info')+'<span>'+why+'</span></div>';
-  h += '</div>';
   // the "Can call me" switch = this device's Calls group
   var sub = p.admin ? esc(p.name)+' is an admin on this device, so they can always call. Change that in <a class="cl-link" href="../security/index.html">Security</a>.'
                     : 'Adds '+esc(p.name)+' to the Calls group in Security. Turn off to block their calls.';
@@ -1928,6 +1935,7 @@ ME.CALLS = S;
 
 me.ready = function(){
   q('.cl-gear').innerHTML = ic('gear');
+  q('.cl-home').innerHTML = ic('home');
   renderFoot();
   // ⌂ mounts NBSecure alongside this page: once it's there, offer the secure
   // address (it stays away after “Not now”) and show the buttons.

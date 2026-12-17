@@ -1,17 +1,21 @@
 <div class='data-control' data-control='app:tokens:{}' hidden></div>
 <div class='data-control' data-control='app:https:{}' hidden></div>
 <div class="cl">
-  <aside class="cl-side" aria-label="Peers">
-    <header class="cl-bar">
-      <a class="cl-home" href="../app/index.html" title="All apps" aria-label="All apps">&#8962;</a>
-      <h1 class="cl-title" style="margin:0;font-weight:400">Calls</h1>
+  <header class="cl-bar">
+    <a class="cl-iconbtn cl-home" href="../app/index.html" title="All apps" aria-label="All apps"></a>
+    <nav class="cl-path" aria-label="Where you are"><h1 class="cl-title">Calls</h1></nav>
+    <div class="cl-tools">
       <button class="cl-iconbtn cl-gear" data-act="settings" title="Settings" aria-label="Settings"></button>
-    </header>
-    <div class="cl-none" hidden>No peers yet. Connect to one in the <a href="../peer/index.html">Peers</a> app.</div>
-    <div class="cl-list" role="list"></div>
-    <div class="cl-foot"></div>
-  </aside>
-  <section class="cl-main" aria-live="polite"></section>
+    </div>
+  </header>
+  <div class="cl-cols">
+    <aside class="cl-side" aria-label="Peers">
+      <div class="cl-none" hidden>No peers yet. Connect to one in the <a href="../peer/index.html">Peers</a> app.</div>
+      <div class="cl-list" role="list"></div>
+      <div class="cl-foot"></div>
+    </aside>
+    <section class="cl-main" aria-live="polite"></section>
+  </div>
   <div class="cl-callroot"></div>
   <div class="cl-modalroot"></div>
 </div>
