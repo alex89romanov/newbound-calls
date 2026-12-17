@@ -33,7 +33,7 @@ The app bundle also includes `sw.js`, a service worker that only handles the not
 | `set_allow(peer, allow)` | The **Can call me** switch |
 | `clear_history` | Empties the history |
 | `invite(room, peer, kind, offer, tab)` | Rings `peer` into group call `room` through their `ring_group` door. `room` is this device's room, or the id of the live one-to-one call, which becomes the room. Returns `{id, state}` like `call`; `state` is `ringing`, or `ended` with a `reason` (`busy`, `old`, `offline`, `not_allowed`, `not_installed`, `failed`) |
-| `room(room, host, members)` | The page says who is in its group call (`[{id, name, v}]`), on every 3 s poll. Keeps the room and its legs alive on this device |
+| `room(room, host, members)` | The page says who is in its group call (`[{id, name, v}]`): at once when it learns the call became a group, then on every 3 s poll. Keeps the room and its legs alive on this device |
 | `leave(room, reason)` | **Hang up** in a group call: ends the room on this device and its legs, and writes one history row. Returns `{room, ended}` |
 | `init` | Boot timer: registers the dashboard tile and, once, the ring plugin |
 | `about` | Returns `{version}` |

@@ -147,9 +147,10 @@ async function main() {
     await allFlow([ta, tb, tc], 2, 'all three connected, pictures and sound on every leg');
     const lb = await legs(tb), lc = await legs(tc);
     assert(lb.find((l) => l.peer == C.id).relayed && lc.find((l) => l.peer == B.id).relayed, 'b and c connected page to page, through a');
-    const ra = (await api(A, '/calls/active')).data, rb = (await api(B, '/calls/active')).data;
+    const ra = (await api(A, '/calls/active')).data;
     assert(ra.length == 2 && ra.every((x) => x.room), "a's two legs Newbound rang belong to the room: " + JSON.stringify(ra.map((x) => x.room)));
-    assert(rb.length == 1 && rb[0].room, "b's one leg is in the room too");
+    // b's server hears about the room from b's page, which tells it as soon as it learns it.
+    await until("b's one leg is in the room too", async () => { const rb = (await api(B, '/calls/active')).data; return rb.length == 1 && !!rb[0].room; }, 5000);
     const ga = await tiles(ta);
     assert(ga.length == 3 && ga.filter((x) => x.k != 'me').every((x) => x.w > 0 && x.cam), "a's grid: three tiles, the other two playing video: " + JSON.stringify(ga));
     assert(new Set(ga.map((x) => x.box.join('x'))).size == 1, 'every tile the same size: ' + JSON.stringify(ga.map((x) => x.box)));

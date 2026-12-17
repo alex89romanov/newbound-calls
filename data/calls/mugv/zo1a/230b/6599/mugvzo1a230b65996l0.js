@@ -866,6 +866,8 @@ function onRoomMsg(c, L, m){
     // Someone in this one-to-one call added a person: it is a group call now.
     if (m.room != c.id && m.room != L.id) return;
     c.room = m.room; c.host = typeof m.host == 'string' && PEER_ID.test(m.host) ? m.host : '';
+    // Tell this device's server now, not at the next poll: its leg belongs to the room from here on.
+    send_room(c.room, c.host, roomMembers(c), function(){});
   }
   if (m.room != c.room) return;
   if (typeof m.invited == 'string' && PEER_ID.test(m.invited)) c.invited[m.invited] = L.peer;
