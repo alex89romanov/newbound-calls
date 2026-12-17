@@ -307,7 +307,10 @@ async function main() {
       await tp.eval("document.querySelectorAll('.greyedout').forEach(function(e){ e.style.display='none'; })");
       await sleep(300);
     }
-    try { await until('the tile button is clickable', async () => { await tp.shot(join(OUT, 'E13-dashboard-tile.png')); return (await tp.eval(TOP)) == 'ok'; }, 15000, 400); }
+    // On a Newbound with Alerts, its first-visit "Turn on alerts" card sits fixed at the top centre
+    // and can cover the tile, depending on when it appears. Answer it as a person would: Not now.
+    const notNow = () => tp.eval(`(function(){var b=document.querySelector('.nba-card [data-nba="notnow"]'); if (b) { b.click(); return 1; } return 0;})()`);
+    try { await until('the tile button is clickable', async () => { await notNow(); await tp.shot(join(OUT, 'E13-dashboard-tile.png')); return (await tp.eval(TOP)) == 'ok'; }, 15000, 400); }
     catch (e) { throw new Error(e.message + '; on top: ' + await tp.eval(TOP)); }
     const before = (await (await fetch(`http://127.0.0.1:${ba.port}/json/list`)).json()).map((x) => x.id);
     await tp.click('.clt-btn[data-kind="video"]');

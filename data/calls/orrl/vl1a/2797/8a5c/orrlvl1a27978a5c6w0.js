@@ -15,6 +15,17 @@ if (/\/calls\/(index\.html)?$/.test(location.pathname)) return;
 if (/^\/peer\/remote\//.test(location.pathname)) return;
 try { if (window.top !== window) return; } catch (e) { return; }
 
+// Colours come only from the tokens, with no backup values (DESIGN.md §X.15). Stock
+// pages have them from app.ui, Calls and Development from app.tokens; a page with
+// neither gets app.tokens here.
+try {
+  if (!getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() && typeof activateControl == 'function') {
+    var tk = document.createElement('div'); tk.className = 'data-control'; tk.hidden = true;
+    tk.setAttribute('data-control', 'app:tokens:{}'); document.body.appendChild(tk);
+    activateControl(tk, function(){});
+  }
+} catch (e) {}
+
 var SECURE = !!(window.isSecureContext && navigator.mediaDevices);
 var IDLE_MS = 6000, BUSY_MS = 2500;
 var GIVE_UP_MS = 120000;    // the server ends a ringing call after 60 s; this is a backstop
@@ -88,7 +99,7 @@ function render(enter){
   if (ringing()) {
     var v = CUR.kind == 'video', m = muted(CUR.id);
     h = '<div class="cr'+(enter ? ' cr-enter' : '')+'" role="alertdialog" aria-label="Incoming call from '+esc(CUR.name)+'">'
-      + '<div class="cr-top"><div class="cr-ava cr-pulse">'+esc(initial(CUR.name))+'</div><div class="cr-text"><div class="cr-who">'+esc(CUR.name)+'</div>'
+      + '<div class="cr-top"><div class="cr-ava cr-pulse"><span>'+esc(initial(CUR.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(CUR.name)+'</div>'
       + '<div class="cr-what">'+ic(v ? 'video' : 'phone')+kindWord(CUR.kind)+(CUR.with ? ' with '+esc(CUR.with) : '')+(m ? ' · <span class="cr-silent">ringing silently</span>' : '')+'</div></div>'
       + '<div class="cr-tools"><button type="button" class="cr-icon" data-cr="mute" title="'+(m ? 'Ring sound on' : 'Silence the ringing')+'" aria-label="'+(m ? 'Ring sound on' : 'Silence the ringing')+'" aria-pressed="'+m+'">'+ic(m ? 'belloff' : 'bell')+'</button>'
       + '<button type="button" class="cr-icon" data-cr="ignore" title="Stop ringing here (the caller isn’t told)" aria-label="Stop ringing here">'+ic('close')+'</button></div></div>'
@@ -103,13 +114,13 @@ function render(enter){
   }
   else if (MISSED && store('seen.'+MISSED.id) != '1') {
     h = '<div class="cr cr-missed'+(enter ? ' cr-enter' : '')+'" role="status">'
-      + '<div class="cr-top"><div class="cr-ava">'+esc(initial(MISSED.name))+'</div><div class="cr-text"><div class="cr-who">'+esc(MISSED.name)+'</div>'
+      + '<div class="cr-top"><div class="cr-ava"><span>'+esc(initial(MISSED.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(MISSED.name)+'</div>'
       + '<div class="cr-what">'+ic('missed')+'Missed '+(MISSED.kind == 'video' ? 'video' : 'audio')+' call · '+clock(MISSED.at)+'</div></div>'
       + '<div class="cr-tools"><button type="button" class="cr-icon" data-cr="dismiss" title="Dismiss" aria-label="Dismiss">'+ic('close')+'</button></div></div>'
       + '<div class="cr-btns"><button type="button" class="cr-btn cr-sm" data-cr="callback">'+ic(MISSED.kind == 'video' ? 'video' : 'phone')+'Call back</button></div></div>';
   }
   else if (NOTE) {
-    h = '<div class="cr cr-note'+(enter ? ' cr-enter' : '')+'" role="status"><div class="cr-top cr-only"><div class="cr-ava">'+esc(initial(NOTE.name))+'</div><div class="cr-text"><div class="cr-who">'+esc(NOTE.name)+'</div><div class="cr-what">'+esc(NOTE.text)+'</div></div></div></div>';
+    h = '<div class="cr cr-note'+(enter ? ' cr-enter' : '')+'" role="status"><div class="cr-top cr-only"><div class="cr-ava"><span>'+esc(initial(NOTE.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(NOTE.name)+'</div><div class="cr-what">'+esc(NOTE.text)+'</div></div></div></div>';
   }
   flashTitle();
   if (!h && !BOX) return;

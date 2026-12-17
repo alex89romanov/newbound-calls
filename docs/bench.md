@@ -1,4 +1,4 @@
-> **Pinned copy.** This is `docs/design/bench.md` from [mraiser/newbound](https://github.com/mraiser/newbound/blob/f755cd449f54f95ba97cf0f95d2705fa1ff9c3f4/docs/design/bench.md) at commit `f755cd449f54f95ba97cf0f95d2705fa1ff9c3f4`. Don't edit it here. Change it upstream, copy it again and move the pin in all three files (`docs/DESIGN.md`, `docs/bench.md`, `docs/icons.md`). `tools/design_check.py` reads its numbers.
+> **Pinned copy.** This is `docs/design/bench.md` from [mraiser/newbound](https://github.com/mraiser/newbound/blob/82261bc636d23587c56b138d8224a3cc728a7708/docs/design/bench.md) at commit `82261bc636d23587c56b138d8224a3cc728a7708`. Don't edit it here. Change it upstream, copy it again and move the pin in all three files (`docs/DESIGN.md`, `docs/bench.md`, `docs/icons.md`). `tools/design_check.py` reads its numbers.
 
 # Newbound "Shelf & Bench" — Frontend Design Specification
 

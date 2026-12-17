@@ -118,6 +118,9 @@ class Standard:
             self._shape("the corner radii (X.14)")
         self.radii = {int(m.group(1)), int(m.group(2))}
         self.tile_radius = "25%" if "App tiles keep 25%" in d else None
+        # v1.1: avatar initials are sized to their circle (`font-size: 40cqh`), the one text off the scale.
+        m = re.search(r"`font-size: (\d+cqh)`", d)
+        self.initials = m.group(1) if m else None
         m = re.search(r"\*\*Depth:\*\*(.*)", d)
         self.shadows = [norm(s) for s in re.findall(r"`([^`]*rgba\([^`]*)`", m.group(1))] if m else []
         if len(self.shadows) < 3:
@@ -426,6 +429,8 @@ class Scanner:
 
     def check_size(self, v, out):
         if re.fullmatch(r"inherit|initial|unset|", v):
+            return
+        if self.std.initials and v == self.std.initials:
             return
         m = re.fullmatch(r"(\d*\.?\d+)px", v)
         if not m or float(m.group(1)) not in self.std.sizes:

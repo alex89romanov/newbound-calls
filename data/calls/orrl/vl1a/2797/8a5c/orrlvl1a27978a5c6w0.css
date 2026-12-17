@@ -1,41 +1,43 @@
 /* calls.ring: the incoming-call banner, appended to <body> on any Newbound
-   page. Everything is .cr-* and falls back to the kit tokens' values, since
-   not every page loads app.tokens. */
-.cr-root { position: fixed; top: 68px; left: 0; right: 0; z-index: 10000; height: 0; display: flex; justify-content: center; pointer-events: none; font: 14px/1.5 var(--sans, system-ui, "Segoe UI", Roboto, sans-serif); color: var(--text, #d8dee6); }
-.cr { pointer-events: auto; width: 480px; max-width: calc(100vw - 24px); height: max-content; background: var(--panel, #1f242a); border: 1px solid var(--line, #333b44); border-left: 3px solid var(--accent, #f0a63c); border-radius: 8px; box-shadow: 0 16px 44px #000c; text-align: left; }
+   page. Everything is .cr-*, and every colour comes from the tokens with no
+   backup values (DESIGN.md §X.15): ring.js loads app.tokens itself on a page
+   that has no palette. */
+.cr-root { position: fixed; top: 68px; left: 0; right: 0; z-index: 10000; height: 0; display: flex; justify-content: center; pointer-events: none; font: 14px/1.5 var(--sans); color: var(--text); }
+.cr { pointer-events: auto; width: 480px; max-width: calc(100vw - 24px); height: max-content; background: var(--panel); border: 1px solid var(--line); border-left: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.6); text-align: left; box-sizing: border-box; }
 .cr-enter { animation: cr-drop .22s ease-out; }
 @keyframes cr-drop { from { transform: translateY(-12px); opacity: 0; } }
-.cr-ico { width: 18px; height: 18px; flex: none; display: block; }
-.cr-top { display: flex; align-items: center; gap: 12px; padding: 12px 10px 0 14px; }
+.cr-ico { width: 16px; height: 16px; flex: none; display: block; }
+.cr-top { display: flex; align-items: center; gap: 12px; padding: 12px 8px 0 16px; }
 .cr-top.cr-only { padding-bottom: 12px; }
-.cr-ava { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel-3, #2d343c); border: 1px solid var(--line, #333b44); font-family: var(--disp, "Futura", "Avenir Next", "URW Gothic", "Century Gothic", "Trebuchet MS", sans-serif); font-size: 18px; }
-.cr-pulse::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--accent, #f0a63c); animation: cr-talk 1.4s ease-out infinite; }
+.cr-ava { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); font-family: var(--disp); color: var(--text); container-type: size; box-sizing: border-box; }
+.cr-ava > span { font-size: 40cqh; line-height: 1; font-weight: 500; }
+.cr-pulse::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--accent); animation: cr-talk 1.4s ease-out infinite; }
 @keyframes cr-talk { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
 .cr-text { flex: 1; min-width: 0; }
-.cr-who { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cr-what { display: flex; align-items: center; gap: 6px; color: var(--text-dim, #8a94a0); font-size: 12px; }
+.cr-who { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-what { display: flex; align-items: center; gap: 4px; color: var(--text-dim); font-size: 13px; }
 .cr-what .cr-ico { width: 14px; height: 14px; }
-.cr-silent { color: var(--text-faint, #5c6672); }
-.cr-tools { display: flex; gap: 2px; align-self: flex-start; }
-.cr-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; border: 0; background: none; color: var(--text-dim, #8a94a0); cursor: pointer; }
-.cr-icon:hover { background: var(--panel-3, #2d343c); color: var(--text, #d8dee6); }
-.cr-btns { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 14px 14px; }
-.cr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--line, #333b44); background: var(--panel-2, #262c33); color: var(--text, #d8dee6); font: 600 14px/1 var(--sans, system-ui, sans-serif); white-space: nowrap; cursor: pointer; }
-.cr-btn:hover { background: var(--panel-3, #2d343c); border-color: var(--text-faint, #5c6672); }
-.cr-btn.cr-primary { background: var(--accent-dim, #a9762e); border-color: var(--accent-dim, #a9762e); color: var(--ground, #171a1e); }
-.cr-btn.cr-primary:hover { background: var(--accent, #f0a63c); border-color: var(--accent, #f0a63c); }
-.cr-btn.cr-danger { background: var(--danger, #c15a5a); border-color: var(--danger, #c15a5a); color: #fff; }
-.cr-btn.cr-danger:hover { filter: brightness(1.1); }
-.cr-btn.cr-sm { height: 30px; padding: 0 12px; font-size: 13px; }
-.cr-root :focus-visible { outline: 2px solid var(--accent, #f0a63c); outline-offset: 2px; }
-.cr-foot { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line-soft, #2a313a); color: var(--text-dim, #8a94a0); font-size: 12px; }
-.cr-foot .cr-ico { width: 15px; height: 15px; }
+.cr-silent { color: var(--text-dim); }
+.cr-tools { display: flex; gap: 4px; align-self: flex-start; }
+.cr-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
+.cr-icon:hover, .cr-icon:focus-visible { background: var(--panel-2); color: var(--text); outline: none; }
+.cr-btns { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 16px 16px; }
+/* buttons (§X.10): 32 px, 8 px corners, 13/500; Answer is the main one (amber), Decline the danger one */
+.cr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 14px; /* design-ok: §X.10 button sides */ border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: 500 13px/1 var(--sans); cursor: pointer; box-sizing: border-box; white-space: nowrap; }
+.cr-btn:hover, .cr-btn:focus-visible { background: var(--panel-3); outline: none; }
+.cr-btn.cr-primary { background: none; border-color: var(--accent); color: var(--accent); }
+.cr-btn.cr-primary:hover { background: var(--panel-2); }
+.cr-btn.cr-primary:focus-visible { background: var(--accent); color: var(--ground); box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.cr-btn.cr-danger { background: none; border-color: var(--danger); color: var(--text); }
+.cr-btn.cr-danger:hover, .cr-btn.cr-danger:focus-visible { background: var(--panel-2); }
+.cr-foot { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--line-soft); color: var(--text-dim); font-size: 13px; }
+.cr-foot .cr-ico { width: 16px; height: 16px; }
 .cr-foot span { flex: 1; }
-.cr-foot button { border: 0; background: none; padding: 0; color: var(--accent, #f0a63c); font: 600 12px/1.4 var(--sans, system-ui, sans-serif); white-space: nowrap; cursor: pointer; }
-.cr-foot button:hover { text-decoration: underline; }
-.cr-missed { border-left-color: var(--danger, #c15a5a); }
-.cr-missed .cr-what { color: var(--danger, #c15a5a); }
-.cr-note { border-left-color: var(--text-faint, #5c6672); }
+.cr-foot button { border: 0; background: none; padding: 0; color: var(--accent); font: 500 13px/1.5 var(--sans); white-space: nowrap; cursor: pointer; }
+.cr-foot button:hover, .cr-foot button:focus-visible { text-decoration: underline; outline: none; }
+.cr-missed { border-left-color: var(--danger); }
+.cr-missed .cr-what { color: var(--danger); }
+.cr-note { border-left-color: var(--line); }
 @media (max-width: 520px) {
   .cr-btns { justify-content: stretch; }
   .cr-btns .cr-btn { flex: 1; padding: 0 8px; }

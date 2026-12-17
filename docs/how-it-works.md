@@ -117,6 +117,15 @@ Newbound rings only the person being added. Every other leg is created page to p
 
 **Trust.** A member who forwards a relayed offer could replace the encryption fingerprints in it. So you trust someone added to your call as much as you trust the person who added them, who is already in the call with you. The added person's device connects to every member, including members who haven't allowed calls from them in **Can call me**.
 
+## The page (DESIGN.md v1.1)
+
+Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it (0 issues today; 7 lines marked `design-ok`, 3 of them the avatar colours that move to `--avatar-N` once mraiser/newbound#95 ships).
+
+- One header over the list and the page: ⌂, **Calls**, then the open peer (`Calls ▸ marc-laptop`, with **Calls** the way back), and ⚙ and **?** on the right. Calls draws it itself until the shared `app:header` exists.
+- The list is 280 px of 40 px rows; under 760 px it is the first page and a peer opens full screen.
+- Settings and a saved chat open as a drawer on the right (`.cl-drawer`); **Devices** in a call and **?** open a popover by their button (`.cl-pop`); the incoming call is the only centred box. Clear call history is confirmed in place (`S.clearing`).
+- Colours come only from the tokens, with no backup values. The ring banner and the dashboard tile show on other apps' pages: those pages have the palette from `app.ui`, and `ring.js` loads `app.tokens` on a page that has neither.
+
 ## The secure address (Calls on another device)
 
 The secure address belongs to Newbound itself: the `app.https` control, with its setting in Settings → **Secure address**. Calls mounts `app:https` in its page. `app.https` defines `window.NBSecure`.
@@ -264,3 +273,4 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-61` | Share a tab that plays sound | B gets the picture, no sound from the tab | *none* |
 | `CALLS-62` | On a Mac, deny Screen Recording to the browser; press **Share** | The note names System Settings → Privacy & Security → Screen Recording | *none* |
 | `CALLS-63` | Open a call in a browser without `getDisplayMedia` (most phones) | No **Share** button | *none* |
+| `CALLS-64` | Settings → **Clear call history**; type `cle` | The red button stays off until the field says `clear`; Cancel keeps the history | *none* |
