@@ -33,15 +33,14 @@ Read the comments next to the code that changed. Fix any comment the change made
 
 ## 4. Run the checks
 
-The anti-slop detector isn't installed anywhere. Fetch the pinned copy into a temporary folder (the commit is in `docs/VOICE.md` and `.github/workflows/docs.yml`):
+The anti-slop score needs the pinned detector (the commit is in `docs/VOICE.md`, `tools/check.py` and `.github/workflows/docs.yml`). Fetch it once into the git folder, where the pre-push hook finds it too, then run every check:
 
 ```bash
-git clone -q https://github.com/conorbronsdon/avoid-ai-writing "$TMP/aaw"
-git -C "$TMP/aaw" checkout -q 2da78ab971c3e2bb0080d38d9245e9cd7460e9ab
-python3 tools/docs_check.py --detector "$TMP/aaw/skills/avoid-ai-writing/scripts/detect.js"
+python3 tools/check.py --install-detector
+python3 tools/check.py
 ```
 
-Fix everything it reports. For prose, follow `docs/VOICE.md` (anti-slop section): read the skill's `SKILL.md` and `references/patterns.md`, then do an edit pass.
+Fix everything it reports. If the change touches UI under `data/`, also follow the `design-check` skill. For prose, follow `docs/VOICE.md` (anti-slop section): read the detector's `skills/avoid-ai-writing/SKILL.md` and `references/patterns.md` (in `$(git rev-parse --git-common-dir)/aaw`), then do an edit pass.
 
 ## 5. In the pull request
 
