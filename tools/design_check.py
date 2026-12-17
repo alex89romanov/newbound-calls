@@ -388,7 +388,7 @@ class Scanner:
         if prop == "font-family":
             left = re.sub(r"\b(inherit|initial|unset)\b|,", " ", bare).strip()
             if left:
-                out.append(("D03", "font-family `%s`: use var(--sans), var(--mono) or var(--disp) (X.8)" % left, left))
+                out.append(("D03", "font-family `%s`: use var(--sans), var(--mono) or var(--disp) (X.8)" % value, value))
         elif prop == "font":
             if not re.fullmatch(r"\s*(inherit|initial|unset)\s*", bare):
                 rest = bare
@@ -664,7 +664,8 @@ def main():
         elif errors:
             msg = None
         else:
-            msg = "%d changed UI line%s meet the design standard" % (touched, "" if touched == 1 else "s")
+            msg = ("1 changed UI line meets the design standard" if touched == 1 else
+                   "%d changed UI lines meet the design standard" % touched)
         if msg:
             print("ok: " + msg)
             lines.append("- ok: " + msg)
