@@ -225,5 +225,5 @@ Phases C2–C7 and Q1 of `~/Desktop/newbound-work/specs/calls-next/SPEC.md`, as 
 | Limits | `groupCap`: 4 for a video call, 8 audio-only (server MAX_ROOM 8). In a group each camera sender gets `maxBitrate` 600 000 and is scaled to about 360 px high (after negotiation); the screen sender and one-to-one calls are not capped. |
 | Grid / People / More | One tile per person, kept in place between redraws, sized to the largest that fits (16:9, 3:4 when narrow); the green outline follows the loudest `audioLevel`. People: in the call / ringing (Cancel) / Add or why not / Try again. A narrow call area has Mute, Camera, More, Hang up. Esc closes More, People, Chat. |
 | Struggling | Over 10 % packet loss on any leg for 10 s: "Your connection is struggling. Turn off your camera?" |
-| Test hooks | `localStorage calls.no_ctl` (an older Calls), `calls.unreach = <peer id>` (only unreachable addresses for that one person). |
+| Test hooks | `localStorage calls.no_ctl` (an older Calls), `calls.unreach = <peer id>` (only unreachable addresses for that one person), `calls.late_state = <ms>` (the poll's answers arrive that much later). |
 | Tests | peers.rs P14–P19; groups.mjs G01–G08; qa-groups.mjs (59 checks). Not tested: a real Mac, Safari, Firefox, phones. |

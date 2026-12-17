@@ -140,7 +140,7 @@ The secure address belongs to Newbound itself: the `app.https` control, with its
 | Device choices (mic, camera, speaker) | The browser's local storage |
 | Alert kinds | `data/calls/_ASSETS/alerts.json`: `calls.ring` "Incoming calls" and `calls.missed` "Missed calls", both on by default |
 
-A history row's `result` is one of `answered`, `missed`, `declined`, `busy`, `no_answer`, `cancelled`, `failed` or `lost`. `dur` counts from when the browsers connected. A call answered but hung up before connecting is `cancelled`. A saved chat keeps the first 500 messages, each cut at 4,000 characters.
+A history row's `result` is one of `answered`, `missed`, `declined`, `busy`, `no_answer`, `cancelled`, `failed` or `lost`. `dur` counts from when the browsers connected. A call answered but hung up before connecting is `cancelled`. A saved chat keeps the first 500 messages, each cut at 4,000 characters. In a group call the chat is saved on the room's row, and each message from someone else keeps who sent it (`from`, `name`).
 
 A group call writes one row on each device, when its room ends. The legs in it write none. The row's `id` is the room id, `members` lists every peer that was ever in the room (never this device), and `result` is `answered` once any leg connected, otherwise `cancelled`. `dir` is `out` on the device that started the call. `peer` is the host, or on the host's own device the first peer in `ever`. A missed or declined ring into a group also carries `members` and `room`, taken from the ring.
 
@@ -222,7 +222,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-19` | During a call, cut the network path for under 30 s, then restore it | "Reconnecting…", then the call continues | E10 |
 | `CALLS-20` | Chat during a call, hang up, open Peerchat | The chat isn't in Peerchat | *none* |
 | `CALLS-21` | Make more than 500 calls | History keeps the newest 500 | *none* |
-| `CALLS-22` | Turn on **Save call chat with call history**; chat; hang up | History row has **View chat** with the messages | S08, P01–P10 |
+| `CALLS-22` | Turn on **Save call chat with call history**; chat; hang up | History row has **View chat** with the messages; in a group call, on the room's row, with each sender's name | S08, P01–P10, G09 |
 | `CALLS-23` | Turn **Ring sound** off; call B | B shows the call without the ringtone | S02 |
 | `CALLS-24` | Press **Clear call history** | History is empty | S08 |
 | `CALLS-25` | On B turn **Can call me** off for A; call B | A is told; nothing rings on B | E08 |

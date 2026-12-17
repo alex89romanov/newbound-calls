@@ -783,6 +783,8 @@ function dropPerson(c, L){
 // Test hook (like calls.no_ctl): calls.unreach = a peer id makes the connection with that one
 // person impossible, by giving both sides addresses nobody can reach (192.0.2.1, TEST-NET-1).
 function blocked(peer){ return store('unreach') == peer; }
+// Test hook: calls.late_state = ms delays the answers to the poll (a slow server or network).
+function late(f){ var ms = +store('late_state') || 0; return ms ? function(r){ setTimeout(function(){ f(r); }, ms); } : f; }
 function badPath(sdp){ return sdp.replace(/(a=candidate:\S+ \d+ \S+ \d+ )(\S+)/g, '$1192.0.2.1').replace(/c=IN IP4 \S+/g, 'c=IN IP4 192.0.2.1'); }
 // A relayed offer or answer, or one to pass on. L is the leg it arrived on.
 function onRelay(c, L, m){
@@ -1101,8 +1103,9 @@ function startCall(peer, kind){
 // The state of my own call changed on the server.
 function onMyCall(c, d){
   if (S.call !== c) return;
-  // Which leg: a group call has one per person Newbound rang.
-  var L = (d.id && legById(c, d.id)) || mainLeg(c);
+  // Which leg: a group call has one per person Newbound rang. An id no leg has any more
+  // is a person already gone (a late answer to a poll): it says nothing about the others.
+  var L = d.id ? legById(c, d.id) : mainLeg(c);
   if (!L) return;
   if (L !== mainLeg(c)) { legEvent(c, L, d); return; }
   if (d.state == 'ended' && !solo(c)) {
@@ -1224,7 +1227,9 @@ function promoteMain(c, L){
 }
 function giveUp(c, serverReason, localReason){
   if (S.call !== c || c.phase == 'ended') return;
-  if (c.id) send_hangup(c.id, serverReason, function(){});
+  // Still in a room: end the room here, so its history row is written now and the chat can be saved to it.
+  if (c.room) send_leave(c.room, serverReason == 'lost' ? 'lost' : 'failed', function(){});
+  else if (c.id) send_hangup(c.id, serverReason, function(){});
   endLocal(c, localReason);
 }
 function endLocal(c, reason, detail){
@@ -1234,12 +1239,14 @@ function endLocal(c, reason, detail){
   clearTimers(c);
   stopStream(c.stream); stopStream(c.screen); c.screen = null; c.share = null;
   legList(c).forEach(closeLegPC);
-  if (c.id && c.msgs.length && S.settings.save_chat) {
-    var chat = c.msgs.map(function(m){ return { me: m.me, t: m.t, at: m.at }; });
+  // A group call's history row belongs to the room (written when the room ends), not to this leg.
+  var rowId = c.room || c.id;
+  if (rowId && c.msgs.length && S.settings.save_chat) {
+    var chat = c.msgs.map(function(m){ return m.me ? { me: true, t: m.t, at: m.at } : { me: false, t: m.t, at: m.at, from: m.from || '', name: m.name || '' }; });
     // The history row is written when the server ends the call, which may land
     // just after this: try again briefly if it isn't there yet.
     var save = function(n){
-      send_save_chat(c.id, chat, function(r){
+      send_save_chat(rowId, chat, function(r){
         if (ok(r) && r.data && !r.data.saved && n < 4) setTimeout(function(){ save(n + 1); }, 600);
         else if (S.sel) loadHistory();
       });
@@ -1492,7 +1499,7 @@ function renderModal(){
   else if (S.modal && S.modal.chat) {
     var x = S.modal.chat;
     h = '<div class="cl-backdrop" data-act="closemodal"><div class="cl-modal" role="dialog" aria-modal="true" aria-label="Call chat" data-stop><div class="cl-modal-h"><span style="font-size:16px">Chat · '+esc(x.name)+' · '+esc(day(x.start)+' '+clock(x.start))+'</span><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="cl-modal-b"><div class="cl-msgs">';
-    (x.chat || []).forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'"><div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+(m.at ? clock(m.at) : '')+'</div></div>'; });
+    (x.chat || []).forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="--h:'+hueOf(m.from || '')+'">'+(x.grp && !m.me && m.name ? '<div class="cl-msg-w">'+esc(m.name)+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+(m.at ? clock(m.at) : '')+'</div></div>'; });
     h += '</div></div></div></div>';
   }
   if (!S.incoming && S.call && S.call.phase != 'ended') document.title = 'Call with '+S.call.name+' — Calls';
@@ -1784,11 +1791,11 @@ function poll(){
     if (c.room) send_room(c.room, c.host, roomMembers(c), function(){});
     legList(c).forEach(function(L){
       if (!L.id) return;   // a leg set up page to page has nothing on the server
-      send_state(L.id, function(r){
+      send_state(L.id, late(function(r){
         if (S.call !== c) return;
         if (ok(r) && r.data) onMyCall(c, r.data);
         else if (r && r.msg == 'That call has ended.') onMyCall(c, { id: L.id, state: 'ended', reason: 'hangup' });
-      });
+      }));
     });
     return;
   }
@@ -1816,7 +1823,9 @@ $(ME).on('click', function(e){
   if (d.act == 'closemodal' && t.classList.contains('cl-backdrop') && e.target !== t) return; // a click inside the popup
   if (d.sel) select(d.sel);
   else if (d.call) startCall(S.sel, d.call);
-  else if (d.chat != null) { var x = S.hist[+d.chat]; if (x) { S.modal = { chat: { name: nameOf(x.peer), start: x.start, chat: x.chat } }; renderModal(); } }
+  else if (d.chat != null) { var x = S.hist[+d.chat]; if (x) { var from = {}; (x.chat || []).forEach(function(m){ if (!m.me && m.from) from[m.from] = 1; });
+    // A group call's chat names who said what (a short one may have no room on its row).
+    S.modal = { chat: { name: nameOf(x.peer), start: x.start, chat: x.chat, grp: !!x.room || Object.keys(from).length > 1 } }; renderModal(); } }
   else switch (d.act) {
     case 'back': S.sel = null; renderList(); renderMain(); break;
     case 'recheck': checkPeer(S.sel); break;
