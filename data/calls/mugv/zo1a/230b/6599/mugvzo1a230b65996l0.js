@@ -1301,7 +1301,7 @@ function openCall(){
 }
 // While the call screen is up, the list and peer pane behind it are out of reach
 // (Tab, screen readers, clicks), so keyboard users stay in the call.
-function setBehind(off){ ['.cl-side', '.cl-main'].forEach(function(s){ var e = q(s); if (e) e.inert = off; }); }
+function setBehind(off){ ['.cl-bar', '.cl-side', '.cl-main'].forEach(function(s){ var e = q(s); if (e) e.inert = off; }); }
 function attachLocal(c){
   var v = q('.cl-self video');
   if (v && c.stream) v.srcObject = c.stream;
