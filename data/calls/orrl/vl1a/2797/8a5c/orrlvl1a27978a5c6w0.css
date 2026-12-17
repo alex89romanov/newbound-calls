@@ -26,17 +26,17 @@
 .cr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 14px; /* design-ok: §X.10 button sides */ border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: 500 13px/1 var(--sans); cursor: pointer; box-sizing: border-box; white-space: nowrap; }
 .cr-btn:hover, .cr-btn:focus-visible { background: var(--panel-3); outline: none; }
 .cr-btn.cr-primary { background: none; border-color: var(--accent); color: var(--accent); }
-.cr-btn.cr-primary:hover { background: var(--panel-2); }
-.cr-btn.cr-primary:focus-visible { background: var(--accent); color: var(--ground); box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
-.cr-btn.cr-danger { background: none; border-color: var(--danger); color: var(--text); }
-.cr-btn.cr-danger:hover, .cr-btn.cr-danger:focus-visible { background: var(--panel-2); }
+.cr-btn.cr-primary:hover { background: var(--accent-tint); }
+.cr-btn.cr-primary:focus-visible { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.cr-btn.cr-danger { background: none; border-color: var(--danger); color: var(--danger-text); }
+.cr-btn.cr-danger:hover, .cr-btn.cr-danger:focus-visible { background: var(--danger-tint); }
 .cr-foot { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--line-soft); color: var(--text-dim); font-size: 13px; }
 .cr-foot .cr-ico { width: 16px; height: 16px; }
 .cr-foot span { flex: 1; }
 .cr-foot button { border: 0; background: none; padding: 0; color: var(--accent); font: 500 13px/1.5 var(--sans); white-space: nowrap; cursor: pointer; }
 .cr-foot button:hover, .cr-foot button:focus-visible { text-decoration: underline; outline: none; }
 .cr-missed { border-left-color: var(--danger); }
-.cr-missed .cr-what { color: var(--danger); }
+.cr-missed .cr-what { color: var(--danger-text); }
 .cr-note { border-left-color: var(--line); }
 @media (max-width: 520px) {
   .cr-btns { justify-content: stretch; }

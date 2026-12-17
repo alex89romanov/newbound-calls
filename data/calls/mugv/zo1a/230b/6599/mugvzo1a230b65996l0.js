@@ -177,7 +177,7 @@ function renderMain(){
   var st = chk ? chk.state : 'checking';
   var can = SECURE && p.connected && (st == 'ok');
   // The page heading (§X.5): the person, on the content's left edge; then the call buttons, the main one last.
-  var h = '<div class="cl-body"><div class="cl-col"><div class="cl-ph"><div class="cl-ava" aria-hidden="true"><span>'+esc(initial(p.name))+'</span></div>'
+  var h = '<div class="cl-body"><div class="cl-col"><div class="cl-ph"><div class="cl-ava" style="'+avStyle(p.id)+'" aria-hidden="true"><span>'+esc(initial(p.name))+'</span></div>'
     + '<div><h2>'+esc(p.name)+'</h2><div class="cl-ph-sub"><span class="cl-dot'+(p.connected ? ' on' : '')+'"></span>'+esc(stateText(p, chk))+'</div></div></div>'
     + '<div class="cl-acts">'
     + '<button class="cl-btn" data-call="audio"'+(can ? '' : ' disabled')+'>'+ic('phone')+'Audio call</button>'
@@ -927,7 +927,9 @@ function withNames(d){
   return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
 }
 function isGroup(c){ return !!c && (!!c.room || legList(c).length > 1); }
-function hueOf(id){ var h = 0; for (var i = 0; i < (id || '').length; i++) h = (h * 31 + id.charCodeAt(i)) % 360; return h; }
+// A person's colours (DESIGN.md §X.7): a hash of their peer id picks one of the eight --avatar-N pairs.
+function avatarOf(id){ var h = 0; id = String(id || ''); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h % 8 + 1; }
+function avStyle(id){ var n = avatarOf(id); return '--av:var(--avatar-'+n+');--avt:var(--avatar-'+n+'-text)'; } // design-ok: --avatar-1..8, N from the hash
 function groupTitle(c){
   var n = legList(c).map(function(L){ return L.name; });
   return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
@@ -955,8 +957,8 @@ function renderGrid(c){
   if (!on) { Array.from(box.querySelectorAll('video')).forEach(function(v){ v.srcObject = null; }); box.innerHTML = ''; return; }
   watchSpeaking(c);
   var hasCam = c.stream && c.stream.getVideoTracks().length;
-  var want = [{ key: 'me', name: 'You', stream: c.stream, cam: !!(hasCam && c.cam), mic: c.mic, h: hueOf(S.me), st: '' }]
-    .concat(legList(c).map(function(L){ return { key: L.peer, name: L.name, stream: L.remote, cam: legVideoOn(L), mic: L.remoteMic !== false, h: hueOf(L.peer), st: legStatus(c, L) }; }));
+  var want = [{ key: 'me', name: 'You', stream: c.stream, cam: !!(hasCam && c.cam), mic: c.mic, av: avatarOf(S.me), st: '' }]
+    .concat(legList(c).map(function(L){ return { key: L.peer, name: L.name, stream: L.remote, cam: legVideoOn(L), mic: L.remoteMic !== false, av: avatarOf(L.peer), st: legStatus(c, L) }; }));
   Array.from(box.children).forEach(function(el){
     if (!want.some(function(w){ return w.key == el.getAttribute('data-tile'); })) { var v = el.querySelector('video'); if (v) v.srcObject = null; el.remove(); }
   });
@@ -969,7 +971,7 @@ function renderGrid(c){
       box.appendChild(el);
     }
     el.className = 'cl-tile' + (w.key == 'me' ? ' me' : '') + (w.cam && !w.st ? '' : ' camoff') + (w.st ? ' waiting' : '') + (c.speaking == w.key ? ' speak' : '');
-    el.style.setProperty('--h', w.h);
+    el.style.setProperty('--av', 'var(--avatar-'+w.av+')'); el.style.setProperty('--avt', 'var(--avatar-'+w.av+'-text)'); // design-ok: --avatar-1..8, N from the hash
     var v = el.querySelector('video');
     if (v.srcObject !== (w.stream || null)) v.srcObject = w.stream || null;
     el.querySelector('.cl-tava').innerHTML = '<span>'+esc(initial(w.name))+'</span>';
@@ -1015,7 +1017,7 @@ function renderPeople(){
   box.hidden = !(c.peopleOpen && c.phase != 'ended');
   if (box.hidden) return;
   var row = function(id, name, sub, tail, cls){
-    return '<div class="cl-pp'+(cls || '')+'" style="--h:'+hueOf(id)+'"><span class="cl-pp-ava" aria-hidden="true"><span>'+esc(initial(name))+'</span></span>'
+    return '<div class="cl-pp'+(cls || '')+'" style="'+avStyle(id)+'"><span class="cl-pp-ava" aria-hidden="true"><span>'+esc(initial(name))+'</span></span>'
       + '<span class="cl-pp-t"><span class="cl-pp-n">'+esc(name)+'</span><span class="cl-pp-s">'+sub+'</span></span>'+(tail || '')+'</div>';
   };
   var inCall = row(S.me, 'You', c.host && c.host == S.me ? 'Started the call' : 'In the call', c.mic ? '' : ic('micoff'))
@@ -1363,7 +1365,7 @@ function renderCall(){
             : (c.kind == 'video' ? 'Camera off' : 'Audio call');
     var who = c.phase == 'calling' ? 'Calling '+esc(c.name)+'…' : esc(c.name);
     var cls = c.phase == 'calling' || c.phase == 'connecting' ? ' cl-ring' : c.phase == 'live' ? ' cl-talk' : '';
-    h = '<div class="cl-ava'+cls+'" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><div class="who">'+who+'</div><div class="sub">'+sub+'</div>';
+    h = '<div class="cl-ava'+cls+'" style="'+avStyle(c.peer)+'" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><div class="who">'+who+'</div><div class="sub">'+sub+'</div>';
   }
   center.innerHTML = h;
   center.hidden = !h;
@@ -1451,7 +1453,7 @@ function renderChat(){
   var h = '<header class="cl-bar"><span class="cl-title">Chat</span><button class="cl-iconbtn" data-act="chat" title="Close chat" aria-label="Close chat">'+ic('close')+'</button></header>'
     + '<div class="cl-msgs" aria-live="polite"><div class="cl-note">'+(S.settings.save_chat ? 'Saved with your call history on this device.' : 'Only during this call. Not saved when the call ends.')+'</div>';
   var grp = isGroup(c), to = grp ? 'everyone' : c.name;
-  c.msgs.forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="--h:'+hueOf(m.from || '')+'">'+(grp && !m.me ? '<div class="cl-msg-w">'+esc(m.name || '')+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+clock(m.at)+'</div></div>'; });
+  c.msgs.forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="'+avStyle(m.from)+'">'+(grp && !m.me ? '<div class="cl-msg-w">'+esc(m.name || '')+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+clock(m.at)+'</div></div>'; });
   h += '</div><form class="cl-chatform" data-form="chat"><input class="cl-chatin" maxlength="4000" placeholder="Message '+esc(to)+'" aria-label="Message '+esc(to)+'" autocomplete="off">'
     + '<button class="cl-btn primary" style="padding:0 12px" title="Send" aria-label="Send">'+ic('send')+'</button></form>';
   box.innerHTML = h;
@@ -1477,7 +1479,7 @@ function endCard(c){
     case 'cancelled': title = 'The call ended'; break;
     default: title = 'The call didn’t go through'; text = esc(c.detail || 'Something went wrong.');
   }
-  return '<div class="cl-endcard"><div class="cl-ava" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
+  return '<div class="cl-endcard"><div class="cl-ava" style="'+avStyle(c.peer)+'" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
     + '<div class="cl-actions"><button class="cl-btn" data-act="closecall">Close</button>'
     + (again ? '<button class="cl-btn primary" data-act="again">'+ic(c.kind == 'video' ? 'video' : 'phone')+'Call again</button>' : '') + '</div></div>';
 }
@@ -1514,7 +1516,7 @@ function renderModal(){
   if (S.incoming) {
     var inc = S.incoming, v = inc.kind == 'video';
     h = '<div class="cl-backdrop"><div class="cl-modal cl-ringbox" role="alertdialog" aria-modal="true" aria-label="Incoming call from '+esc(inc.name)+'">'
-      + '<div class="cl-ava cl-ring" aria-hidden="true"><span>'+esc(initial(inc.name))+'</span></div>'
+      + '<div class="cl-ava cl-ring" style="'+avStyle(inc.peer)+'" aria-hidden="true"><span>'+esc(initial(inc.name))+'</span></div>'
       + '<div class="cl-ring-who">'+esc(inc.name)+'</div><div class="cl-ring-what">'+ic(v ? 'video' : 'phone')+(v ? 'Video call' : 'Audio call')+(withNames(inc) ? ' with '+esc(withNames(inc)) : '')+'</div>'
       + (!SECURE ? '<div class="cl-why warn" style="margin-top:16px">'+ic('info')+'<span>This page can’t use a camera or microphone. Answer from Calls on the computer itself (localhost).' + secureBtn() + '</span></div>' : '')
       + '<div class="cl-actions"><button class="cl-btn danger" data-act="decline">'+ic('hang')+'Decline</button>'
@@ -1529,7 +1531,7 @@ function renderModal(){
       + '<p class="cl-text" style="margin-top:8px">Calls ring while Calls is open in a browser tab, or on any Newbound page with call alerts on. Who can call you: the peers you turn on <b>“Can call me”</b> for.</p>');
   else if (S.modal && S.modal.chat) {
     var x = S.modal.chat, b = '<p class="cl-text">'+esc(day(x.start)+' '+clock(x.start))+'</p><div class="cl-msgs">';
-    (x.chat || []).forEach(function(m){ b += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="--h:'+hueOf(m.from || '')+'">'+(x.grp && !m.me && m.name ? '<div class="cl-msg-w">'+esc(m.name)+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+(m.at ? clock(m.at) : '')+'</div></div>'; });
+    (x.chat || []).forEach(function(m){ b += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="'+avStyle(m.from)+'">'+(x.grp && !m.me && m.name ? '<div class="cl-msg-w">'+esc(m.name)+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+(m.at ? clock(m.at) : '')+'</div></div>'; });
     h = drawer('Call chat', 'Chat with '+esc(x.name), b + '</div>');
   }
   if (!S.incoming && S.call && S.call.phase != 'ended') document.title = 'Call with '+S.call.name+' — Calls';
