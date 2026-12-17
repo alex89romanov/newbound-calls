@@ -23,7 +23,7 @@ on:
         default: ""
 
 env:
-  HOST_REF: 518ca62fc67d4b5c0c42335402927cec93c83be6
+  HOST_REF: 92eebfe70d5a759406548ddf6a6a9ad2ce9a31cc
   NEBULA_VERSION: v1.9.7
   CARGO_TERM_COLOR: always
 
@@ -121,6 +121,13 @@ jobs:
         env:
           CALLS_E2E_OUT: ${{ runner.temp }}/e2e
         run: tests/e2e/run.sh
+
+      - name: Group calls end-to-end (four Chromes, everyone to everyone)
+        if: runner.os == 'Linux'
+        working-directory: repo
+        env:
+          CALLS_E2E_OUT: ${{ runner.temp }}/e2e
+        run: tests/e2e/run-groups.sh
 
       - name: Call over a real Nebula network
         if: runner.os == 'Linux'

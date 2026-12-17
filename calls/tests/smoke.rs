@@ -24,7 +24,7 @@ fn s01_loads_and_answers() {
     let inst = Instance::start();
     let mut c = inst.login_admin();
     let j = ok(&c.call("calls", "about", &[]));
-    assert_eq!(j.get_object("data").get_string("version"), "1");
+    assert_eq!(j.get_object("data").get_string("version"), "6");
     // No peers on a fresh instance.
     let j = ok(&c.call("calls", "peers", &[]));
     assert_eq!(j.get_array("data").len(), 0);
@@ -60,6 +60,7 @@ fn s03_doors_refuse_a_web_session() {
         ("answered", vec![("id", "c1"), ("answer", "v=0")]),
         ("remote_hangup", vec![("id", "c1"), ("reason", "hangup")]),
         ("remote_signal", vec![("id", "c1"), ("sigtype", "offer"), ("sdp", "v=0")]),
+        ("ring_group", vec![("id", "c1"), ("kind", "audio"), ("offer", "v=0"), ("room", r#"{"room":"r1","host":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","members":[]}"#)]),
     ] {
         let r = c.call("calls", cmd, &params);
         let t = r.text();
@@ -77,6 +78,16 @@ fn s04_page_commands_are_admin_only() {
             let t = r.text();
             assert!(!t.contains("\"status\":\"ok\""), "{} answered a non-admin: {}", cmd, t);
         }
+        // Calls 6 groups: full parameters, so only the login can refuse them.
+        let p = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+        for (cmd, params) in [
+            ("invite", vec![("room", "r1"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")]),
+            ("room", vec![("room", "r1"), ("host", p), ("members", "[]")]),
+            ("leave", vec![("room", "r1"), ("reason", "hangup")]),
+        ] {
+            let t = c.call("calls", cmd, &params).text();
+            assert!(!t.contains("\"status\":\"ok\"") && !t.contains("That call has ended") && !t.contains("\"ended\""), "{} answered a non-admin: {}", cmd, t);
+        }
     }
 }
 
@@ -92,6 +103,17 @@ fn s05_bad_input_is_refused() {
     assert_eq!(err(&c.call("calls", "history", &[("peer", "x/..")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "set_allow", &[("peer", "x"), ("allow", "true")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "state", &[("id", "nope")])), "That call has ended.");
+    // Calls 6 groups.
+    assert_eq!(err(&c.call("calls", "invite", &[("room", "../x"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")])), "bad room");
+    assert_eq!(err(&c.call("calls", "invite", &[("room", "r1"), ("peer", "x"), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")])), "not a peer id");
+    assert_eq!(err(&c.call("calls", "invite", &[("room", "r1"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")])), "That call has ended.");
+    assert_eq!(err(&c.call("calls", "room", &[("room", "r1"), ("host", "x"), ("members", "[]")])), "bad host");
+    assert_eq!(err(&c.call("calls", "room", &[("room", "r1"), ("host", p), ("members", r#"[{"id":"../x"}]"#)])), "bad member");
+    assert_eq!(err(&c.call("calls", "room", &[("room", "r1"), ("host", p), ("members", "[]")])), "That call has ended.");
+    let ten: Vec<String> = (0..10).map(|i| format!(r#"{{"id":"aaaaaaaa-bbbb-cccc-dddd-00000000000{}"}}"#, i)).collect();
+    assert_eq!(err(&c.call("calls", "room", &[("room", "r1"), ("host", p), ("members", &format!("[{}]", ten.join(",")))])), "too many people");
+    assert_eq!(err(&c.call("calls", "leave", &[("room", "../x"), ("reason", "hangup")])), "bad room");
+    assert!(!ok(&c.call("calls", "leave", &[("room", "r1"), ("reason", "hangup")])).get_object("data").get_boolean("ended"), "no such room: nothing ends");
 }
 
 #[test]
@@ -140,4 +162,30 @@ fn s08_clear_history_and_save_chat_without_a_call() {
     ok(&c.call("calls", "set_setting", &[("key", "save_chat"), ("value", "true")]));
     let d = ok(&c.call("calls", "save_chat", &[("id", "c1"), ("chat", r#"[{"me":true,"t":"hi","at":1}]"#)])).get_object("data");
     assert!(!d.get_boolean("saved"));
+}
+
+#[test]
+fn s09_registers_the_ring_plugin_once() {
+    // The boot timer also registers calls.ring as a plugin on the ⌂ home
+    // control (runtime/dev/plugins.json), so a call rings on any page. If
+    // someone removes it, Calls doesn't put it back.
+    let inst = Instance::start();
+    let f = inst.dir.join("runtime").join("dev").join("plugins.json");
+    let end = Instant::now() + Duration::from_secs(20);
+    loop {
+        if let Ok(t) = std::fs::read_to_string(&f) {
+            if t.contains("calls-ring") {
+                assert!(t.contains(r#""target_ctl": "home""#) && t.contains(r#""plugin_ctl": "ring""#), "{}", t);
+                assert!(t.contains(r#""selector": ".nb-home-plugins""#), "{}", t);
+                break;
+            }
+        }
+        assert!(Instant::now() < end, "calls-ring never registered\n{}", inst.log());
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    let mut c = inst.login_admin();
+    ok(&c.exec_cmd("dev", "code", "remove_plugin", r#"{"name":"calls-ring","author":"","nn_sessionid":""}"#));
+    ok(&c.call("calls", "init", &[]));
+    let t = std::fs::read_to_string(&f).unwrap();
+    assert!(!t.contains("calls-ring"), "removed stays removed: {}", t);
 }

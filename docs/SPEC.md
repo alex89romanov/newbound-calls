@@ -149,3 +149,81 @@ cards, one pane at a time under 640 px. The `calls:tile` control is a 150 px ico
 - An end card left on screen gives way to a new incoming call.
 - The first-run independent review's 13 findings were fixed or answered; see the README's
   "Notes for Marc" for the two that belong to the platform.
+
+## Ring on any page (2026-12-15)
+
+Alex approved the mockup `docs/mockup-ring-anywhere.html` on 2026-12-15.
+
+| Decision | What |
+|---|---|
+| Where it rings | Every Newbound page with the ⌂ home control. `calls.ring` is a plugin on `app.home`, in the hidden slot `.nb-home-plugins` that a small Newbound change adds. Calls' own page keeps its incoming card. |
+| Banner | Decline (tells the caller), Audio only (video calls), Answer, 🔔 mute (silent, still answerable), ✕ stop ringing here (the caller isn't told; it becomes a missed call). |
+| After | "Call declined", "Answered in another tab" (both fade), or a missed-call card with Call back, which stays until dismissed. |
+| Answer | Leaves `{id, kind, at}` in local storage (`calls.handoff`) and opens `../calls/index.html` in the tab named `nb-calls`. Calls takes it at load if it is under 15 s old and the call still rings. |
+| Ringtone | One tab plays it (Web Locks `calls-ringer`, shared with Calls' page). Mute and stop-ringing are local-storage flags per call, so every tab follows. |
+| Background | Behind other windows: a system notification (tag `calls-<id>`). Through `sw.js` it has Answer / Decline. Answer focuses an open Calls tab and posts the answer to it, or opens Calls with the answer in the Cache (`/calls/handoff`). Decline calls `/calls/decline`. |
+| Alerts | "Turn on alerts" on the banner asks the browser once. |
+| Not local | Opened from another device's address, the banner says to answer on the computer itself and offers Decline only. |
+| Registration | `calls.init` calls `dev.code.set_plugin` once and writes `runtime/calls/ring_plugin_added`, so a plugin removed in Development stays removed. |
+| Not admin | The banner stays silent where the page can't use Calls' commands. |
+
+## Newbound's Alerts (2026-12-16)
+
+On a Newbound with Alerts (mraiser/newbound#76, merged 2026-12-16). Nothing changes on an older one.
+
+| What | How |
+|---|---|
+| Kinds | `data/calls/_ASSETS/alerts.json`: `calls.ring` "Incoming calls" (on, rings: Alerts asks for permission again after install) and `calls.missed` "Missed calls" (on). |
+| Missed call | `add_history` of a `missed` row fires `app NOTIFY` with `{kind: calls.missed, title: "Missed audio/video call from <name>", url: ../calls/index.html#call=<peer>, tag: calls-missed-<peer>, record_only: true}`: no pop-up (the banner already showed it), only "While you were away". |
+| Incoming calls off | The banner doesn't ring on other pages (`NBAlerts.kinds()` says `calls.ring` is off). Calls' own page still rings. |
+| Alerts turned off in Settings | No system notification from the banner either. |
+| Volume | Ring gain × Alerts volume / 70 % (the default is full ring volume). |
+| No tab can sound | When `NBAlerts.canSound()` is false (no Newbound tab clicked yet), the system notification shows even with the page in front, and the banner says "This page can’t play sound until you click it." |
+| Turn on alerts | The banner's link goes through `NBAlerts.ask()`. |
+| Tests | P08b (peers.rs) checks both missed calls land in Alerts; E26 the switch. Both skip on an older Newbound. |
+
+
+## Calls 6: the control channel and share screen (2026-12-16)
+
+Alex approved the mockup `~/Desktop/newbound-work/specs/calls-next/mockup-call-screen.html` on
+2026-12-16; the full plan (groups, recording, AI notes, phone) is
+`~/Desktop/newbound-work/specs/calls-next/SPEC.md`. These are phases C0, C1 and Q1 as built.
+
+| What | How |
+|---|---|
+| Version | `hello` says `calls 6` (the `VERSION` constant was "1"). |
+| `ctl` channel | A second negotiated data channel, `id: 1`, next to `chat` (`id: 0`). JSON messages `{t: 'hi' \| 'sdp' \| 'share', …}`. |
+| Who is new | Each page sends `{t:'hi', v:6}` when `ctl` opens. No `hi` within 3 s = an older Calls (`c.peerV = 0`). `newOK(c)` gates the new features. Test hook: `localStorage calls.no_ctl = 1` plays an older Calls. |
+| Renegotiation | Perfect negotiation over `ctl`, only while connected (`ctlReady`). Polite = the side that answered. `onnegotiationneeded` before the call first connects is ignored (the first offer/answer covers it); a need while `ctl` isn't ready waits (`negPending`) until it is. |
+| ICE restart | Unchanged: through the `signal` door. `ctl` rides the path that just dropped, so a message sent on it then is lost. |
+| Share button | Shown where `getDisplayMedia` exists (not on phones). Disabled until the call is live and the other side's version is known, and while the other side shares. `getDisplayMedia` is called straight from the click (Safari needs the gesture). Video only, `contentHint: 'detail'`. |
+| Sending | The first share adds one transceiver (`sendonly`, with the screen's stream). Later shares `replaceTrack` on it; Stop `replaceTrack(null)`. No new SDP lines after the first share. |
+| Telling | `{t:'share', on, stream}`: the stream id the other side sees (the first share's). |
+| Receiving | The other side's first stream is its camera (`camSid`); any other stream goes to `c.extra[id]` and never into the camera's element. The share message and `ontrack` may come in either order. |
+| Layout | Others: the screen in `.cl-screen` big, both cameras small on the right; `.cl-call.present`. The sharer: a "You're showing your screen to <name>" card with Stop sharing, and a "You're sharing · Stop" pill in the top bar. The narrow layout (a CSS container query on `.cl-stage`, so it also applies with chat open in a small window): the screen on top, the cameras in a row above the controls, the Direct badge hidden. |
+| Stop | Our button, the pill, the card, or the browser's own bar (`ended`). |
+| One at a time | Share waits while the other side shares. If both start at once, the side that answered stops and sees "<name> is already sharing." |
+| Messages | Older Calls: "<name>'s Calls is older. Ask them to update to share your screen." A Mac blocking screen recording: where to allow it. Cancelling the picker says nothing. |
+| Keyboard | While the call screen is up, the list and peer pane behind it are `inert`, so Tab stays in the call (fixed in Q1; older than Calls 6). |
+| Tests | E27 (a track mid-call over `ctl`, the door untouched), E28 (older Calls), E29 (share, stop, share again, stop from the browser's bar). QA: 86 shots clean at 1440, 1024, 768, 390 and 200%. Not tested: a real Mac's permission prompt, Safari, Firefox, two people pressing Share at the same instant. |
+
+## Calls 6: group calls (2026-12-17)
+
+Phases C2–C7 and Q1 of `~/Desktop/newbound-work/specs/calls-next/SPEC.md`, as built.
+
+| What | How |
+|---|---|
+| Shape | A mesh: one WebRTC connection (a leg) per pair. Newbound rings only the person being added; every other leg is set up page to page. |
+| Server: room | Per device: `rooms[room] = {room, host, kind, members, ever, created, media, seen}`. Lives while the page sends `room(room, host, members)` (its 3 s poll); ends on `leave(room, reason)` or 45 s of silence. A leg (a `Call` with `room` set) can end without ending it. Busy is per room (`busy_outside`): a device in a room takes rings for that room only. One history row per room, `members` = everyone ever in it; `history(peer)` matches members too. |
+| Server: invite | `invite(room, peer, kind, offer, tab)`: into this device's room, or the live one-to-one call `room` (which becomes the room, host = who placed it). Refuses unless the peer's `hello` says 6 or more ("old"). Rings through the new door `ring_group(id, kind, offer, room)`. |
+| Why a new door | flowlang refuses a command when any declared parameter is missing, whatever its type, so a `room` field on `ring` would have broken rings from Calls 5. `ring` and `ring_group` share `ring_in`. `ring_group` refuses a caller who isn't in the room it names. |
+| Page: legs | `c.legs[peer]` = `{pc, dc, ctl, remote, extra, peerV, polite, id (null when relayed), relayed, via, invitee, start, timers …}`; `c.pc`, `c.remote`, `c.peerV` … read the main leg (the one Newbound rang first). |
+| Joining | The adder's leg to the newcomer connects; on that and whenever a leg's `ctl` says hi, pages send `{t:'room', room, host, members:[{id, name, v, at}]}` (`at` = join time set by the adder). For each pair without a leg the later joiner (then the larger id) offers: `{t:'relay', to, room, sdp}` through a member connected to both (retried every 4 s through the next one); the member forwards it as `{t:'relay', from: <the leg it came on>, …}`. A relayed offer is taken only from someone in the roster or announced (`{t:'room', invited}`). 20 s without a connection: the newcomer leaves (`{t:'room', left, why:'unreachable'}`) and its page says why; the adder's People shows Try again. |
+| Leaving | Hang up sends `{t:'room', left: true}` on every leg and `leave`; the others drop that tile at once. A member only says it for itself. The last one left: the call ends. |
+| Drops | Legs Newbound rang restart through the `signal` door; relayed legs through another member (a new relayed offer; the other side answers it again). |
+| Chat / share | Chat goes on every leg with an id (sent once each) and shows the sender's name. Share adds the screen to every leg (and to someone joining while you share); everyone sees it big with the people in a strip. |
+| Limits | `groupCap`: 4 for a video call, 8 audio-only (server MAX_ROOM 8). In a group each camera sender gets `maxBitrate` 600 000 and is scaled to about 360 px high (after negotiation); the screen sender and one-to-one calls are not capped. |
+| Grid / People / More | One tile per person, kept in place between redraws, sized to the largest that fits (16:9, 3:4 when narrow); the green outline follows the loudest `audioLevel`. People: in the call / ringing (Cancel) / Add or why not / Try again. A narrow call area has Mute, Camera, More, Hang up. Esc closes More, People, Chat. |
+| Struggling | Over 10 % packet loss on any leg for 10 s: "Your connection is struggling. Turn off your camera?" |
+| Test hooks | `localStorage calls.no_ctl` (an older Calls), `calls.unreach = <peer id>` (only unreachable addresses for that one person). |
+| Tests | peers.rs P14–P19; groups.mjs G01–G08; qa-groups.mjs (59 checks). Not tested: a real Mac, Safari, Firefox, phones. |

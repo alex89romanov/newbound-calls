@@ -1,0 +1,1 @@
+{"desc":"Rings for incoming calls on every Newbound page that has the ⌂ home button: a banner to answer, decline or silence the call, and a system notification when Newbound is in the background.","name":"calls-ring","selector":".nb-home-plugins","target_ctl":"home","target_lib":"app"}

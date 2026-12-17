@@ -27,7 +27,11 @@ let mut d = DataObject::new();
 d.put_string("id", &id);
 d.put_string("answer", &sdp);
 match remote(&c.peer, "answered", d) {
-  Ok(m) if m == "OK" => { nudge(&c); reply_obj(call_object(&c, false)) }
+  Ok(m) if m == "OK" => {
+    // Answering a ring into a group: this device is in that room now.
+    if !c.room.is_empty() { join_from_meta(&c); }
+    nudge(&c); reply_obj(call_object(&c, false))
+  }
   _ => {
     finish(&id, "cancelled");
     reply_err("The call ended before it could connect.")
