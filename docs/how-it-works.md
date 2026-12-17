@@ -1,6 +1,6 @@
 # How Calls works
 
-Calls is one library, `calls`, with a Rust crate behind its commands. Newbound carries only the call setup (offer, answer, hang-up) over the existing peer link. Audio, video and chat travel as WebRTC directly between the two browsers. No ICE servers are configured (`iceServers: []`), so there is no STUN, no TURN and no outside server of any kind.
+Calls is one library, `calls`, with a Rust crate behind its commands. Newbound carries only the call setup (offer, answer, hang-up) over the existing peer link. Audio, video and chat travel as WebRTC directly between the two browsers. A group call (Calls 6) is a mesh: one WebRTC connection, called a leg, for each pair of people. No ICE servers are configured (`iceServers: []`), so there is no STUN, no TURN and no outside server of any kind.
 
 ## Parts
 
@@ -23,14 +23,17 @@ The app bundle also includes `sw.js`, a service worker that only handles the not
 | `decline(id)` | Declines an incoming call |
 | `hangup(id, reason)` | Ends a call |
 | `signal(id, type, sdp)` | Sends an ICE-restart offer or answer to the other side |
-| `state(id)` | One call, including its SDP. The page polls it every 3 s during a call |
+| `state(id)` | One call, including its SDP, and for a leg of a group call its `room` and `group` (`{room, host, members}`). The page polls it every 3 s during a call |
 | `media(id)` | The page reports that the browsers connected. From here the call counts as answered |
 | `active` | Calls in progress on this device, so a newly opened tab can show a ringing call |
-| `history(peer)` | History, newest first; all peers when `peer` is empty. Marks missed calls as seen |
+| `history(peer)` | History, newest first; all peers when `peer` is empty. A row matches when `peer` is its `peer` or one of its `members`. Marks missed calls as seen |
 | `save_chat(id, chat)` | Stores the call's chat in its history row, only when the setting is on |
 | `settings`, `set_setting(key, value)` | `save_chat` and `ring_sound` |
 | `set_allow(peer, allow)` | The **Can call me** switch |
 | `clear_history` | Empties the history |
+| `invite(room, peer, kind, offer, tab)` | Rings `peer` into group call `room` through their `ring_group` door. `room` is this device's room, or the id of the live one-to-one call, which becomes the room. Returns `{id, state}` like `call`; `state` is `ringing`, or `ended` with a `reason` (`busy`, `old`, `offline`, `not_allowed`, `not_installed`, `failed`) |
+| `room(room, host, members)` | The page says who is in its group call (`[{id, name, v}]`), on every 3 s poll. Keeps the room and its legs alive on this device |
+| `leave(room, reason)` | **Hang up** in a group call: ends the room on this device and its legs, and writes one history row. Returns `{room, ended}` |
 | `init` | Boot timer: registers the dashboard tile and, once, the ring plugin |
 | `about` | Returns `{version}` |
 
@@ -40,8 +43,9 @@ Doors are the commands that another Newbound device runs on this one over the pe
 
 | Door | Does |
 |---|---|
-| `hello` | Answers `calls <version> idle` or `busy` |
+| `hello` | Answers `calls <version> idle` or `busy`. The version is `6` since Calls 6 (`VERSION` in `about.rs`) |
 | `ring(id, kind, offer)` | An incoming call. Replies `RINGING`, `BUSY`, or `GLARE` when both sides are calling each other |
+| `ring_group(id, kind, offer, room)` | A ring into a group call. `room` is `{room, host, members: [{id, name, v}]}` as the caller sees it. Replies `RINGING`, or `BUSY` when this device is in a different call. A new door, because flowlang refuses a command when a declared parameter is missing, so a `room` parameter on `ring` would break rings from Calls 5. Both doors share `ring_in` |
 | `answered(id, answer)` | The other side answered this device's call |
 | `remote_hangup(id, reason)` | The other side hung up, cancelled or declined |
 | `remote_signal(id, type, sdp)` | An ICE-restart offer or answer |
@@ -68,12 +72,57 @@ Chat is a negotiated data channel (`id 0` on both sides), so it needs no extra s
 
 The page polls as well as listening to events, because `api.js` doesn't reconnect its websocket. It checks its own call every 3 s (which also tells the server the page is alive) and `active` every 5 s when idle.
 
+## Group calls (Calls 6)
+
+Newbound rings only the person being added. Every other leg is created page to page, over `ctl`: a second negotiated data channel (`id 1`) that Calls 6 pages open on every leg. Both sides send `{t:'hi', v}` on it when it opens. A page that says nothing within 3 s (`HI_WAIT_MS`) counts as an older Calls.
+
+1. Anyone in a live call presses **Add** in **People**. The page refuses if a connected person hasn't said `hi` yet, has a Calls older than 6, or the call is full.
+2. The page creates an offer for the new person and calls `invite`. `invite` refuses "Already in this call.", "This call is full." (more than 8 with this device) and "You are already in another call." It asks the peer's `hello` door first, and stops with `old` when the version is below 6 and with `not_installed` when the answer isn't from Calls. Then it rings the peer's `ring_group` door with the room: `{room, host, members}`, where `members` includes the person adding.
+3. The adding page tells the others `{t:'room', room, host, invited: <peer>}` on `ctl`, so they accept that person's offer later.
+4. The new person answers like any call (`answer`). Their server joins the room from the ring (`join_from_meta`).
+5. When the leg between the adder and the new person connects, the adder gives the new person a join time `at`. Every page then sends `{t:'room', room, host, members: [{id, name, v, at}]}` on every leg, after each change and whenever a leg's `ctl` says `hi`.
+6. For each pair with no leg yet, the person who joined later makes the offer: the larger `at`, or the larger peer id when the times are equal. So two offers for one pair never cross.
+7. The offer and its answer travel as `{t:'relay', to, room, sdp}` on the `ctl` of a member connected to both. That member forwards it as `{t:'relay', from, room, sdp}` and sets `from` to the leg the message arrived on, never to what the message says. An offer is sent again every 4 s (`RELAY_RETRY_MS`) through the next connected member, until it is answered.
+8. A page takes a relayed offer only from someone in its roster or announced with `invited`.
+
+**Can't reach someone.** When a relayed leg doesn't connect within 20 s (`JOIN_MS`), the newcomer of that pair leaves. It sends `{t:'room', left: true, why: 'unreachable', unreachable: <peer>}` on its other legs, calls `leave(room, 'failed')`, and its page shows "Couldn't join the call". The others show a note, and their **People** shows **Try again** for that person. The leg between the adder and the new person has the one-to-one limit of 20 s after the answer (`CONNECT_MS`).
+
+**Leaving.** **Hang up** sends `{t:'room', left: true}` on every leg and calls `leave(room, 'hangup')`. Closing the tab does the same, with `navigator.sendBeacon` to `/calls/leave`. A page drops only the leg the `left` message came on, so a member can only say that it left itself. When a page's last other person leaves, its call ends.
+
+**Drops.** A leg that Newbound rang restarts ICE through the `signal` door, as in a one-to-one call. A relayed leg has no call id on the server, so it restarts with a new relayed offer through another member. Each leg has 30 s to reconnect. In a group, a leg that doesn't reconnect is closed and the call continues for the others.
+
+**Room record.** Each device that is in a group call keeps a room in memory: `{room, host, kind, members, ever, created, media, seen}`. `members` never includes this device; `ever` is every other peer that was ever in the room. The page's `room` call on its 3 s poll refreshes it. The room ends on `leave`, or when no `room` call came for 45 s (`PAGE_GONE_MS`, checked by the reaper every 2 s). A leg (a call with `room` set) can end without ending the room. When the room ends, its open legs end (the other side of each is told through `remote_hangup`), one history row is written, and a `ROOM` event fires.
+
+**Busy.** A device in a room takes rings only for that room (`busy_outside`). A `ring_group` into the same room rings, for example after a drop. A plain `ring`, or a `ring_group` into another room, gets `BUSY`. `hello` answers `busy` during a group call, so other pages show "on another call".
+
+**Chat and share.** A chat message is sent on the chat channel of every leg, with a message id, and a page shows each id once. In a group the sender's name appears above each message. A shared screen is added to every leg, and to a leg whose `ctl` says `hi` later. There is still one screen at a time.
+
+**Caps.** The page allows 4 people in a video call (`GROUP_VIDEO_MAX`) and 8 in an audio call (`GROUP_AUDIO_MAX`); the server allows at most 8 in a room (`MAX_ROOM`). With two or more legs, every camera sender gets `maxBitrate` 600,000 and is scaled to about 360 px high (`GROUP_VIDEO_BPS`, `GROUP_VIDEO_H`), after negotiation. The screen sender and one-to-one calls are not capped. The kind of the call decides the cap, so a video call answered with **Audio only** still fits 4.
+
+**The talker.** Every 400 ms the page reads `audioLevel` from each leg and from its own microphone. The loudest level above 0.04 gets the green outline. The outline stays 1.2 s after the talking stops.
+
+**Struggling.** Every 3 s, each leg counts the incoming packets lost and received since its last check. A check is bad when more than 50 packets were due and more than 10 % of them were lost. When the checks on any leg stay bad for 10 s, the call shows "Your connection is struggling." This runs in one-to-one calls too.
+
+**Trust.** A member who forwards a relayed offer could replace the encryption fingerprints in it. So you trust someone added to your call as much as you trust the person who added them, who is already in the call with you. The added person's device connects to every member, including members who haven't allowed calls from them in **Can call me**.
+
+## The secure address (Calls on another device)
+
+The secure address belongs to Newbound itself: the `app.https` control, with its setting in Settings → **Secure address**. Calls mounts `app:https` in its page. `app.https` defines `window.NBSecure`.
+
+- On load, when the page can't use the camera (`SECURE` is false), Calls waits up to 6 s for `window.NBSecure` (20 tries, 300 ms apart). Then it calls `NBSecure.offer()` and redraws its messages.
+- Each "can't use a camera or microphone" message (the list footer, the peer page, the incoming call) gets a **Use the secure address** button while `NBSecure.needed()` is true: a plain `http:` page whose host isn't `localhost`, `127.0.0.1` or `[::1]`. The button calls `NBSecure.offer({force: true})`.
+- `offer` asks `app.https.secure_url` for this host. If the address is on, the card is **Use the secure address for calls** with **Not now** and **Open securely**. If it is off, the card is **Calls needs a secure address here** with **OK**. If `secure_url` reports the address as expired, no card appears.
+- **Not now**, ✕, **OK** and **Cancel** store `nbs.dismissed` in local storage. `offer()` without `force` shows nothing while that is set.
+- **Open securely** fetches the secure address (`no-cors`, 5 s at most). When the fetch works, the browser opens the same path there. When it fails, a router help page names `d.newboundnetwork.com` and shows where to allow it in several routers.
+- An older Newbound has no `app.https`, so `window.NBSecure` never appears: no card and no button, and the messages are the same as before.
+
 ## Data
 
 | What | Where |
 |---|---|
 | Calls in progress | Memory only. Ended calls stay readable for 2 minutes, so a page can show how they ended |
-| History | `runtime/calls/history.json`, newest first, at most 500 rows: `{id, peer, dir, kind, start, dur, result, seen, chat?}` |
+| Group rooms | Memory only: `{room, host, kind, members, ever, created, media, seen}`, until `leave` or 45 s without a `room` call |
+| History | `runtime/calls/history.json`, newest first, at most 500 rows: `{id, peer, dir, kind, start, dur, result, seen, chat?, members?, room?}` |
 | Settings | `runtime/calls/settings.json`: `{save_chat: false, ring_sound: true}` |
 | Ring plugin registered | `runtime/calls/ring_plugin_added`, so a plugin you remove in Development stays removed |
 | Device choices (mic, camera, speaker) | The browser's local storage |
@@ -81,14 +130,18 @@ The page polls as well as listening to events, because `api.js` doesn't reconnec
 
 A history row's `result` is one of `answered`, `missed`, `declined`, `busy`, `no_answer`, `cancelled`, `failed` or `lost`. `dur` counts from when the browsers connected. A call answered but hung up before connecting is `cancelled`. A saved chat keeps the first 500 messages, each cut at 4,000 characters.
 
+A group call writes one row on each device, when its room ends. The legs in it write none. The row's `id` is the room id, `members` lists every peer that was ever in the room (never this device), and `result` is `answered` once any leg connected, otherwise `cancelled`. `dir` is `out` on the device that started the call. `peer` is the host, or on the host's own device the first peer in `ever`. A missed or declined ring into a group also carries `members` and `room`, taken from the ring.
+
 A missed call fires `app NOTIFY` with `record_only: true`: it shows in Alerts' "While you were away" without a pop-up, since the banner already showed the call.
 
 ## Security
 
-- The library's readers are `["calls"]`. Every page command is admin only. Only the five doors are open to the `calls` group.
+- The library's readers are `["calls"]`. Every page command, `invite`, `room` and `leave` included, is admin only. Only the six doors are open to the `calls` group.
 - A door takes the caller from the authenticated peer connection (`nn_session.username` must be a peer id), never from the message. It refuses a web session and any call id that belongs to another peer.
 - **Can call me** adds or removes `calls` in that peer's user record with `security.setuser`, keeping the rest of the record. A peer in `admin` can always call.
-- `CALL` events carry `{id, state, dir, reason, signal}`, never an SDP. A page reads details through the admin-only `state`.
+- `CALL` events carry `{id, state, dir, reason, signal}`, never an SDP. A page reads details through the admin-only `state`. `ROOM` events carry `{room, state, reason}`.
+- `ring_group` refuses the ring unless the caller is the room's `host` or one of its `members`. The caller writes that list itself, so this check only stops a ring that names a room without the caller in it. The permission is the `calls` group, as for `ring`.
+- In a group call, a page forwards a relayed message with `from` set to the leg it arrived on, takes a relayed offer only from someone in its roster or announced with `invited`, and drops only the sender's leg on `{t:'room', left: true}`. See **Trust** under [Group calls](#group-calls-calls-6).
 - One peer can ring this device at most 6 times a minute.
 - A link from outside Newbound (`/calls/index.html#call=…`) only opens the peer. Only this device's own pages, such as the dashboard tile, can start a call without a second click.
 - An SDP over 128,000 bytes is refused.
@@ -100,7 +153,9 @@ A missed call fires `app NOTIFY` with `record_only: true`: it shows in Alerts' "
 | `save_chat` | `false` | Saves a call's chat in its history row |
 | `ring_sound` | `true` | Plays the ringtone |
 
-Any other key is refused with "unknown setting".
+Any other key is refused with "unknown setting". Group calls and the secure address add no settings.
+
+Test switch (for the automated tests only): `localStorage` `calls.unreach` set to a peer id makes the page's relayed leg with that one person impossible. The page changes every address in that leg's offers and answers, sent and received, to `192.0.2.1`, which nobody can reach. G05 uses it.
 
 ## Timeouts and limits
 
@@ -114,13 +169,22 @@ Any other key is refused with "unknown setting".
 | Live call ends if no page has asked about it | 45 s | `PAGE_GONE_MS` in `about.rs` |
 | Banner Answer hand-off | 15 s | `HANDOFF_MS` in JS |
 | Rings per peer per minute | 6 | `MAX_RINGS_PER_MIN` |
+| A relayed leg connects, or the newcomer leaves | 20 s | `JOIN_MS` in JS |
+| A relayed offer is sent again | every 4 s | `RELAY_RETRY_MS` in JS |
+| Group room ends if its page stops calling `room` | 45 s | `PAGE_GONE_MS` in `about.rs` |
+| People in a video call | 4 | `GROUP_VIDEO_MAX` in JS |
+| People in an audio call | 8 | `GROUP_AUDIO_MAX` in JS, `MAX_ROOM` in `about.rs` |
+| Camera bitrate per person in a group | 600 kbit/s | `GROUP_VIDEO_BPS` in JS |
+| Camera height per person in a group | about 360 px | `GROUP_VIDEO_H` in JS |
+| "Your connection is struggling." | over 10 % lost for 10 s | `watchQuality` in JS |
+| Secure address card waits for `NBSecure` | 6 s | `me.ready` in JS |
 | History rows | 500 | `MAX_HISTORY` |
 
-Other limits: one-to-one calls, one call at a time per device, and restarting Newbound ends any call in progress. Ringing needs an open Newbound page with Calls or ⌂. The notification's buttons need Chrome or Edge.
+Other limits: one call at a time per device (a group call counts as one), every member of a group must reach every other member directly, and restarting Newbound ends any call in progress. Ringing needs an open Newbound page with Calls or ⌂. The notification's buttons need Chrome or Edge.
 
 ## Feature checks
 
-Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P) and `tests/e2e/calls.mjs` (E).
+Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E) and `tests/e2e/groups.mjs` (G). No automated test covers the secure address.
 
 | ID | Steps | Expected | Test |
 |---|---|---|---|
@@ -155,3 +219,26 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-29` | Open Calls by the machine's network address, not `localhost` | Calls says it can't use the camera or microphone | *none* |
 | `CALLS-30` | Sign out, open Calls | Sent to Log In | E17 |
 | `CALLS-31` | From A, ring B 7 times within a minute | The 7th ring is refused | P13 |
+| `CALLS-32` | During A's call with B, on A press **People**, then **Add** next to C | **People** lists A and B under **In this call** and C under **Add someone**; C rings | G01, P14 |
+| `CALLS-33` | C answers. Then, in a new call, A adds C while B adds D at the same moment | B and C connect through A; in the second call all six legs connect | G01, G02 |
+| `CALLS-34` | A adds C to the call with B | C's incoming call says "Video call with" and B's name | G01 |
+| `CALLS-35` | Open **People** with one peer offline, one without Calls, one with an older Calls, and a full call | Each row names the reason and its **Add** is disabled | G06 |
+| `CALLS-36` | A adds C; while C rings, press **Cancel** next to C | C stops ringing; C moves from **In this call** to **Add someone** | *none* |
+| `CALLS-37` | Three people with video; one of them talks | Three tiles of the same size; the talker's tile has the green outline | G01, G06 |
+| `CALLS-38` | Three people; A sends a chat message | B and C get it once, with A's name; the box says "Message everyone" | G03 |
+| `CALLS-39` | Three people; A presses **Share** | B and C see the screen large and the three people in a strip | G03 |
+| `CALLS-40` | Three people; A presses **Hang up**, then B does | B and C drop A's tile at once and continue; after B leaves, C sees **Call ended** | G04, P18, P19 |
+| `CALLS-41` | A video call with four people; an audio call with five | **The call is full** at 4 for video; the audio call takes the fifth person | G06, G07 |
+| `CALLS-42` | Four people with video; read each camera sender | `maxBitrate` 600,000 on every camera sender; each sends at most 700 kbit/s | G06 |
+| `CALLS-43` | Set `calls.unreach` on C to B's id; A adds C to the call with B | C leaves with **Couldn't join the call** and B's name; A's **People** shows **Try again** for C; A and B continue | G05 |
+| `CALLS-44` | Three people; cut the network for 6 s, then restore it | Every leg, rung or relayed, reconnects | G03 |
+| `CALLS-45` | Three people; lose 25 % of packets on the network | "Your connection is struggling." appears, and disappears when the loss stops | G08 |
+| `CALLS-46` | B is in a group call; D calls B, or rings B into another room | D gets busy; a ring into B's own room rings | P15, P17 |
+| `CALLS-47` | End a group call of A, B and C; open B and C on A | One history row, listing B and C, under both | P19, G01 |
+| `CALLS-48` | Give C an older Calls; A presses **Add** next to C | **People** shows **Older Calls: ask them to update**; `invite` returns `old` | *none* |
+| `CALLS-49` | During a call, make the call area narrower than 560 px; press **More** | The bar has **Mute**, **Camera**, **More** and **Hang up**; **More** has **People**, **Chat**, **Share screen** and **Devices** | *none* |
+| `CALLS-50` | Turn on B's secure address; open B's Calls at its plain address from another machine | The card **Use the secure address for calls** appears with **Not now** and **Open securely** | *none* |
+| `CALLS-51` | Press **Not now**; reload; then press **Use the secure address** in the list footer | No card after the reload; the button opens the card | *none* |
+| `CALLS-52` | Turn B's secure address off; open B's Calls at its plain address from another machine | The card says **Calls needs a secure address here** | *none* |
+| `CALLS-53` | Block the secure name on the router; press **Open securely** | The router help page appears instead of a browser error | *none* |
+| `CALLS-54` | Open Calls at a plain address on a Newbound without `app.https` | The old messages, no card and no button | *none* |

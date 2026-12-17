@@ -1,16 +1,16 @@
 # Calls
 
-Calls lets you make audio and video calls between devices that run Newbound: two of your own, or yours and a friend's.
+Calls lets you make audio and video calls between devices that run Newbound: two of your own, yours and a friend's, or a small group.
 
 ## What it's for
 
-Calls works like Google Meet or Zoom, but nothing goes through a company server. Newbound only sets up the call, over the peer connection your devices already have. After that, the sound, the video and the chat go directly from one browser to the other, encrypted. Only the people on the call can see, hear or read it.
+Calls works like Google Meet or Zoom, but nothing goes through a company server. Newbound only sets up the call, over the peer connection your devices already have. After that, the sound, the video and the chat go directly from one browser to the other, encrypted. In a group call, each browser connects directly to each of the others. Only the people on the call can see, hear or read it.
 
 ## Before you start
 
-- Calls has to be installed on both devices.
-- Both devices need to be on the same network (for example, the same home Wi-Fi). For calls over the internet, both need to be in the same Nebula network (the **Nebula** app).
-- On the computer you call from, open Newbound at an address that starts with `http://localhost`, or over HTTPS. Browsers only allow the camera and microphone on those pages.
+- Calls has to be installed on every device in the call.
+- The devices need to be on the same network (for example, the same home Wi-Fi). For calls over the internet, they need to be in the same Nebula network (the **Nebula** app). In a group call, every device must be able to reach every other device in one of these two ways.
+- On the computer Newbound runs on, open it at an address that starts with `http://localhost`. On another device, such as a phone, use an HTTPS address. Browsers only allow the camera and microphone on those pages. See [Use Calls from another device](#use-calls-from-another-device).
 - The other person has turned on **Can call me** for you in their Calls. If you're an admin on their device, you can always call them.
 
 To install Calls, open the **Development** app, press **⎇ git** at the top, then **⇩ import from git**, and import `https://github.com/alex89romanov/newbound-calls`. Restart Newbound once. Later updates load without a restart.
@@ -39,9 +39,59 @@ When you can't see Newbound (it's minimized or behind other windows), you get a 
 
 ### During a call
 
-The buttons along the bottom are **Mute**, a button to turn your camera on or off, **Chat**, buttons to choose your microphone, camera and speaker, and **Hang up**. The other side sees when you're muted or your camera is off.
+The buttons along the bottom are **Mute**, **Camera** (to turn your camera on or off), **Share**, **People**, **Chat**, **Devices** (to choose your microphone, camera and speaker) and **Hang up**. The other side sees when you're muted or your camera is off.
+
+On a narrow screen, like a phone, the bar has **Mute**, **Camera**, **More** and **Hang up**. **More** has **People**, **Chat**, **Share screen** and **Devices**.
 
 The **Direct · encrypted** badge shows how the call is connected. Hold the mouse over it to see the route the call takes.
+
+If more than a tenth of the sound and picture sent to you is lost for 10 seconds, the call shows "Your connection is struggling." When your camera is on, the message ends with **Turn off your camera?**, which turns your camera off.
+
+### Add a person to a call
+
+Anyone in a call can add another person. The call then becomes a group call.
+
+1. During a call, press **People**. On a narrow screen, press **More**, then **People**.
+2. Under **Add someone**, press **Add** next to the person.
+3. Their Calls rings like any call. The incoming call names the others in it, for example "Video call with Laptop and Office PC".
+4. When they answer, their device connects to everyone in the call.
+
+While the person is still ringing, **Cancel** next to their name stops the ringing. If they don't answer within 45 seconds, the ringing stops and the call shows that they didn't answer.
+
+If a person can't be added, the **Add someone** list says why, next to their name: **Offline**, **Hasn't let you call**, **No Calls app**, **On another call**, **Older Calls: ask them to update** or **The call is full**.
+
+### In a group call
+
+- The grid shows one tile for each person, you included. A green outline marks the person who is talking.
+- The top of the call shows the names and how many people are in the call.
+- **People** lists who is in the call and who is still ringing or connecting. The heading **In this call** also says how many places are used, for example 3 of 4.
+- Chat goes to everyone. Each message shows the name of the person who sent it.
+- When someone shares their screen, everyone sees the screen large, with the people in a strip beside it.
+- To save bandwidth, each camera sends at most 600 kbit/s, about 360 pixels high, to each person. A shared screen keeps its full quality. One-to-one calls have no such limit.
+
+To leave, press **Hang up**. The others stay in the call and your tile disappears for them at once. When only one person is left, their call ends.
+
+**Limits.** A video call fits 4 people, an audio call fits 8. Every device in the call must be able to reach every other device directly: on the same network, or in the same Nebula network. When a new person can't reach one of the others within 20 seconds, the new person leaves the call and sees **Couldn't join the call** with the name of the person they couldn't reach. The others see a short message, and **People** shows **Try again** next to that person.
+
+**Calls version.** To add people, every device in the call and the device you add need Calls 6 or newer. If the person you want to add has an older Calls, **People** says "Older Calls: ask them to update". If someone already in the call has an older Calls, **Add** shows a message that their Calls is older. One-to-one calls with an older Calls work as before.
+
+**Who can join.** You can add only people who allow calls from you. Their device then connects to every other person in the call, including people who haven't turned on **Can call me** for them. So when you're in a call, you trust each person someone adds as much as you trust the person who added them.
+
+### Use Calls from another device
+
+On a phone or another computer, the browser keeps the camera and microphone off on a plain `http://` address. A secure address is an HTTPS address for your Newbound. The owner of the Newbound turns it on in Settings → **Secure address**. When your Newbound has one, Calls offers it:
+
+1. Open Calls at the plain address. A card appears: **Use the secure address for calls**.
+2. Press **Open securely**. Newbound checks that this network can reach the secure address, then opens the same page there.
+3. Log in once more.
+
+**Not now** closes the card. After that, the card doesn't appear by itself again in this browser. To open it again, press **Use the secure address** in any "can't use a camera or microphone" message: under the peer list, on a peer's page, or on an incoming call.
+
+If the secure address isn't turned on, the card says **Calls needs a secure address here**. The owner of this Newbound can turn it on in Settings → **Secure address**.
+
+If the network can't reach the secure address, a help page shows how to allow it in common routers. **Keep the plain address** closes the help page.
+
+With an older Newbound that has no secure address, Calls shows the same messages as before, with no card and no button.
 
 ### Choose who can call you
 
@@ -104,17 +154,47 @@ Everywhere else
 - `CALLS-30` If you're signed out, Calls takes you to the **Log In** page.
 - `CALLS-31` A peer can ring your device at most 6 times a minute.
 
+Group calls
+
+- `CALLS-32` During a call, **People** shows who is in the call and an **Add someone** list. **Add** rings that person into the call.
+- `CALLS-33` When the added person answers, their device connects directly to everyone in the call, also when two people are added at the same moment.
+- `CALLS-34` The person who is added sees who calls and who else is in the call, for example "Video call with Laptop and Office PC".
+- `CALLS-35` The **Add someone** list says why a person can't be added: **Offline**, **Hasn't let you call**, **No Calls app**, **On another call**, **Older Calls: ask them to update** or **The call is full**.
+- `CALLS-36` While an added person is still ringing, **Cancel** next to their name in **People** stops the ringing.
+- `CALLS-37` The grid shows one tile for each person, you included, and a green outline marks the person who is talking.
+- `CALLS-38` Chat in a group call goes to everyone, and each message shows the name of the person who sent it.
+- `CALLS-39` When someone shares their screen in a group call, everyone sees the screen large, with the people in a strip beside it.
+- `CALLS-40` **Hang up** in a group call makes you leave it, and the others stay in it. When only one person is left, their call ends.
+- `CALLS-41` A video call fits 4 people. An audio call fits 8.
+- `CALLS-42` In a group call, each camera sends at most 600 kbit/s, about 360 pixels high, to each person. One-to-one calls and a shared screen have no such limit.
+- `CALLS-43` If a new person can't reach one of the others within 20 seconds, the new person leaves and sees **Couldn't join the call**. The others see why, and **People** shows **Try again** for that person.
+- `CALLS-44` After a short network drop, every connection in a group call reconnects by itself.
+- `CALLS-45` In any call, "Your connection is struggling." appears when more than a tenth of what is sent to you is lost for 10 seconds. With your camera on, it offers **Turn off your camera?**.
+- `CALLS-46` While you're in a group call, anyone who calls you is told that you're on another call.
+- `CALLS-47` A group call is one row in the call history, and it appears under each person who was in it.
+- `CALLS-48` Adding people needs Calls 6 or newer on every device in the call and on the device you add. With an older Calls, **People** says so, and one-to-one calls still work.
+- `CALLS-49` On a narrow screen, the call bar has **Mute**, **Camera**, **More** and **Hang up**. **More** has **People**, **Chat**, **Share screen** and **Devices**.
+
+Secure address
+
+- `CALLS-50` On a plain `http://` page opened from another device, Calls offers this Newbound's secure address when the page opens, with the card **Use the secure address for calls**, **Not now** and **Open securely**.
+- `CALLS-51` After **Not now**, the card doesn't appear by itself again in that browser. **Use the secure address** in each "can't use a camera or microphone" message opens it again.
+- `CALLS-52` When the secure address isn't turned on, the card says **Calls needs a secure address here** and that the owner can turn it on in Settings.
+- `CALLS-53` **Open securely** first checks that the network can reach the secure address. If it can't, a help page shows how to allow it in common routers.
+- `CALLS-54` With an older Newbound that has no secure address, Calls shows its messages without the card or the button.
+
 ## Your data
 
-- Calls never uses an outside server.
-- Your call history stays on this device, in `runtime/calls/history.json`.
+- Calls never uses an outside server. In a group call, the sound, the video and the chat go directly between each pair of browsers. No other server handles them.
+- Your call history stays on this device, in `runtime/calls/history.json`. A group call is one row, with a list of everyone who was in it.
 - Call chat is saved only if you turn on **Save call chat with call history**. Otherwise it isn't kept after the call ends.
 - Your microphone, camera and speaker choices stay in your browser.
 
 ## What it doesn't do yet
 
-- One-to-one calls only, and one call at a time per device.
-- No screen sharing, group calls or recording.
+- One call at a time per device. A group call counts as one call.
+- A group video call fits 4 people and a group audio call fits 8. Every device in the call must be able to reach every other device directly.
+- No recording.
 - No outside servers to help calls connect across the internet, so calls over the internet need Nebula.
 - Restarting Newbound ends any call in progress.
 - A call only rings if a Newbound page is open: Calls, or another page with the ⌂ home button. With the browser closed, nothing rings.
@@ -124,10 +204,16 @@ Everywhere else
 
 | What you see | What to do |
 |---|---|
-| "This page can't use a camera or microphone" | On this computer, open Newbound at an address that starts with `http://localhost`, not by its network address. |
+| "This page can't use a camera or microphone" | On the computer Newbound runs on, open it at an address that starts with `http://localhost`, not by its network address. On another device, press **Use the secure address**. If there is no such button, this Newbound is too old to have a secure address: call from the computer it runs on. |
+| **Calls needs a secure address here** | The owner of this Newbound can turn on the secure address in Settings → **Secure address**. Until then, call from the computer Newbound runs on. |
+| "This network can't reach the secure address" | Follow the steps for your router on that page, then press **Try again**. **Keep the plain address** closes the page. |
 | "Calls can't use your microphone or camera" | Allow them for this page in the browser's address bar, then call again. |
 | "Your microphone or camera is in use by another app" | Close the other app that's using it, then try again. |
 | "hasn't allowed calls from you yet" | Ask them to turn on **Can call me** for you in their Calls. |
 | "doesn't have Calls yet" | Calls has to be installed on both devices. |
 | **Couldn't connect** | Calls between devices on the same network normally connect, so try again. Over the internet, you both need to be in the same Nebula network. |
 | Nothing rings on other pages | Check Settings → Alerts → **Incoming calls**, and that the page has the ⌂ home button. |
+| **Couldn't join the call** | Your device couldn't reach one of the others directly. In a group call, every device must be on the same network or in the same Nebula network. |
+| "Older Calls: ask them to update" or "Calls is older. Ask them to update" | Adding people needs Calls 6 or newer on every device in the call. Ask the person named to update Calls. |
+| **The call is full** | A video call fits 4 people and an audio call fits 8. |
+| "Your connection is struggling." | Much of the sound and picture sent to you is lost. Click **Turn off your camera?** to turn your camera off. |
