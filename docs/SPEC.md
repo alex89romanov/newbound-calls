@@ -206,3 +206,24 @@ Alex approved the mockup `~/Desktop/newbound-work/specs/calls-next/mockup-call-s
 | Messages | Older Calls: "<name>'s Calls is older. Ask them to update to share your screen." A Mac blocking screen recording: where to allow it. Cancelling the picker says nothing. |
 | Keyboard | While the call screen is up, the list and peer pane behind it are `inert`, so Tab stays in the call (fixed in Q1; older than Calls 6). |
 | Tests | E27 (a track mid-call over `ctl`, the door untouched), E28 (older Calls), E29 (share, stop, share again, stop from the browser's bar). QA: 86 shots clean at 1440, 1024, 768, 390 and 200%. Not tested: a real Mac's permission prompt, Safari, Firefox, two people pressing Share at the same instant. |
+
+## Calls 6: group calls (2026-12-17)
+
+Phases C2–C7 and Q1 of `~/Desktop/newbound-work/specs/calls-next/SPEC.md`, as built.
+
+| What | How |
+|---|---|
+| Shape | A mesh: one WebRTC connection (a leg) per pair. Newbound rings only the person being added; every other leg is set up page to page. |
+| Server: room | Per device: `rooms[room] = {room, host, kind, members, ever, created, media, seen}`. Lives while the page sends `room(room, host, members)` (its 3 s poll); ends on `leave(room, reason)` or 45 s of silence. A leg (a `Call` with `room` set) can end without ending it. Busy is per room (`busy_outside`): a device in a room takes rings for that room only. One history row per room, `members` = everyone ever in it; `history(peer)` matches members too. |
+| Server: invite | `invite(room, peer, kind, offer, tab)`: into this device's room, or the live one-to-one call `room` (which becomes the room, host = who placed it). Refuses unless the peer's `hello` says 6 or more ("old"). Rings through the new door `ring_group(id, kind, offer, room)`. |
+| Why a new door | flowlang refuses a command when any declared parameter is missing, whatever its type, so a `room` field on `ring` would have broken rings from Calls 5. `ring` and `ring_group` share `ring_in`. `ring_group` refuses a caller who isn't in the room it names. |
+| Page: legs | `c.legs[peer]` = `{pc, dc, ctl, remote, extra, peerV, polite, id (null when relayed), relayed, via, invitee, start, timers …}`; `c.pc`, `c.remote`, `c.peerV` … read the main leg (the one Newbound rang first). |
+| Joining | The adder's leg to the newcomer connects; on that and whenever a leg's `ctl` says hi, pages send `{t:'room', room, host, members:[{id, name, v, at}]}` (`at` = join time set by the adder). For each pair without a leg the later joiner (then the larger id) offers: `{t:'relay', to, room, sdp}` through a member connected to both (retried every 4 s through the next one); the member forwards it as `{t:'relay', from: <the leg it came on>, …}`. A relayed offer is taken only from someone in the roster or announced (`{t:'room', invited}`). 20 s without a connection: the newcomer leaves (`{t:'room', left, why:'unreachable'}`) and its page says why; the adder's People shows Try again. |
+| Leaving | Hang up sends `{t:'room', left: true}` on every leg and `leave`; the others drop that tile at once. A member only says it for itself. The last one left: the call ends. |
+| Drops | Legs Newbound rang restart through the `signal` door; relayed legs through another member (a new relayed offer; the other side answers it again). |
+| Chat / share | Chat goes on every leg with an id (sent once each) and shows the sender's name. Share adds the screen to every leg (and to someone joining while you share); everyone sees it big with the people in a strip. |
+| Limits | `groupCap`: 4 for a video call, 8 audio-only (server MAX_ROOM 8). In a group each camera sender gets `maxBitrate` 600 000 and is scaled to about 360 px high (after negotiation); the screen sender and one-to-one calls are not capped. |
+| Grid / People / More | One tile per person, kept in place between redraws, sized to the largest that fits (16:9, 3:4 when narrow); the green outline follows the loudest `audioLevel`. People: in the call / ringing (Cancel) / Add or why not / Try again. A narrow call area has Mute, Camera, More, Hang up. Esc closes More, People, Chat. |
+| Struggling | Over 10 % packet loss on any leg for 10 s: "Your connection is struggling. Turn off your camera?" |
+| Test hooks | `localStorage calls.no_ctl` (an older Calls), `calls.unreach = <peer id>` (only unreachable addresses for that one person). |
+| Tests | peers.rs P14–P19; groups.mjs G01–G08; qa-groups.mjs (59 checks). Not tested: a real Mac, Safari, Firefox, phones. |

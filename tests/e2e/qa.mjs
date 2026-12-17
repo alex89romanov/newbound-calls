@@ -6,7 +6,7 @@
 //     ip addr add 10.77.0.1/24 dev d0 && ip link set d0 up && node tests/e2e/qa.mjs'
 
 import { Browser, until, sleep } from './cdp.mjs';
-import { api, instance, know, link, ROOT, page, st, selectPeer, workIn } from './lib.mjs';
+import { api, instance, know, link, ROOT, page, st, selectPeer, workIn, AUDIT } from './lib.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,40 +17,6 @@ mkdirSync(OUT, { recursive: true });
 workIn(WORK);
 const SIZES = [[1440, 900], [1024, 768], [768, 1024], [390, 844]];
 const report = [];
-
-// The audit runs in the page: visible interactive elements must not overlap
-// each other, must sit inside the viewport, and their text must not be cut.
-const AUDIT = `(function(){
-  var out = [], vw = innerWidth, vh = innerHeight;
-  if (document.documentElement.scrollWidth > vw + 1) out.push('page scrolls sideways: ' + document.documentElement.scrollWidth + ' > ' + vw);
-  var els = Array.from(document.querySelectorAll('button, a, input, select, textarea, [role=switch], .cl-row')).filter(function(e){
-    var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
-    var s = getComputedStyle(e); if (s.visibility == 'hidden' || s.display == 'none' || +s.opacity == 0) return false;
-    var x = r.left + r.width/2, y = r.top + r.height/2;
-    if (x < 0 || y < 0 || x >= vw || y >= vh) return true;  // off-screen: the check below reports it
-    var c = document.elementFromPoint(x, y);
-    return !c || e.contains(c) || c.contains(e);            // covered by something else: not visible
-  });
-  function name(e){ return e.tagName.toLowerCase() + (e.className && typeof e.className == 'string' ? '.' + e.className.split(' ')[0] : '') + (e.dataset.act ? '[' + e.dataset.act + ']' : '') + (e.textContent.trim() ? ' "' + e.textContent.trim().slice(0, 24) + '"' : ''); }
-  var top = document.querySelector('.cl-backdrop') || document.querySelector('.cl-call');
-  var scope = top ? els.filter(function(e){ return top.contains(e); }) : els;
-  scope.forEach(function(e){
-    var r = e.getBoundingClientRect();
-    if (r.right > vw + 1 || r.left < -1 || r.bottom > vh + 1) {
-      var sc = e.closest('.cl-list,.cl-body,.cl-msgs,.cl-modal-b');
-      if (!sc) out.push('off-screen: ' + name(e) + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
-    }
-    if ((e.tagName == 'BUTTON' || e.tagName == 'A') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow != 'visible') out.push('text cut: ' + name(e));
-  });
-  for (var i = 0; i < scope.length; i++) for (var j = i + 1; j < scope.length; j++) {
-    var a = scope[i], b = scope[j];
-    if (a.contains(b) || b.contains(a)) continue;
-    var p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
-    var w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
-    if (w > 2 && h > 2) out.push('overlap: ' + name(a) + ' / ' + name(b) + ' (' + Math.round(w) + 'x' + Math.round(h) + ')');
-  }
-  return out;
-})()`;
 
 async function capture(t, name, sizes = SIZES) {
   for (const [w, h] of sizes) {

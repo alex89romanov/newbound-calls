@@ -1,5 +1,9 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod leave;
+pub mod room;
+pub mod invite;
+pub mod ring_group;
 pub mod media;
 pub mod init;
 pub mod clear_history;
@@ -47,4 +51,8 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("iikwos1a230be2d57u56".to_string(), clear_history::execute, "".to_string()));
     cmds.push(("vhyzpt1a230be5417i5a".to_string(), init::execute, "".to_string()));
     cmds.push(("iupxhw1a230f70597m35".to_string(), media::execute, "".to_string()));
+    cmds.push(("hmnwls1a280535458z6".to_string(), ring_group::execute, "".to_string()));
+    cmds.push(("wtutng1a28053ab66g9".to_string(), invite::execute, "".to_string()));
+    cmds.push(("nvnzgy1a28053b00cuc".to_string(), room::execute, "".to_string()));
+    cmds.push(("nuvglr1a28053b4cbnf".to_string(), leave::execute, "".to_string()));
 }

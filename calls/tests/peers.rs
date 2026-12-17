@@ -1,4 +1,4 @@
-//! Calls between real peers: P01-P10.
+//! Calls between real peers: P01-P19 (P14-P19: group calls, Calls 6).
 //!
 //! These instances run the Peers app, whose LAN discovery broadcasts to
 //! UDP 255.255.255.255:5770 and talks to whatever holds 5770 on this
@@ -134,10 +134,13 @@ fn data_list(r: &Response) -> Vec<DataObject> {
 
 /// a, b and c, all linked; every one lets the others call (group calls),
 /// except where a test changes it.
-fn three() -> (Node, Node, Node) {
-    let mut a = Node::start("peer-a", 40201);
-    let mut b = Node::start("peer-b", 40202);
-    let mut c = Node::start("peer-c", 40203);
+fn three() -> (Node, Node, Node) { three_on(40201) }
+
+/// The same, on p2p ports base..base+2 (tests run side by side).
+fn three_on(base: u16) -> (Node, Node, Node) {
+    let mut a = Node::start("peer-a", base);
+    let mut b = Node::start("peer-b", base + 1);
+    let mut c = Node::start("peer-c", base + 2);
     a.know(&b, &["calls"]); a.know(&c, &["calls"]);
     b.know(&a, &["calls"]); b.know(&c, &["calls"]);
     c.know(&a, &["calls"]); c.know(&b, &["calls"]);
@@ -422,4 +425,132 @@ fn p13_a_peer_cannot_flood_rings() {
     }
     assert_eq!(refused, 3, "6 rings a minute, then refused");
     assert!(b.history(&a.id).len() <= 6);
+}
+
+/// Runs `cmd` on `to`'s Calls through `from`'s peer connection (a door, as another device calls it).
+fn door(from: &mut Node, to: &Node, cmd: &str, params: &str) -> String {
+    from.c.exec_cmd("peer", "service", "exec", &format!(
+        r#"{{"uuid":"{}","app":"calls","cmd":"{}","params":{}}}"#, to.id, cmd, params)).text()
+}
+
+fn room_beat(n: &mut Node, room: &str, host: &str, members: &[&Node]) -> DataObject {
+    let m: Vec<String> = members.iter().map(|x| format!(r#"{{"id":"{}","name":"{}","v":6}}"#, x.id, x.name)).collect();
+    data(&n.c.call("calls", "room", &[("room", room), ("host", host), ("members", &format!("[{}]", m.join(",")))]))
+}
+
+fn member_names(g: &DataObject) -> Vec<String> {
+    let a = g.get_array("members");
+    let mut v: Vec<String> = (0..a.len()).map(|i| a.get_object(i).get_string("name")).collect();
+    v.sort();
+    v
+}
+
+fn rows_with_id(n: &mut Node, id: &str) -> Vec<DataObject> {
+    n.history("").into_iter().filter(|r| r.get_string("id") == id).collect()
+}
+
+#[test]
+#[ignore = "starts instances with LAN discovery; run in an isolated network namespace (see the file header)"]
+fn p14_to_p19_group_calls() {
+    require_isolation();
+    let (mut a, mut b, mut c) = three_on(40241);
+    let (aid, bid, cid) = (a.id.clone(), b.id.clone(), c.id.clone());
+
+    // A one-to-one call a -> b, connected.
+    let room = a.call(&b, "video", "tab-a").get_string("id");
+    b.wait_state(&room, "ringing");
+    data(&b.c.call("calls", "answer", &[("id", &room), ("sdp", "answer-from-b"), ("tab", "tab-b")]));
+    a.wait_state(&room, "live");
+    a.media(&room); b.media(&room);
+
+    // P14: a adds c. c rings through ring_group with the room and its members.
+    let inv = data(&a.c.call("calls", "invite", &[("room", &room), ("peer", &cid), ("kind", "video"), ("offer", "offer-a-c"), ("tab", "tab-a")]));
+    assert_eq!(inv.get_string("state"), "ringing", "{}", inv.to_string());
+    let leg = inv.get_string("id");
+    assert_ne!(leg, room);
+    c.wait_state(&leg, "ringing");
+    let s = c.state(&leg);
+    assert_eq!(s.get_string("room"), room);
+    assert_eq!(s.get_string("offer"), "offer-a-c");
+    let g = s.get_object("group");
+    assert_eq!(g.get_string("host"), aid, "a started the call");
+    assert_eq!(member_names(&g), vec!["peer-a".to_string(), "peer-b".to_string()], "c's banner can say who else is in it: {}", g.to_string());
+    assert_eq!(a.state(&room).get_string("room"), room, "the first call is a leg of the room now");
+    // Adding someone twice, or yourself, is refused.
+    assert_eq!(err(&a.c.call("calls", "invite", &[("room", &room), ("peer", &bid), ("kind", "video"), ("offer", "o"), ("tab", "t")])), "Already in this call.");
+    assert_eq!(err(&a.c.call("calls", "invite", &[("room", "no-such-room"), ("peer", &cid), ("kind", "video"), ("offer", "o"), ("tab", "t")])), "That call has ended.");
+
+    // c answers: c is in the room now; b's page says so too.
+    data(&c.c.call("calls", "answer", &[("id", &leg), ("sdp", "answer-from-c"), ("tab", "tab-c")]));
+    assert_eq!(a.wait_state(&leg, "live").get_string("answer"), "answer-from-c");
+    a.media(&leg); c.media(&leg);
+    let rc = room_beat(&mut c, &room, &aid, &[&a, &b]);
+    assert_eq!(member_names(&rc), vec!["peer-a".to_string(), "peer-b".to_string()]);
+    room_beat(&mut b, &room, &aid, &[&a, &c]);
+    room_beat(&mut a, &room, &aid, &[&b, &c]);
+
+    // P15: the doors. A ring into the same room is not busy (someone adding c
+    // again after a drop); a ring into another room is.
+    let t = door(&mut b, &c, "ring_group", &format!(
+        r#"{{"id":"again1","kind":"video","offer":"x","room":{{"room":"{}","host":"{}","members":[{{"id":"{}","name":"peer-a","v":6}},{{"id":"{}","name":"peer-b","v":6}}]}}}}"#,
+        room, aid, aid, bid));
+    assert!(t.contains("RINGING"), "same room rings: {}", t);
+    door(&mut b, &c, "remote_hangup", r#"{"id":"again1","reason":"cancelled"}"#);
+    let t = door(&mut b, &c, "ring_group", &format!(
+        r#"{{"id":"other1","kind":"video","offer":"x","room":{{"room":"other-room","host":"{}","members":[{{"id":"{}","name":"peer-b","v":6}}]}}}}"#,
+        bid, bid));
+    assert!(t.contains("BUSY"), "another room is busy: {}", t);
+
+    // P16: the member list can't make the backend accept a caller who isn't in
+    // the room it names: b rings a into a room of c's only.
+    let t = door(&mut b, &a, "ring_group", &format!(
+        r#"{{"id":"evil1","kind":"video","offer":"x","room":{{"room":"evil-room","host":"{}","members":[{{"id":"{}","name":"x","v":6}}]}}}}"#,
+        cid, cid));
+    assert!(!t.contains("RINGING") && !t.contains("BUSY"), "refused: {}", t);
+
+    // P17: an older Calls' ring (no room) still works: the plain ring door is unchanged (P02 covers
+    // it); and the old door still refuses a second call here.
+    let t = door(&mut c, &b, "ring", r#"{"id":"plain1","kind":"audio","offer":"x"}"#);
+    assert!(t.contains("BUSY"), "b is in a room: a plain ring is busy: {}", t);
+
+    // P18: the room outlives a leg. b hangs up its leg to a; a's room and its
+    // leg to c carry on, and b's leg writes no history row of its own.
+    data(&b.c.call("calls", "hangup", &[("id", &room), ("reason", "hangup")]));
+    a.wait_state(&room, "ended");
+    assert_eq!(a.state(&leg).get_string("state"), "live", "a and c are still talking");
+    room_beat(&mut a, &room, &aid, &[&c]);
+    assert!(rows_with_id(&mut a, &room).is_empty(), "no row for a's leg to b while the room goes on");
+    let lb = data(&b.c.call("calls", "leave", &[("room", &room), ("reason", "hangup")]));
+    assert!(lb.get_boolean("ended"));
+    let hb = rows_with_id(&mut b, &room);
+    assert_eq!(hb.len(), 1, "b: one row for the whole call");
+    assert_eq!(hb[0].get_string("dir"), "in");
+    assert_eq!(hb[0].get_string("peer"), aid, "listed under the host");
+
+    // P19: a leaves: its leg to c ends on both sides, and one row for the room
+    // lists everyone who was in it. c's room ends when c leaves too.
+    std::thread::sleep(Duration::from_millis(1100));
+    let la = data(&a.c.call("calls", "leave", &[("room", &room), ("reason", "hangup")]));
+    assert!(la.get_boolean("ended"));
+    c.wait_state(&leg, "ended");
+    let ha = rows_with_id(&mut a, &room);
+    assert_eq!(ha.len(), 1, "a: one row for the whole call");
+    assert!(rows_with_id(&mut a, &leg).is_empty(), "no row for a single leg");
+    let r = &ha[0];
+    assert_eq!(r.get_string("result"), "answered");
+    assert_eq!(r.get_string("dir"), "out");
+    assert!(r.get_int("dur") >= 1, "{}", r.to_string());
+    let m = r.get_array("members");
+    let mut ids: Vec<String> = (0..m.len()).map(|i| m.get_string(i)).collect();
+    ids.sort();
+    let mut want = vec![bid.clone(), cid.clone()];
+    want.sort();
+    assert_eq!(ids, want, "everyone who was in it");
+    assert!(a.history(&cid).iter().any(|x| x.get_string("id") == room), "the group call shows under each member");
+    data(&c.c.call("calls", "leave", &[("room", &room), ("reason", "hangup")]));
+    let hc = rows_with_id(&mut c, &room);
+    assert_eq!(hc.len(), 1);
+    assert_eq!(hc[0].get_string("peer"), aid);
+    assert!(data_list(&a.c.call("calls", "active", &[])).is_empty(), "nothing left going on at a");
+    assert!(data_list(&c.c.call("calls", "active", &[])).is_empty(), "nothing left going on at c");
 }

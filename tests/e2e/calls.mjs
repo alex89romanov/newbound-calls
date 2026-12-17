@@ -255,7 +255,9 @@ async function main() {
     await tb.click('[data-act="accept"]');
     await until('a live', async () => (await st(ta)).phase == 'live', 20000);
     await sleep(1500); await shot(ta, 'E12-a-phone-call');
-    await ta.click('[data-act="chat"]'); await sleep(300); await shot(ta, 'E12-a-phone-chat');
+    // A narrow call area: Chat is under More.
+    await ta.click('[data-act="more"]'); await sleep(200); await shot(ta, 'E12-a-phone-more');
+    await ta.click('.cl-sheet [data-act="chat"]'); await sleep(300); await shot(ta, 'E12-a-phone-chat');
     const over = await ta.eval("document.documentElement.scrollWidth > window.innerWidth");
     assert(!over, 'no sideways scrolling at 390 px');
     await ta.click('.cl-chat [data-act="chat"]');
