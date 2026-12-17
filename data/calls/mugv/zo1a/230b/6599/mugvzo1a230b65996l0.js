@@ -6,6 +6,10 @@ var ME = $('#'+me.UUID)[0];
 // at a time per device; this tab's id tells its own calls from another tab's.
 var TAB = 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 var SECURE = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.RTCPeerConnection);
+// Newbound's secure address (app.https, window.NBSecure, mounted by ⌂): on a
+// plain-http page opened from another device, offer it instead of only
+// explaining. Without it (an older Newbound) the messages stay as they were.
+function secureBtn(){ return (!SECURE && window.NBSecure && NBSecure.needed()) ? ' <button class="cl-btn small" data-act="secure">Use the secure address</button>' : ''; }
 var RING_MS = 45000;        // the caller's page gives up after this (tests shorten it: localStorage calls.ring_ms)
 var CONNECT_MS = 20000;     // answered but no media path: give up
 var RECONNECT_MS = 30000;   // a dropped call gets this long to come back
@@ -139,7 +143,7 @@ function renderList(){
 
 function renderFoot(){
   var f = q('.cl-foot'), h = '';
-  if (!SECURE) h = 'This page can’t use a camera or microphone. Open Calls on this computer as <b>localhost</b> to call.';
+  if (!SECURE) h = 'This page can’t use a camera or microphone. Open Calls on this computer as <b>localhost</b> to call.' + secureBtn();
   else {
     h = 'Calls ring while Calls is open in a browser tab.';
     if ('Notification' in window && Notification.permission == 'default') h += '<br><button class="cl-btn small" data-act="alerts">Turn on call alerts</button>';
@@ -171,7 +175,7 @@ function renderMain(){
     + '<button class="cl-btn" data-call="audio"'+(can ? '' : ' disabled')+'>'+ic('phone')+'Audio call</button>'
     + '<button class="cl-btn primary" data-call="video"'+(can ? '' : ' disabled')+'>'+ic('video')+'Video call</button></div>';
   var why = '', warn = false;
-  if (!SECURE) { why = 'This page can’t use a camera or microphone, because it isn’t opened as <b>localhost</b> on this computer (or over HTTPS). Open Calls on the computer you’re calling from.'; warn = true; }
+  if (!SECURE) { why = 'This page can’t use a camera or microphone, because it isn’t opened as <b>localhost</b> on this computer (or over HTTPS). Open Calls on the computer you’re calling from.' + secureBtn(); warn = true; }
   else if (!p.connected || st == 'offline') why = esc(p.name)+' is offline. You can call when their device is back online.';
   else if (st == 'checking') why = '';
   else if (st == 'not_allowed') why = esc(p.name)+' hasn’t allowed calls from you yet. They can turn on <b>“Can call me”</b> for you in their Calls app.';
@@ -1472,7 +1476,7 @@ function renderModal(){
     h = '<div class="cl-backdrop"><div class="cl-modal cl-ringbox" role="alertdialog" aria-modal="true" aria-label="Incoming call from '+esc(inc.name)+'">'
       + '<div class="cl-ava cl-ring" aria-hidden="true">'+esc(initial(inc.name))+'</div>'
       + '<div class="cl-ring-who">'+esc(inc.name)+'</div><div class="cl-ring-what">'+ic(v ? 'video' : 'phone')+(v ? 'Video call' : 'Audio call')+(withNames(inc) ? ' with '+esc(withNames(inc)) : '')+'</div>'
-      + (!SECURE ? '<div class="cl-why warn" style="margin-top:14px">'+ic('info')+'<span>This page can’t use a camera or microphone. Answer from Calls on the computer itself (localhost).</span></div>' : '')
+      + (!SECURE ? '<div class="cl-why warn" style="margin-top:14px">'+ic('info')+'<span>This page can’t use a camera or microphone. Answer from Calls on the computer itself (localhost).' + secureBtn() + '</span></div>' : '')
       + '<div class="cl-actions"><button class="cl-btn danger" data-act="decline">'+ic('hang')+'Decline</button>'
       + (v && SECURE ? '<button class="cl-btn" data-act="accept-audio" title="Answer without your camera">'+ic('phone')+'Audio only</button>' : '')
       + (SECURE ? '<button class="cl-btn good" data-act="accept">'+ic(v ? 'video' : 'phone')+'Answer</button>' : '')
@@ -1816,6 +1820,7 @@ $(ME).on('click', function(e){
   else switch (d.act) {
     case 'back': S.sel = null; renderList(); renderMain(); break;
     case 'recheck': checkPeer(S.sel); break;
+    case 'secure': if (window.NBSecure) NBSecure.offer({ force: true }); break;
     case 'settings': if (S.call && S.call.sheet) { S.call.sheet = false; renderControls(); renderSheet(); } S.modal = 'settings'; loadSettings(); renderModal(); break;
     case 'closemodal': S.modal = null; stopPreview(); renderModal(); break;
     case 'allow':
@@ -1915,6 +1920,9 @@ ME.CALLS = S;
 me.ready = function(){
   q('.cl-gear').innerHTML = ic('gear');
   renderFoot();
+  // ⌂ mounts NBSecure alongside this page: once it's there, offer the secure
+  // address (it stays away after “Not now”) and show the buttons.
+  if (!SECURE) (function wait(n){ if (window.NBSecure) { NBSecure.offer(); renderFoot(); renderMain(); } else if (n > 0) setTimeout(function(){ wait(n - 1); }, 300); })(20);
   renderMain();
   loadSettings();
   if ('Notification' in window && Notification.permission == 'granted') registerWorker();
