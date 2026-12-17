@@ -133,7 +133,7 @@ def check_prose(rep, pages, detector):
         text = Path(page).read_text(encoding="utf-8")
         dashes = text.count("—")
         if dashes:
-            rep.error("%d em dashes. Use a period, comma or colon" % dashes, page)
+            rep.error("%d em dash%s. Use a period, comma or colon" % (dashes, "" if dashes == 1 else "es"), page)
         if not detector:
             rep.error("no detector given, so the anti-slop check didn't run (see docs/VOICE.md)", page)
             continue
@@ -163,8 +163,8 @@ def check_code_without_docs(rep, changed, body):
     if OPT_OUT.search(body or ""):
         rep.ok("code changed; the pull request says the docs need no update")
         return
-    msg = ("%d code files changed but %s and %s didn't. Update them, or add a line "
-           "\"Docs: not needed (reason)\" to the pull request" % (len(code), GUIDE, HOW))
+    msg = ("%d code file%s changed but %s and %s didn't. Update them, or add a line "
+           "\"Docs: not needed (reason)\" to the pull request" % (len(code), "" if len(code) == 1 else "s", GUIDE, HOW))
     if os.environ.get("DOCS_STRICT") == "1":
         rep.error(msg)
     else:
