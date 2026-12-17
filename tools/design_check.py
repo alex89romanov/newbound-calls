@@ -602,7 +602,7 @@ def markdown(std, issues, waived, files, head):
         for i in sorted((i for i in issues if i.path == f), key=lambda i: (i.line, i.rule)):
             L.append("| %d | %s | %s |" % (i.line, i.rule, i.msg.replace("|", "\\|")))
         L += ["", "</details>", ""]
-    return "\n".join(L).replace("—", "-") + "\n"
+    return "\n".join(L).replace("\u2014", "-") + "\n"
 
 
 def main():
