@@ -168,7 +168,7 @@ function renderMain(){
   var can = SECURE && p.connected && (st == 'ok');
   var h = '<header class="cl-bar"><button class="cl-back" data-act="back" title="Back to the list" aria-label="Back to the list">&#8249;</button>'
     + '<span class="cl-dot'+(p.connected ? ' on' : '')+'"></span><span class="cl-name">'+esc(p.name)+'</span><span class="cl-state">'+esc(stateText(p, chk))+'</span></header>';
-  h += '<div class="cl-body"><div class="cl-card"><div class="cl-who"><div class="cl-ava" aria-hidden="true">'+esc(initial(p.name))+'</div>'
+  h += '<div class="cl-body"><div class="cl-card"><div class="cl-who"><div class="cl-ava" aria-hidden="true"><span>'+esc(initial(p.name))+'</span></div>'
     + '<div class="cl-who-name">'+esc(p.name)+'</div>'
     + '<div class="cl-who-state"><span class="cl-dot'+(p.connected ? ' on' : '')+'"></span>'+(p.connected ? 'Online' : 'Offline')+'</div>'
     + '<div class="cl-actions">'
@@ -965,7 +965,7 @@ function renderGrid(c){
     el.style.setProperty('--h', w.h);
     var v = el.querySelector('video');
     if (v.srcObject !== (w.stream || null)) v.srcObject = w.stream || null;
-    el.querySelector('.cl-tava').textContent = initial(w.name);
+    el.querySelector('.cl-tava').innerHTML = '<span>'+esc(initial(w.name))+'</span>';
     el.querySelector('.cl-tst').textContent = w.st;
     el.querySelector('.cl-tnm').innerHTML = (w.mic ? '' : ic('micoff')) + esc(w.name);
     el.setAttribute('aria-label', w.name + (w.mic ? '' : ', muted') + (w.st ? ', ' + w.st : ''));
@@ -1008,7 +1008,7 @@ function renderPeople(){
   box.hidden = !(c.peopleOpen && c.phase != 'ended');
   if (box.hidden) return;
   var row = function(id, name, sub, tail, cls){
-    return '<div class="cl-pp'+(cls || '')+'" style="--h:'+hueOf(id)+'"><span class="cl-pp-ava" aria-hidden="true">'+esc(initial(name))+'</span>'
+    return '<div class="cl-pp'+(cls || '')+'" style="--h:'+hueOf(id)+'"><span class="cl-pp-ava" aria-hidden="true"><span>'+esc(initial(name))+'</span></span>'
       + '<span class="cl-pp-t"><span class="cl-pp-n">'+esc(name)+'</span><span class="cl-pp-s">'+sub+'</span></span>'+(tail || '')+'</div>';
   };
   var inCall = row(S.me, 'You', c.host && c.host == S.me ? 'Started the call' : 'In the call', c.mic ? '' : ic('micoff'))
@@ -1356,7 +1356,7 @@ function renderCall(){
             : (c.kind == 'video' ? 'Camera off' : 'Audio call');
     var who = c.phase == 'calling' ? 'Calling '+esc(c.name)+'…' : esc(c.name);
     var cls = c.phase == 'calling' || c.phase == 'connecting' ? ' cl-ring' : c.phase == 'live' ? ' cl-talk' : '';
-    h = '<div class="cl-ava'+cls+'" aria-hidden="true">'+esc(initial(c.name))+'</div><div class="who">'+who+'</div><div class="sub">'+sub+'</div>';
+    h = '<div class="cl-ava'+cls+'" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><div class="who">'+who+'</div><div class="sub">'+sub+'</div>';
   }
   center.innerHTML = h;
   center.hidden = !h;
@@ -1470,7 +1470,7 @@ function endCard(c){
     case 'cancelled': title = 'The call ended'; break;
     default: title = 'The call didn’t go through'; text = esc(c.detail || 'Something went wrong.');
   }
-  return '<div class="cl-endcard"><div class="cl-ava" aria-hidden="true">'+esc(initial(c.name))+'</div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
+  return '<div class="cl-endcard"><div class="cl-ava" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
     + '<div class="cl-actions"><button class="cl-btn" data-act="closecall">Close</button>'
     + (again ? '<button class="cl-btn primary" data-act="again">'+ic(c.kind == 'video' ? 'video' : 'phone')+'Call again</button>' : '') + '</div></div>';
 }
@@ -1481,12 +1481,12 @@ function renderModal(){
   if (S.incoming) {
     var inc = S.incoming, v = inc.kind == 'video';
     h = '<div class="cl-backdrop"><div class="cl-modal cl-ringbox" role="alertdialog" aria-modal="true" aria-label="Incoming call from '+esc(inc.name)+'">'
-      + '<div class="cl-ava cl-ring" aria-hidden="true">'+esc(initial(inc.name))+'</div>'
+      + '<div class="cl-ava cl-ring" aria-hidden="true"><span>'+esc(initial(inc.name))+'</span></div>'
       + '<div class="cl-ring-who">'+esc(inc.name)+'</div><div class="cl-ring-what">'+ic(v ? 'video' : 'phone')+(v ? 'Video call' : 'Audio call')+(withNames(inc) ? ' with '+esc(withNames(inc)) : '')+'</div>'
-      + (!SECURE ? '<div class="cl-why warn" style="margin-top:14px">'+ic('info')+'<span>This page can’t use a camera or microphone. Answer from Calls on the computer itself (localhost).' + secureBtn() + '</span></div>' : '')
+      + (!SECURE ? '<div class="cl-why warn" style="margin-top:16px">'+ic('info')+'<span>This page can’t use a camera or microphone. Answer from Calls on the computer itself (localhost).' + secureBtn() + '</span></div>' : '')
       + '<div class="cl-actions"><button class="cl-btn danger" data-act="decline">'+ic('hang')+'Decline</button>'
       + (v && SECURE ? '<button class="cl-btn" data-act="accept-audio" title="Answer without your camera">'+ic('phone')+'Audio only</button>' : '')
-      + (SECURE ? '<button class="cl-btn good" data-act="accept">'+ic(v ? 'video' : 'phone')+'Answer</button>' : '')
+      + (SECURE ? '<button class="cl-btn primary" data-act="accept">'+ic(v ? 'video' : 'phone')+'Answer</button>' : '')
       + '</div></div></div>';
     document.title = inc.name+' is calling — Calls';
   }
@@ -1521,7 +1521,7 @@ function settingsHtml(){
     + '<div class="cl-field cl-allowdev" hidden><button class="cl-btn small" data-act="allowdevices">Show device names</button><div class="cl-text" style="margin-top:6px">The browser asks once before Calls may see your microphone and camera.</div></div>'
     + '</div>'
     + '<div class="cl-field"><span class="lbl">Who can call me</span><div class="cl-text">Peers in your <b>Calls</b> group. Change it per peer with “Can call me”, or in <a class="cl-link" href="../security/index.html">Security</a>.</div></div>'
-    + '<div class="cl-field" style="margin-top:20px"><button class="cl-btn text-danger" data-act="clear">Clear call history</button></div>'
+    + '<div class="cl-field" style="margin-top:24px"><button class="cl-btn text-danger" data-act="clear">Clear call history</button></div>'
     + '</div></div></div>';
 }
 
