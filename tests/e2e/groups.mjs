@@ -1,5 +1,5 @@
 // End-to-end, group calls (Calls 6): three and four instances, one headless
-// Chrome each, real WebRTC between every pair. G01-G08.
+// Chrome each, real WebRTC between every pair. G01-G09.
 //
 // Run it through tests/e2e/run-groups.sh (a private network namespace, as
 // run.sh gives calls.mjs):
@@ -282,6 +282,48 @@ async function main() {
     } finally { execSync('tc qdisc del dev lo root'); }
     await until('the hint goes', () => ta.eval(`(function(){var b=${ROOT}.querySelector('.cl-banner'); return !b || b.hidden || !b.textContent.includes('struggling')})()`), 30000);
     await hangAll([ta, tb, tc]);
+  });
+
+  await test('G09 saved chat: a calls b, adds c, all three chat; every device keeps it on the call\'s row, with who said what', async () => {
+    await sleep(2000);
+    for (const [n, t] of [[A, ta], [B, tb], [C, tc]]) {
+      await api(n, '/calls/set_setting?key=save_chat&value=true');
+      await t.eval(`(${ROOT}.CALLS.settings.save_chat = true, 1)`);
+    }
+    await three(A, B, C, ta, tb, tc, connect);
+    const said = [[ta, 'From a'], [tb, 'From b'], [tc, 'From c']];
+    for (const [t, text] of said) {
+      await t.click('.cl-ctl [data-act="chat"]');
+      await t.click('.cl-chatin'); await t.type(text); await t.key('Enter');
+      await t.click('.cl-chat [data-act="chat"]');
+    }
+    for (const t of [ta, tb, tc]) await until('all three messages on every page', async () => (await st(t)).msgs == 3, 10000);
+    // a (who started it) leaves first, so c, who was added, also has its main leg change; then b.
+    await ta.click('[data-act="hangup"]');
+    await until('b and c drop a', async () => (await legs(tb)).length == 1 && (await legs(tc)).length == 1, 5000);
+    await tb.click('[data-act="hangup"]');
+    await until('c\'s call ends', async () => (await st(tc)).phase == 'ended', 10000);
+    const names = { [A.id]: A.name, [B.id]: B.name, [C.id]: C.name };
+    for (const [n, other, mine] of [[A, B, 'From a'], [B, A, 'From b'], [C, A, 'From c']]) {
+      let row = null;
+      await until(n.name + ': the chat on the call\'s row', async () => {
+        const h = (await api(n, '/calls/history?peer=' + other.id)).data || [];
+        row = h.find((r) => r.room && r.chat && r.chat.length == 3);
+        return !!row;
+      }, 10000);
+      for (const m of row.chat) {
+        if (m.t == mine) { assert(m.me === true && !m.name, n.name + ': my own message is marked as mine'); continue; }
+        assert(m.me === false && m.from && names[m.from] == m.name && m.name == { 'From a': A.name, 'From b': B.name, 'From c': C.name }[m.t], n.name + ': "' + m.t + '" says who sent it, got ' + JSON.stringify(m));
+      }
+    }
+    // c's history shows the names in the chat.
+    await hangAll([ta, tb, tc]);
+    await selectPeer(tc, A.id);
+    await until('View chat', () => tc.eval(`!!${ROOT}.querySelector('.cl-h-chat')`), 10000);
+    await tc.click('.cl-h-chat');
+    await until('the chat with names', async () => JSON.stringify(await tc.eval(`Array.from(${ROOT}.querySelectorAll('.cl-modal .cl-msg-w')).map(function(e){return e.textContent})`)) == JSON.stringify([A.name, B.name]), 5000);
+    await shot(tc, 'G09-c-saved-chat');
+    await tc.click('.cl-modal [data-act="closemodal"]');
   });
 }
 

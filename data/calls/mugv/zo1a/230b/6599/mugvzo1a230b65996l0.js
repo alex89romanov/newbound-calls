@@ -1224,7 +1224,9 @@ function promoteMain(c, L){
 }
 function giveUp(c, serverReason, localReason){
   if (S.call !== c || c.phase == 'ended') return;
-  if (c.id) send_hangup(c.id, serverReason, function(){});
+  // Still in a room: end the room here, so its history row is written now and the chat can be saved to it.
+  if (c.room) send_leave(c.room, serverReason == 'lost' ? 'lost' : 'failed', function(){});
+  else if (c.id) send_hangup(c.id, serverReason, function(){});
   endLocal(c, localReason);
 }
 function endLocal(c, reason, detail){
@@ -1234,12 +1236,14 @@ function endLocal(c, reason, detail){
   clearTimers(c);
   stopStream(c.stream); stopStream(c.screen); c.screen = null; c.share = null;
   legList(c).forEach(closeLegPC);
-  if (c.id && c.msgs.length && S.settings.save_chat) {
-    var chat = c.msgs.map(function(m){ return { me: m.me, t: m.t, at: m.at }; });
+  // A group call's history row belongs to the room (written when the room ends), not to this leg.
+  var rowId = c.room || c.id;
+  if (rowId && c.msgs.length && S.settings.save_chat) {
+    var chat = c.msgs.map(function(m){ return m.me ? { me: true, t: m.t, at: m.at } : { me: false, t: m.t, at: m.at, from: m.from || '', name: m.name || '' }; });
     // The history row is written when the server ends the call, which may land
     // just after this: try again briefly if it isn't there yet.
     var save = function(n){
-      send_save_chat(c.id, chat, function(r){
+      send_save_chat(rowId, chat, function(r){
         if (ok(r) && r.data && !r.data.saved && n < 4) setTimeout(function(){ save(n + 1); }, 600);
         else if (S.sel) loadHistory();
       });
@@ -1492,7 +1496,7 @@ function renderModal(){
   else if (S.modal && S.modal.chat) {
     var x = S.modal.chat;
     h = '<div class="cl-backdrop" data-act="closemodal"><div class="cl-modal" role="dialog" aria-modal="true" aria-label="Call chat" data-stop><div class="cl-modal-h"><span style="font-size:16px">Chat · '+esc(x.name)+' · '+esc(day(x.start)+' '+clock(x.start))+'</span><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="cl-modal-b"><div class="cl-msgs">';
-    (x.chat || []).forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'"><div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+(m.at ? clock(m.at) : '')+'</div></div>'; });
+    (x.chat || []).forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="--h:'+hueOf(m.from || '')+'">'+(x.grp && !m.me && m.name ? '<div class="cl-msg-w">'+esc(m.name)+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+(m.at ? clock(m.at) : '')+'</div></div>'; });
     h += '</div></div></div></div>';
   }
   if (!S.incoming && S.call && S.call.phase != 'ended') document.title = 'Call with '+S.call.name+' — Calls';
@@ -1816,7 +1820,7 @@ $(ME).on('click', function(e){
   if (d.act == 'closemodal' && t.classList.contains('cl-backdrop') && e.target !== t) return; // a click inside the popup
   if (d.sel) select(d.sel);
   else if (d.call) startCall(S.sel, d.call);
-  else if (d.chat != null) { var x = S.hist[+d.chat]; if (x) { S.modal = { chat: { name: nameOf(x.peer), start: x.start, chat: x.chat } }; renderModal(); } }
+  else if (d.chat != null) { var x = S.hist[+d.chat]; if (x) { S.modal = { chat: { name: nameOf(x.peer), start: x.start, chat: x.chat, grp: !!x.room } }; renderModal(); } }
   else switch (d.act) {
     case 'back': S.sel = null; renderList(); renderMain(); break;
     case 'recheck': checkPeer(S.sel); break;

@@ -9,6 +9,11 @@ for m in chat.objects().into_iter().take(MAX_CHAT) {
   x.put_boolean("me", m.try_get_boolean("me").unwrap_or(false));
   x.put_string("t", &t);
   x.put_int("at", m.try_get_int("at").unwrap_or(0));
+  // Who said it, for a group call's chat (messages from me carry neither).
+  let from = m.try_get_string("from").unwrap_or_default();
+  if valid_peer(&from) { x.put_string("from", &from); }
+  let name: String = m.try_get_string("name").unwrap_or_default().chars().take(80).collect();
+  if !name.is_empty() { x.put_string("name", &name); }
   clean.push_object(x);
 }
 let mut found = false;
