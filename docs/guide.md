@@ -47,6 +47,19 @@ The **Direct · encrypted** badge shows how the call is connected. Hold the mous
 
 If more than a tenth of the sound and picture sent to you is lost for 10 seconds, the call shows "Your connection is struggling." When your camera is on, the message ends with **Turn off your camera?**, which turns your camera off.
 
+### Share your screen
+
+1. During a call, press **Share**. On a narrow screen, press **More**, then **Share screen**.
+2. The browser asks what to share: the whole screen, a window or a tab. Choose one.
+3. The other person sees your screen large, with the cameras small beside it (below it on a narrow screen). The top of their call says who is sharing.
+
+While you share, your own call shows "You're showing your screen to" and the person's name, instead of your screen. To stop, press **Stop sharing**, **Stop share** in the bar, **You're sharing · Stop** at the top, or the stop button of the browser itself. You can share again in the same call.
+
+- One screen at a time. While someone shares, **Share** is turned off for the others. If two people start at the same moment, one of them sees "is already sharing".
+- Calls shares the picture only, not the sound of your computer.
+- **Share** works when the call is connected. The other device needs Calls 6 or newer. With an older Calls, Calls says "Calls is older. Ask them to update to share your screen."
+- If the browser can't share a screen, for example on most phones, the **Share** button isn't there.
+
 ### Add a person to a call
 
 Anyone in a call can add another person. The call then becomes a group call.
@@ -183,6 +196,18 @@ Secure address
 - `CALLS-53` **Open securely** first checks that the network can reach the secure address. If it can't, a help page shows how to allow it in common routers.
 - `CALLS-54` With an older Newbound that has no secure address, Calls shows its messages without the card or the button.
 
+Share screen
+
+- `CALLS-55` **Share**, or **More** then **Share screen** on a narrow screen, shares your whole screen, a window or a tab.
+- `CALLS-56` The other person sees the shared screen large, with the cameras small beside it, and the top of the call says who is sharing.
+- `CALLS-57` While you share, your own call shows "You're showing your screen to" and the person's name, instead of your screen.
+- `CALLS-58` **Stop sharing**, **Stop share**, **You're sharing · Stop** and the stop button of the browser all stop the sharing. Sharing again in the same call works.
+- `CALLS-59` One screen at a time: while someone shares, **Share** is turned off for the others. If two people start at the same moment, one of them sees "is already sharing".
+- `CALLS-60` With an older Calls on the other device, **Share** says "Calls is older. Ask them to update to share your screen." and shares nothing.
+- `CALLS-61` Calls shares the picture of the screen, never the sound of the computer.
+- `CALLS-62` When the computer doesn't allow the browser to record the screen, Calls says so, with the steps for a Mac.
+- `CALLS-63` In a browser that can't share a screen, the **Share** button isn't shown.
+
 ## Your data
 
 - Calls never uses an outside server. In a group call, the sound, the video and the chat go directly between each pair of browsers. No other server handles them.
@@ -207,6 +232,8 @@ Secure address
 | "This page can't use a camera or microphone" | On the computer Newbound runs on, open it at an address that starts with `http://localhost`, not by its network address. On another device, press **Use the secure address**. If there is no such button, this Newbound is too old to have a secure address: call from the computer it runs on. |
 | **Calls needs a secure address here** | The owner of this Newbound can turn on the secure address in Settings → **Secure address**. Until then, call from the computer Newbound runs on. |
 | "This network can't reach the secure address" | Follow the steps for your router on that page, then press **Try again**. **Keep the plain address** closes the page. |
+| "Your computer blocks screen sharing for this browser" | On a Mac, open System Settings → Privacy & Security → Screen Recording, allow your browser, then restart the browser. |
+| "Couldn't share your screen." | Try again. If it still fails, try another browser. |
 | "Calls can't use your microphone or camera" | Allow them for this page in the browser's address bar, then call again. |
 | "Your microphone or camera is in use by another app" | Close the other app that's using it, then try again. |
 | "hasn't allowed calls from you yet" | Ask them to turn on **Can call me** for you in their Calls. |

@@ -72,6 +72,18 @@ Chat is a negotiated data channel (`id 0` on both sides), so it needs no extra s
 
 The page polls as well as listening to events, because `api.js` doesn't reconnect its websocket. It checks its own call every 3 s (which also tells the server the page is alive) and `active` every 5 s when idle.
 
+## Share screen (Calls 6)
+
+Sharing needs the `ctl` data channel, so both pages need Calls 6 or newer. A page counts the other side as older when no `hi` arrives on `ctl` within 3 s (`HI_WAIT_MS`). Then **Share** shows a note and shares nothing.
+
+1. **Share** calls `getDisplayMedia({video: true, audio: false})` straight from the click, because Safari opens its picker only from a click. Cancelling the picker is not an error: the page says nothing.
+2. The page sets `contentHint = 'detail'` on the track, so the browser keeps text sharp before it keeps motion smooth.
+3. The first share on a leg adds one send-only transceiver, which is one renegotiation over `ctl`. Later shares reuse it with `replaceTrack`, so they need no new negotiation. Stopping calls `replaceTrack(null)`.
+4. `{t:'share', on, stream}` on `ctl` tells the other page which incoming stream is the screen. That page shows it large and moves the cameras to a strip.
+5. The track's `ended` event (the browser's own stop button) stops the sharing like **Stop sharing**.
+
+One sharer at a time. When both sides start at the same moment, the polite side (the one that answered the call) stops and shows "is already sharing". The screen sender has no bitrate cap.
+
 ## Group calls (Calls 6)
 
 Newbound rings only the person being added. Every other leg is created page to page, over `ctl`: a second negotiated data channel (`id 1`) that Calls 6 pages open on every leg. Both sides send `{t:'hi', v}` on it when it opens. A page that says nothing within 3 s (`HI_WAIT_MS`) counts as an older Calls.
@@ -178,6 +190,7 @@ Test switch (for the automated tests only): `localStorage` `calls.unreach` set t
 | Camera height per person in a group | about 360 px | `GROUP_VIDEO_H` in JS |
 | "Your connection is struggling." | over 10 % lost for 10 s | `watchQuality` in JS |
 | Secure address card waits for `NBSecure` | 6 s | `me.ready` in JS |
+| An older Calls is assumed when no `hi` arrives | 3 s | `HI_WAIT_MS` in JS |
 | History rows | 500 | `MAX_HISTORY` |
 
 Other limits: one call at a time per device (a group call counts as one), every member of a group must reach every other member directly, and restarting Newbound ends any call in progress. Ringing needs an open Newbound page with Calls or ⌂. The notification's buttons need Chrome or Edge.
@@ -242,3 +255,12 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-52` | Turn B's secure address off; open B's Calls at its plain address from another machine | The card says **Calls needs a secure address here** | *none* |
 | `CALLS-53` | Block the secure name on the router; press **Open securely** | The router help page appears instead of a browser error | *none* |
 | `CALLS-54` | Open Calls at a plain address on a Newbound without `app.https` | The old messages, no card and no button | *none* |
+| `CALLS-55` | During a live call on A, press **Share** and choose a window | A shares the window | E29 |
+| `CALLS-56` | As above, look at B | B shows the screen large, A's camera small beside it, and "is sharing" at the top | E29 |
+| `CALLS-57` | As above, look at A | A shows "You're showing your screen to" and B's name, not the screen | E29 |
+| `CALLS-58` | Stop with **You're sharing · Stop**; share again; stop with the browser's stop button | B returns to the camera each time; the second share works | E29 |
+| `CALLS-59` | While A shares, look at B's **Share** | B's **Share** is turned off | E29 |
+| `CALLS-60` | Call a device with an older Calls; press **Share** | "Calls is older. Ask them to update to share your screen."; nothing is shared | E28 |
+| `CALLS-61` | Share a tab that plays sound | B gets the picture, no sound from the tab | *none* |
+| `CALLS-62` | On a Mac, deny Screen Recording to the browser; press **Share** | The note names System Settings → Privacy & Security → Screen Recording | *none* |
+| `CALLS-63` | Open a call in a browser without `getDisplayMedia` (most phones) | No **Share** button | *none* |
