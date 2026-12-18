@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Every check a change must pass, in one command: the docs check
-(tools/docs_check.py, rules in docs/VOICE.md) and the design check
-(tools/design_check.py, rules in docs/DESIGN.md). CI and the pre-push hook
-both run this, so a pass here is a pass there.
+(tools/docs_check.py, rules in docs/VOICE.md), the design check
+(tools/design_check.py, rules in docs/DESIGN.md) and the design check's own
+tests (tests/design_check_test.py). CI and the pre-push hook both run this,
+so a pass here is a pass there.
 
     python3 tools/check.py                  changes since origin/main, uncommitted work included
     python3 tools/check.py --base <ref>     changes since another branch or commit
@@ -119,6 +120,8 @@ def main():
 
     print("== docs (docs/VOICE.md)", flush=True)
     failed |= subprocess.run(docs, env=env).returncode != 0
+    print("== design check self-tests", flush=True)
+    failed |= subprocess.run([sys.executable, "tests/design_check_test.py"], env=env).returncode != 0
     print("== design (docs/DESIGN.md)", flush=True)
     design = [sys.executable, "tools/design_check.py"] + (["--all"] if args.all else ["--base", args.base])
     failed |= subprocess.run(design, env=env).returncode != 0

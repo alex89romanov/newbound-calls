@@ -14,6 +14,7 @@ one line of an old file doesn't have to fix the whole file.
     python3 tools/design_check.py --base origin/main --committed   ignore uncommitted work
     python3 tools/design_check.py --all               full audit, never fails
     python3 tools/design_check.py --all --markdown docs/design-audit.md
+    python3 tools/design_check.py --all --root ../peerchat   another app's checkout
 
 A line that breaks a rule on purpose carries a comment `design-ok: <reason>`.
 
@@ -32,7 +33,27 @@ Rules (D = error on a changed line, W = warning only):
   D11 icon grid              icon viewBox and stroke width (icons.md)
   D12 tile plate             app tile plates are see-through (icons.md v1.1)
   D13 icon size              an SVG file has no fixed width or height (icons.md)
-  W01 font weight            X.8 lists only 400 and 500
+  D14 focus ring             keyboard focus is a 2 px amber ring on :focus-visible,
+                             never the hover look alone (X.10, v1.4)
+  D15 field rule             a rule a value must follow is a help line linked with
+                             aria-describedby, not only a placeholder (X.11)
+  D16 floating banner        a banner sits in the page, never floats over
+                             controls (X.12)
+  D17 phone sheet            under 760 px a popover, drawer or dialog is a
+                             full-width sheet (X.12)
+  D18 pill height            a fully round count, pill or banner is 18, 24 or
+                             32 px tall (X.14)
+  D19 Peers only             the Newbound greens and the Peers scene tokens
+                             (--canvas-3d, --grid-3d, --this-device, --moon-*)
+                             stay in icons and Peers (X.6, X.7)
+  D20 page template          a page has a doctype and lang, and allows zoom
+                             (X.15 phase 0, X.16)
+  W01 font weight            X.8 lists only 400 and 500 (700 for strong)
+  W02 click ring             a ring on :focus shows on a mouse click too; use
+                             :focus-visible (fields excepted) (X.10)
+
+CSS rules are read per rule block for D14 to D18, so those see only .css
+files, not styles written inside JS or HTML.
 
 Needs git. Standard library only.
 """
@@ -62,8 +83,22 @@ RULES = {
     "D01": "colour literal", "D02": "unknown token", "D03": "font family",
     "D04": "font size", "D05": "spacing", "D06": "corner radius", "D07": "shadow",
     "D08": "native picker", "D09": "hexagon", "D10": "icon effects",
-    "D11": "icon grid", "D12": "tile plate", "D13": "icon size", "W01": "font weight",
+    "D11": "icon grid", "D12": "tile plate", "D13": "icon size", "D14": "focus ring",
+    "D15": "field rule", "D16": "floating banner", "D17": "phone sheet", "D18": "pill height",
+    "D19": "Peers only", "D20": "page template", "W01": "font weight", "W02": "click ring",
 }
+
+# The Peers app's library: the one place the Peers scene tokens belong (X.6).
+PEERS_LIB = "peer"
+DIALOG_WORDS = {"pop", "popover", "popup", "drawer", "dialog", "modal"}
+FIELD_TAG = re.compile(r"<(?:input|textarea|select)\b[^>]*>|<\w+\b[^>]*(?:contenteditable|"
+                       r"role\s*=\s*\\?[\"'](?:textbox|searchbox|combobox))[^>]*>", re.I)
+INPUT_TAG = re.compile(r"<(input|textarea)\b[^>]*>", re.I)
+# Words that make a placeholder a rule ("lowercase letters, digits and _ only").
+RULE_WORDS = re.compile(r"\b(only|must|at least|at most|no more than|letters|digits|characters|"
+                        r"lower-?case|upper-?case|no spaces|allowed|required)\b|\ba-z\b|\b0-9\b", re.I)
+RING = re.compile(r"var\(\s*--accent\s*\)")
+NO_OUTLINE = re.compile(r"^(none|0(px)?)$")
 
 NAMED_COLOURS = ("black white red green blue yellow orange purple gray grey silver maroon "
                  "navy teal olive lime aqua fuchsia pink brown gold cyan magenta indigo violet "
@@ -141,6 +176,54 @@ class Standard:
             self.tokens[name] = val.strip()
         if "--ground" not in self.tokens or "--danger-text" not in self.tokens:
             self._shape("the token names (bench 5.2, X.7)")
+        # v1.1 X.7: the avatar table names `--avatar-N` and `--avatar-N-text`, N = 1..8.
+        m = re.search(r"\| `--avatar-N` \(circle\) \|(.*)\n\s*\| `--avatar-N-text` \(name\) \|(.*)", d)
+        if m:
+            for n, (circle, name) in enumerate(zip(re.findall(r"`(#[0-9A-Fa-f]{6})`", m.group(1)),
+                                                   re.findall(r"`(#[0-9A-Fa-f]{6})`", m.group(2))), 1):
+                self.tokens["--avatar-%d" % n] = circle
+                self.tokens["--avatar-%d-text" % n] = name
+            self.tokens.pop("--avatar-N", None)
+            self.tokens.pop("--avatar-N-text", None)
+        # v1.4 X.6/X.7: the moon colours are named in X.7 and valued in X.6 ("Alerts coral `#E2725B`").
+        moons = dict((k.lower(), v) for k, v in re.findall(r"(\w+) \w+ `(#[0-9A-Fa-f]{6})`",
+                                                             d[d.find("**Moons"):d.find("**This device")]))
+        for name in [t for t in self.tokens if t.startswith("--moon-")]:
+            self.tokens[name] = moons.get(name[len("--moon-"):], self.tokens[name])
+        # Tokens only the Peers scene may use (X.6, X.7): its canvas, grid, own name and moons.
+        self.peers_only = {t for t in self.tokens if t.startswith("--moon-")} | \
+                          {t for t in ("--canvas-3d", "--grid-3d", "--this-device") if t in self.tokens}
+        if len(self.peers_only) < 8:
+            self._shape("the Peers tokens (X.6, X.7)")
+        # The Newbound greens (X.7): icons, the Peers grid and the this-device name only.
+        m = re.search(r"\*\*The Newbound greens\*\* are dark green `(#[0-9A-Fa-f]{6})` and lime `(#[0-9A-Fa-f]{6})`", d)
+        if not m:
+            self._shape("the Newbound greens (X.7)")
+        self.greens = {m.group(1).lower(), m.group(2).lower()}
+
+        # Badges and pills (X.14): fully round, with fixed heights.
+        self.pill_heights = {int(n) for n in re.findall(r"\*\*(?:count|pill|banner)\*\* (\d+) px", d)}
+        if len(self.pill_heights) < 3:
+            self._shape("the count, pill and banner heights (X.14)")
+        # Phones (X.12): under this width a dialog is a full-width sheet.
+        m = re.search(r"\*\*Phones \(under (\d+) px\):\*\* every popover, drawer and dialog opens as a full-width sheet", d)
+        if not m:
+            self._shape("the phone width for sheets (X.12)")
+        self.phone = int(m.group(1))
+        # Exceptions to the scales, each tied to what it's for.
+        m = re.search(r"\*\*Big emoji:\*\*[^.]*?at (\d+) px", d)
+        self.emoji_size = int(m.group(1)) if m else None
+        m = re.search(r"exception is bold that people write themselves[^.]*?uses (\d00)", d)
+        self.own_bold = m.group(1) if m else None
+        m = re.search(r"All buttons: \d+ px tall, (\d+) px side padding", d)
+        self.button_sides = int(m.group(1)) if m and "one padding off the spacing scale" in d else None
+        # v1.4 focus (X.10), field rules (X.11), banners (X.12), page template (X.15, X.16).
+        for what, phrase in (("the keyboard focus ring (X.10)", "`:focus-visible` only"),
+                             ("the field rules (X.11)", "Never only in the placeholder"),
+                             ("the banners (X.12)", "They never float over controls"),
+                             ("the page template (X.15)", "no `maximum-scale=1`")):
+            if phrase not in d:
+                self._shape(what)
 
         # Icons: palette from the front matter, grid from the coordinate table.
         fm = i.split("\n---", 1)[0]
@@ -194,8 +277,12 @@ def split_var(s, start):
 
 
 class Scanner:
-    def __init__(self, std, declared=()):
+    def __init__(self, std, declared=(), field_classes=()):
         self.std = std
+        # Classes put on <input>, <textarea> or <select> anywhere: their :focus ring is right (X.11).
+        self.field_classes = set(field_classes)
+        self.sel = ""          # selectors of the CSS rule the current line is in
+        self.peers_app = False
         # Custom properties any UI file sets (CSS, or JS like style="--h:120"):
         # local layout values, not colours from outside app.tokens.
         self.declared = set(declared)
@@ -265,6 +352,51 @@ class Scanner:
             i += 1
         return "".join(out).split("\n")
 
+    @staticmethod
+    def css_blocks(text):
+        """Style rules of a CSS file: [{sel, line, media, decls: [(prop, value, line)]}].
+        `media` holds the heads of the at-rules around it ("@media (max-width: 759px)")."""
+        clean = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+        blocks, stack, head_start, i = [], [], 0, 0
+        while i < len(clean):
+            c = clean[i]
+            if c == "{":
+                head = clean[head_start:i].strip()
+                if head.startswith("@"):
+                    stack.append(("at", head))
+                else:
+                    end = clean.find("}", i)
+                    end = len(clean) if end < 0 else end
+                    body, decls, pos = clean[i + 1:end], [], i + 1
+                    for m in re.finditer(r"([-\w]+)\s*:\s*([^;]*)", body):
+                        decls.append((m.group(1).lower(), m.group(2).strip(),
+                                      clean.count("\n", 0, pos + m.start()) + 1))
+                    raw_head = clean[head_start:i]
+                    first = head_start + len(raw_head) - len(raw_head.lstrip())
+                    blocks.append({"sel": " ".join(head.split()), "line": clean.count("\n", 0, first) + 1,
+                                   "media": [h for k, h in stack if k == "at"], "decls": decls,
+                                   "end": clean.count("\n", 0, end) + 1})
+                    i = end
+                head_start = i + 1
+            elif c == "}":
+                if stack:
+                    stack.pop()
+                head_start = i + 1
+            elif c == ";":
+                head_start = i + 1  # @import ...; and friends (style blocks are skipped whole)
+            i += 1
+        return blocks
+
+    @staticmethod
+    def subjects(sel):
+        """The last compound selector of each selector in a list: what the rule styles."""
+        out = []
+        for part in re.split(r",(?![^()]*\))", sel):
+            part = part.strip()
+            if part:
+                out.append(re.split(r"\s*[>+~]\s*|\s+(?![^()]*\))", part)[-1])
+        return out
+
     # ---------------------------------------------------------- one file
     def scan(self, path, text):
         ext = Path(path).suffix
@@ -278,16 +410,30 @@ class Scanner:
             lines = self.strip_block_comments(text, "<!--", "-->")
         issues = []
         waived = 0
+        blocks = self.css_blocks(text) if ext == ".css" else []
+        sel_at = defaultdict(list)  # line -> selectors of the rules on it, for the exceptions
+        for b in blocks:
+            for n in range(b["line"], b["end"] + 1):
+                sel_at[n].append(b["sel"])
+        self.peers_app = path.startswith(UI_ROOT + PEERS_LIB + "/")
         for n, line in enumerate(lines, 1):
             if n <= len(raw) and WAIVER.search(raw[n - 1]):
                 waived += 1
                 continue
             found = []
+            self.sel = ", ".join(sel_at.get(n, ()))
             self.scan_line(ext, line, raw[n - 1] if n <= len(raw) else "", declared, found)
             for rule, msg, value in found:
                 issues.append(Issue(path, n, rule, msg, value))
+        self.sel = ""
+        whole = []
         if ext == ".svg":
             self.scan_svg_file(path, text, issues)
+        if ext == ".css":
+            self.scan_css_blocks(path, blocks, whole)
+        if ext == ".html":
+            self.scan_page(path, text, whole)
+        issues += [i for i in whole if not (i.line <= len(raw) and WAIVER.search(raw[i.line - 1]))]
         return issues, waived
 
     def scan_line(self, ext, line, raw, declared, out):
@@ -322,6 +468,15 @@ class Scanner:
         for m in re.finditer(r"var\(\s*(--[\w-]+)", line):
             if m.group(1) not in self.std.tokens and m.group(1) not in declared:
                 out.append(("D02", "%s isn't an app.tokens token (X.7)" % m.group(1), m.group(1)))
+            elif m.group(1) in self.std.peers_only and not self.peers_app:
+                out.append(("D19", "%s is for the Peers scene only (X.6, X.7)" % m.group(1), m.group(1)))
+        if ext != ".svg":
+            for k, (rule, msg, value) in enumerate(out):
+                if rule == "D01" and value.lower() in self.std.greens:
+                    out[k] = ("D19", "the Newbound green %s belongs to icons, the Peers grid (--grid-3d) and "
+                              "the this-device name (--this-device); a green state uses --good (X.7)" % value, value)
+        if ext in (".html", ".js"):
+            self.check_fields(line, out)
         if PICKER.search(line):
             out.append(("D08", "native %s picker: use a Newbound control (X.11)" % PICKER.search(line).group(1).lower(), ""))
         if HEXAGON.search(raw):
@@ -331,6 +486,131 @@ class Scanner:
         if ext != ".svg":
             for tag in SVG_TAG.findall(line):
                 self.check_svg_tag(tag, None, out)
+
+    # ---------------------------------------------------------- v1.4 rules
+    def check_fields(self, line, out):
+        """D15: a rule a value must follow is a help line under the field, linked with
+        aria-describedby, never only the placeholder (X.11)."""
+        for m in INPUT_TAG.finditer(line):
+            tag = m.group(0)
+            if re.search(r"aria-describedby", tag):
+                continue
+            ph = re.search(r"placeholder\s*=\s*\\?[\"']([^\"'\\]*)", tag)
+            if re.search(r"\spattern\s*=", tag):
+                out.append(("D15", "a field with a pattern: say its rule in a help line under it, linked "
+                            "with aria-describedby (X.11)", "pattern"))
+            elif ph and RULE_WORDS.search(ph.group(1)):
+                out.append(("D15", "placeholder \"%s\" states a rule: put it in a help line under the field, "
+                            "linked with aria-describedby (X.11)" % ph.group(1), ph.group(1)))
+        for m in re.finditer(r"\.placeholder\s*=\s*['\"`]([^'\"`]*)", line):
+            if RULE_WORDS.search(m.group(1)) and "aria-describedby" not in line:
+                out.append(("D15", "placeholder \"%s\" states a rule: put it in a help line under the field, "
+                            "linked with aria-describedby (X.11)" % m.group(1), m.group(1)))
+
+    def is_field(self, subject):
+        if re.match(r"(input|textarea|select)\b", subject) or "contenteditable" in subject:
+            return True
+        names = re.findall(r"\.([\w-]+)", subject)
+        return any(n in self.field_classes for n in names) or \
+            any(re.search(r"input|field|textarea|select|search", n) for n in names)
+
+    def scan_css_blocks(self, path, blocks, out):
+        """D14, W02, D16, D17, D18: rules that need the whole CSS rule block."""
+        phone_tokens, dialogs = set(), []
+        for b in blocks:
+            subs = self.subjects(b["sel"])
+            decl = {}
+            for prop, value, line in b["decls"]:
+                decl[prop] = (value.replace("!important", "").strip().lower(), line)
+            val = lambda p: decl[p][0] if p in decl else None
+            ring = any(p in decl and RING.search(decl[p][0]) for p in ("outline", "outline-color", "box-shadow"))
+
+            # D14: focus takes the outline away and draws no ring: the hover look alone (X.10).
+            parts = [x.strip() for x in re.split(r",(?![^()]*\))", b["sel"]) if x.strip()]
+            focus = [x for x in parts if re.search(r":focus(-visible)?(?![-\w])", self.subjects(x)[0])]
+            off = next((p for p in ("outline", "outline-style", "outline-width")
+                        if p in decl and NO_OUTLINE.match(decl[p][0])), None)
+            if focus and off and not ring:
+                out.append(Issue(path, decl[off][1], "D14",
+                                 "%s takes the outline away and draws no ring: keyboard focus is a 2 px amber "
+                                 "ring on :focus-visible, not the hover look (X.10)" % ", ".join(focus), focus[0]))
+            # W02: a ring on plain :focus shows on a mouse click too, except on text fields (X.10, X.11).
+            click = [x for x in parts if re.search(r":focus(?![-\w])", self.subjects(x)[0])
+                     and not self.is_field(self.subjects(x)[0])]
+            if click and ring:
+                line = next(decl[p][1] for p in ("outline", "outline-color", "box-shadow")
+                            if p in decl and RING.search(decl[p][0]))
+                out.append(Issue(path, line, "W02", "%s shows the ring on a mouse click too: use :focus-visible "
+                                 "(fields keep it on click) (X.10)" % ", ".join(click), click[0]))
+            # D16: a banner floats over the page instead of sitting in it (X.12).
+            pos = val("position")
+            if pos in ("fixed", "absolute"):
+                for x in subs:
+                    if re.search(r"[.#][\w-]*banner", x):
+                        out.append(Issue(path, decl["position"][1], "D16",
+                                         "%s is position: %s: a banner sits in the page under the header and "
+                                         "pushes the content down, never over controls (X.12)" % (x, pos), x))
+            # D18: a fully round count, pill or banner has a fixed height from X.14.
+            r = val("border-radius")
+            h = re.fullmatch(r"(\d+)px", val("height") or "")
+            texty = "font-size" in decl or "font" in decl or \
+                any(re.search(r"[.#][\w-]*(pill|badge|count|chip|banner|tag)", x) for x in subs)
+            if r and re.fullmatch(r"\d{3,}px", r) and int(r[:-2]) >= 999 and h and texty and val("width") != val("height"):
+                if int(h.group(1)) not in self.std.pill_heights:
+                    out.append(Issue(path, decl["height"][1], "D18",
+                                     "%s is fully round and %s px tall: a count, pill or banner is %s px (X.14)"
+                                     % (", ".join(subs), h.group(1), self.scale(self.std.pill_heights)),
+                                     h.group(0)))
+            # D17, part 1: which dialogs this file has, and which it styles for phones.
+            tokens = set()
+            for x in subs:
+                if re.match(r"dialog\b", x):
+                    tokens.add("dialog")
+                for name in re.findall(r"[.#]([\w-]+)", x):
+                    if set(re.split(r"[-_]", name)) & DIALOG_WORDS:
+                        tokens.add(name)
+            media = " ".join(b["media"])
+            narrow = [int(n) for n in re.findall(r"max-width\s*:\s*(\d+)px", media)]
+            wide = [int(n) for n in re.findall(r"min-width\s*:\s*(\d+)px", media)]
+            for t in re.findall(r"[\w-]+", b["sel"]):
+                if any(n <= self.std.phone for n in narrow) or any(n >= self.std.phone - 1 for n in wide):
+                    phone_tokens.add(t)
+            if tokens and not media:
+                sheet = (val("left") in ("0", "0px") and val("right") in ("0", "0px")) or \
+                        val("inset") in ("0", "0px") or val("width") in ("100%", "100vw")
+                if not sheet and (val("width") or pos in ("fixed", "absolute")):
+                    dialogs.append((b, tokens))
+        # D17, part 2: each dialog needs a rule for phones, where it becomes a full-width sheet (X.12).
+        seen = set()
+        for b, tokens in dialogs:
+            for t in sorted(tokens - seen):
+                seen.add(t)
+                if t not in phone_tokens:
+                    out.append(Issue(path, b["line"], "D17",
+                                     "%s is a dialog with no phone rule: under %d px it opens as a full-width sheet "
+                                     "from the bottom (add it to an @media (max-width: %dpx) block) (X.12)"
+                                     % (("." + t) if t != "dialog" else t, self.std.phone, self.std.phone - 1), t))
+
+    def scan_page(self, path, text, out):
+        """D20: a page has a doctype, lang, and lets people zoom (X.15 phase 0, X.16)."""
+        if not re.search(r"<html\b|<head\b|<!doctype", text, re.I):
+            return  # a fragment (a control's HTML), not a page
+        def line_of(i):
+            return text.count("\n", 0, i) + 1
+        start = len(text) - len(text.lstrip())
+        if not re.match(r"<!doctype html\s*>", text[start:], re.I):
+            out.append(Issue(path, line_of(start), "D20", "a page starts with <!DOCTYPE html> (X.15 phase 0)", "doctype"))
+        m = re.search(r"<html\b[^>]*>", text, re.I)
+        if not m or not re.search(r"\slang\s*=", m.group(0)):
+            out.append(Issue(path, line_of(m.start() if m else start), "D20",
+                             "the page needs <html lang=\"en\"> (X.15 phase 0, X.16)", "lang"))
+        for m in re.finditer(r"<meta\b[^>]*>", text, re.I):
+            t = m.group(0)
+            z = re.search(r"maximum-scale\s*=\s*1(\.0*)?(?![\d.])|user-scalable\s*=\s*(no|0)\b", t, re.I)
+            if "viewport" in t and z:
+                out.append(Issue(path, line_of(m.start()), "D20",
+                                 "the viewport blocks zoom (%s): people must be able to pinch-zoom (X.15 phase 0, X.16)"
+                                 % z.group(0), z.group(0)))
 
     # ---------------------------------------------------------- declarations
     def resolve_vars(self, value, out, spans):
@@ -409,8 +689,15 @@ class Scanner:
         elif prop == "font-weight":
             self.check_weight(bare, out)
         elif re.match(r"^(margin|padding)(-[a-z-]+)?$|^(row-|column-)?gap$", prop):
-            for v in PX.findall(bare):
+            # A button's side padding is the one value off the scale (X.10): padding-left/right/inline,
+            # or the 2nd and 4th value of the padding shorthand.
+            button = self.std.button_sides and re.search(r"btn|button", self.sel, re.I)
+            for m in PX.finditer(bare):
+                v, k = m.group(1), len(bare[:m.start()].split())  # k: which value of the shorthand
                 n = abs(float(v))
+                if button and n == self.std.button_sides and \
+                        (re.match(r"padding-(left|right|inline)", prop) or (prop == "padding" and k in (1, 3))):
+                    continue
                 if n and n not in self.std.spacing:
                     out.append(("D05", "%s %spx: spacing is one of %s px (X.14)" % (prop, v, self.scale(self.std.spacing)), "%spx" % v))
         elif re.match(r"^border(-[a-z]+)*-radius$", prop):
@@ -432,12 +719,17 @@ class Scanner:
             return
         if self.std.initials and v == self.std.initials:
             return
+        if self.std.emoji_size and v == "%dpx" % self.std.emoji_size and "emoji" in self.sel.lower():
+            return  # big emoji (X.8)
         m = re.fullmatch(r"(\d*\.?\d+)px", v)
         if not m or float(m.group(1)) not in self.std.sizes:
             out.append(("D04", "font size %s: the scale is %s px (X.8)" % (v, self.scale(self.std.sizes)), v))
 
     def check_weight(self, v, out):
         for w in re.findall(r"\b([1-9]00|bold|bolder)\b", v):
+            if w == self.std.own_bold and self.sel and \
+                    all(re.match(r"(strong|b)\b", x) for x in self.subjects(self.sel)):
+                continue  # bold people write themselves (X.8)
             if w not in ("400", "500"):
                 out.append(("W01", "font weight %s: X.8 lists 400 and 500" % w, w))
 
@@ -616,18 +908,29 @@ def main():
     ap.add_argument("--all", action="store_true", help="audit every UI file; never fails")
     ap.add_argument("--committed", action="store_true", help="check HEAD only: ignore uncommitted and untracked files")
     ap.add_argument("--markdown", help="with --all: write the audit as Markdown to this file")
+    ap.add_argument("--root", help="check another app's git checkout (its data/) against this repo's pinned standard")
     args = ap.parse_args()
+    if args.markdown:
+        args.markdown = os.path.abspath(args.markdown)
 
     root = Path(git("rev-parse", "--show-toplevel").strip())
-    os.chdir(root)
     std = Standard(root)
+    if args.root:
+        os.chdir(args.root)
+        root = Path(git("rev-parse", "--show-toplevel").strip())
+    os.chdir(root)
     files = all_files(args.committed)
     texts = {f: read(f, args.committed) for f in files}
     declared = set()
     for text in texts.values():
         declared |= set(re.findall(r"(--[\w-]+)\s*:", text or ""))
         declared |= set(re.findall(r"setProperty\(\s*['\"](--[\w-]+)", text or ""))
-    scanner = Scanner(std, declared - set(std.tokens))
+    fields = set()
+    for text in texts.values():
+        for tag in FIELD_TAG.finditer(text or ""):
+            m = re.search(r"class\s*=\s*\\?[\"']([^\"'\\]*)", tag.group(0))
+            fields |= set(m.group(1).split()) if m else set()
+    scanner = Scanner(std, declared - set(std.tokens), fields)
 
     results, waived = [], 0
     for f in files:
