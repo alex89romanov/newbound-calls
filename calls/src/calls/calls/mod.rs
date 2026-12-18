@@ -1,5 +1,11 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod rec_always;
+pub mod rec_delete;
+pub mod rec_get;
+pub mod rec_stop;
+pub mod rec_chunk;
+pub mod rec_start;
 pub mod notes_always;
 pub mod leave;
 pub mod room;
@@ -57,4 +63,10 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("nvnzgy1a28053b00cuc".to_string(), room::execute, "".to_string()));
     cmds.push(("nuvglr1a28053b4cbnf".to_string(), leave::execute, "".to_string()));
     cmds.push(("ztjgnz1a284d05c48w2".to_string(), notes_always::execute, "".to_string()));
+    cmds.push(("ozrmxt1a286895ed9x2".to_string(), rec_start::execute, "".to_string()));
+    cmds.push(("ixigjn1a286896570i6".to_string(), rec_chunk::execute, "".to_string()));
+    cmds.push(("htyivl1a286896c24sa".to_string(), rec_stop::execute, "".to_string()));
+    cmds.push(("tsqwrt1a2868972d7ve".to_string(), rec_get::execute, "".to_string()));
+    cmds.push(("gqrqmj1a28689796ez12".to_string(), rec_delete::execute, "".to_string()));
+    cmds.push(("viwvnt1a286898014l16".to_string(), rec_always::execute, "".to_string()));
 }

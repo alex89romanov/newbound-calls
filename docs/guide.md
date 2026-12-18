@@ -114,6 +114,33 @@ Where your words go: speech becomes text on the note-taker's device, and no soun
 
 Notes can't start when someone in the call has a Calls older than 7, because their Calls can't show that notes are on. Calls says whose Calls needs updating.
 
+### Record a call
+
+A recording keeps a call as a file on your device, to watch or listen to later. Everyone in the call is asked first, and everyone sees when it runs.
+
+The other people in the call need Calls 8 or newer.
+
+Record:
+
+1. During a call, press **Record** (on a narrow screen, **More**, then **Record**).
+2. Pick what to record: **Audio + video** (the call as you see it, everyone in it), **Audio only** (a small file), or **Video only** (pictures without sound). Calls keeps your choice for next time.
+3. Press **Ask everyone**. Everyone else in the call is asked. The top of your call shows **Asking to record** and how many have allowed it.
+4. When everyone allows it, the top of your call shows **REC** and how long it has run. The **Record** button becomes **Stop rec**.
+5. Press **Stop rec**, or the **REC** label, to stop. The recording is saved.
+
+When someone else asks:
+
+- You see "<name> wants to record this call", with what they record: audio and video, audio only or video only. Press **Allow** or **Don't allow**. One **Don't allow** and nothing is recorded; the person who asked sees who said no.
+- Tick **Always allow <name>** before **Allow**, and that person's next requests are allowed without asking you.
+- While it runs, the top of your call shows **<name> is recording**. Only the person recording can stop it. You can leave the call at any time.
+- If you join a call that is already being recorded, you're asked when you arrive: **Allow**, or **Leave call**. Until you allow it, you aren't in the recording.
+
+Where the recording goes: the browser of the person recording makes the file and sends it, a piece every 5 seconds, to their own Newbound. It never goes to anyone else's device or to any server. If their browser closes in the middle, everything up to the last piece is kept.
+
+The file is in the person's call history. On a peer's page, each recorded call has a **Recording** line with **Open** (it downloads the file) and **Delete** (it asks first). When you hang up while recording, the end of the call shows **Recording saved**, with **Open**.
+
+Recording can't start when someone in the call has a Calls older than 8, because their Calls can't show the REC label. Calls says whose Calls needs updating. Someone with an older Calls joining stops a recording that is running; what was recorded is kept.
+
 ### Use Calls from another device
 
 On a phone or another computer, the browser keeps the camera and microphone off on a plain `http://` address. A secure address is an HTTPS address for your Newbound. The owner of the Newbound turns it on in Settings → **Secure address**. When your Newbound has one, Calls offers it:
@@ -141,7 +168,7 @@ Open a peer in Calls and use the **Can call me** switch. Turning it on adds them
 - **Save call chat with call history**: off by default.
 - **Ring sound**: on by default.
 - **Microphone**, **Camera** and **Speaker**: which devices this browser uses.
-- **Clear call history**: deletes every call and saved chat on this device, for every peer. You type `clear` to confirm.
+- **Clear call history**: deletes every call and saved chat on this device, for every peer. Calls with a recording stay until you delete the recording. You type `clear` to confirm.
 
 In a call, **Devices** opens just the microphone, camera and speaker, next to the button.
 
@@ -252,20 +279,38 @@ AI notes (optional: Agent and the Call notes add-on on the note-taker's device)
 - `CALLS-75` On a narrow screen, **Notes** is under **More**, and the Notes panel fills the screen.
 - `CALLS-76` When the note-taker leaves the call, the notes stop for everyone.
 
+Recording (Calls 8)
+
+- `CALLS-77` **Record** opens **Record this call** with **Audio + video**, **Audio only** and **Video only**, and **Ask everyone**.
+- `CALLS-78` Everyone else sees "<name> wants to record this call", with what is recorded, **Allow**, **Don't allow** and **Always allow <name>**.
+- `CALLS-79` Recording starts only when everyone allows it. The person recording sees **REC** with the time and **Stop rec**; the others see **<name> is recording**.
+- `CALLS-80` One **Don't allow**, or no answer within a minute, and nothing is recorded. The person who asked is told who.
+- `CALLS-81` **Always allow <name>** answers that person's next recording requests by itself.
+- `CALLS-82` Someone who joins a call being recorded is asked when they arrive, with **Allow** or **Leave call**, and isn't in the recording until they allow it.
+- `CALLS-83` With a Calls older than 8 in the call, recording can't start, and Calls says whose Calls needs updating. Someone with an older Calls joining stops a recording that is running.
+- `CALLS-84` On a narrow screen, **Record** is under **More**.
+- `CALLS-85` **Audio + video** records the picture (the shared screen big when someone shares, otherwise everyone in a grid, with names) and everyone's sound. **Audio only** has no picture; **Video only** has no sound.
+- `CALLS-86` A recording keeps going at 10 frames a second or more with the Calls tab in the background.
+- `CALLS-87` Hanging up while recording shows **Recording saved** at the end of the call, with what was recorded, how long, how big, and **Open**.
+- `CALLS-88` A peer's call history shows each recording with **Open**, which downloads it, and **Delete**, which asks first and then deletes the file.
+- `CALLS-89` Recordings are on the recording person's device only. **Clear call history** keeps the calls that have a recording, until the recording is deleted.
+
 ## Your data
 
 - Calls never uses an outside server. In a group call, the sound, the video and the chat go directly between each pair of browsers. No other server handles them.
 - Your call history stays on this device, in `runtime/calls/history.json`. A group call is one row, with a list of everyone who was in it.
 - Call chat is saved only if you turn on **Save call chat with call history**. Otherwise it isn't kept after the call ends.
 - Your microphone, camera and speaker choices stay in your browser.
-- **Always allow <name>** for AI notes is kept on this device, in `runtime/calls/settings.json`.
+- **Always allow <name>** for AI notes and for recording is kept on this device, in `runtime/calls/settings.json`.
+- Recordings stay on the device of the person who recorded, in `runtime/calls/recordings/`. Calls never sends them anywhere. **Delete** on the history line deletes the file.
 - AI notes are taken on the note-taker's device. Speech becomes text there. The text of the call leaves that device only when its AI model is an online service, and everyone is told before they allow it.
 
 ## What it doesn't do yet
 
 - One call at a time per device. A group call counts as one call.
 - A group video call fits 4 people and a group audio call fits 8. Every device in the call must be able to reach every other device directly.
-- No recording.
+- Recording needs Calls 8 or newer on every device in the call. There's no button yet to undo **Always allow <name>** for recording.
+- Without `ffmpeg` on the computer that keeps the recording, some players don't show how long a recording is and can't skip through it. It still plays from the start.
 - AI notes need the Call notes add-on, which isn't released yet. There's no button yet to undo **Always allow <name>**.
 - No outside servers to help calls connect across the internet, so calls over the internet need Nebula.
 - Restarting Newbound ends any call in progress.
