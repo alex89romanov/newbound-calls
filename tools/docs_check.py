@@ -4,35 +4,36 @@
 1. Feature IDs. Every `CALLS-NN` in the guide is unique, has a row in the
    How-it-works test table, and keeps its line forever (a removed feature is
    marked *(retired)*, never deleted). Every test the table names still exists.
-2. Prose. Each docs page the change touches has no em dashes and scores at
-   most MAX_SCORE on the avoid-ai-writing detector.
+2. Prose. Each docs page the change touches passes the anti-slop check,
+   tools/voice_check.py, whose rules and pass mark are tables in
+   docs/VOICE.md.
 3. Code without docs. A change to the code that leaves both docs pages alone
    needs a line "Docs: not needed (reason)" in the pull request. During the
    trial this only warns; DOCS_STRICT=1 makes it fail.
 
-    python3 tools/docs_check.py --detector <avoid-ai-writing>/skills/avoid-ai-writing/scripts/detect.js
-    python3 tools/docs_check.py --all ...      every page, no base needed
+    python3 tools/docs_check.py                changes since origin/main
+    python3 tools/docs_check.py --all          every page, no base needed
 
-Usually run through tools/check.py, which also runs the design check and
-finds the detector. Exit code 1 when a check fails. Needs git, and node for
-the prose check. --no-slop skips only the detector score, with a warning
-(for the pre-push hook on a machine without node or the pinned detector).
+Usually run through tools/check.py, which also runs the design check. Exit
+code 1 when a check fails. Needs git. Standard library only.
 """
 import argparse
-import json
 import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import voice_check  # noqa: E402
+
 GUIDE = "docs/guide.md"
+VOICE = "docs/VOICE.md"
 HOW = "docs/how-it-works.md"
-PROSE = [GUIDE, HOW, "docs/VOICE.md"]
+PROSE = [GUIDE, HOW, VOICE]
 CODE = ("data/", "calls/src/")
 TEST_DIRS = ["calls/tests", "tests"]
 PREFIX = "CALLS"
-MAX_SCORE = 3
 
 FEATURE = re.compile(r"^- `(%s-\d+)`" % PREFIX, re.M)
 ROW = re.compile(r"^\| `(%s-\d+)` \|(.*)\|\s*$" % PREFIX, re.M)
@@ -131,32 +132,28 @@ def check_ids(rep, base):
     rep.ok("%d features, %d covered by a named test" % (len(seen), mapped))
 
 
-def check_prose(rep, pages, detector, no_slop=None):
-    if pages and not detector and no_slop:
-        rep.warn("anti-slop score skipped: %s. Em dashes are still checked, and CI runs the score" % no_slop)
+def check_prose(rep, pages):
+    if not pages:
+        return
+    try:
+        rules, max_score = voice_check.load_rules(VOICE)
+    except voice_check.RulesError as e:
+        rep.error("can't read the anti-slop rules: %s" % e, VOICE)
+        return
     for page in pages:
-        text = Path(page).read_text(encoding="utf-8")
-        dashes = text.count("—")
-        if dashes:
-            rep.error("%d em dash%s. Use a period, comma or colon" % (dashes, "" if dashes == 1 else "es"), page)
-        if not detector and no_slop:
-            continue
-        if not detector:
-            rep.error("no detector given, so the anti-slop check didn't run (see docs/VOICE.md)", page)
-            continue
-        out = subprocess.run(
-            ["node", detector, "--file", page, "--context", "technical", "--source-mode", "rendered-markdown"],
-            capture_output=True, text=True,
-        )
-        if out.returncode not in (0, 1) or not out.stdout.strip():
-            rep.error("the detector failed: %s" % (out.stderr.strip() or "no output"), page)
-            continue
-        result = json.loads(out.stdout)
-        issues = "; ".join(i.get("text", "") for i in result.get("issues", []))
-        if result["score"] > MAX_SCORE:
-            rep.error("detector score %s (at most %d): %s" % (result["score"], MAX_SCORE, issues), page)
+        result = voice_check.check_file(page, rules, max_score)
+        for h in result.hits:
+            if h.waived:
+                continue
+            msg = "line %d: %s: \"%s\" %s (+%d)" % (h.line, h.rule.id, h.text, h.rule.why, h.rule.weight)
+            (rep.warn if result.passed else rep.error)(msg, page)
+        kept = len(result.kept)
+        note = "; %d hit%s kept with voice-ok" % (kept, "" if kept == 1 else "s") if kept else ""
+        if result.passed:
+            rep.ok("%s scores %d (at most %d)%s" % (page, result.score, max_score, note))
         else:
-            rep.ok("%s scores %s (%s)" % (page, result["score"], issues or "no flags"))
+            rep.error("anti-slop score %d (at most %d)%s. Fix the hits above, or keep one with "
+                      "<!-- voice-ok: reason --> (docs/VOICE.md)" % (result.score, max_score, note), page)
 
 
 def check_code_without_docs(rep, changed, body):
@@ -182,8 +179,6 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="origin/main", help="branch to compare with (default origin/main)")
     ap.add_argument("--all", action="store_true", help="check every page; skip the code-without-docs check")
-    ap.add_argument("--detector", default=os.environ.get("AAW_DETECT"), help="path to avoid-ai-writing's detect.js")
-    ap.add_argument("--no-slop", metavar="REASON", help="skip the detector score with this warning instead of failing")
     args = ap.parse_args()
 
     os.chdir(git("rev-parse", "--show-toplevel").strip())
@@ -199,7 +194,7 @@ def main():
 
     check_ids(rep, base)
     pages = PROSE if args.all else [p for p in PROSE if p in changed]
-    check_prose(rep, [p for p in pages if Path(p).exists()], args.detector, args.no_slop)
+    check_prose(rep, [p for p in pages if Path(p).exists()])
     if base:
         check_code_without_docs(rep, changed, os.environ.get("PR_BODY", ""))
 
