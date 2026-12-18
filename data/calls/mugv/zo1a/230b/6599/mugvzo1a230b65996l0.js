@@ -972,14 +972,14 @@ function recHistRows(x){
   return (Array.isArray(x.recordings) ? x.recordings : []).map(function(r){
     var f = String(r.file || '');
     if (S.recDel == f) return '<div class="cl-hrec del">'+ic('rec')+'<span class="cl-hrec-what">Delete this recording? It can’t be undone.</span>'
-      + '<button class="cl-btn quiet" data-act="recdelno">Cancel</button><button class="cl-btn danger" data-act="recdelyes" data-file="'+esc(f)+'">Delete</button></div>';
+      + '<span class="cl-hrec-acts"><button class="cl-btn quiet" data-act="recdelno">Cancel</button><button class="cl-btn danger" data-act="recdelyes" data-file="'+esc(f)+'">Delete</button></span></div>';
     return '<div class="cl-hrec">'+ic('rec')+'<span class="cl-hrec-what">Recording · '+esc(recModeLabel(r.mode))+' · '+durWords(r.dur || 0)+' · '+fmtBytes(r.bytes)+'</span>'
-      + '<a class="cl-btn" href="'+recHref(f)+'" download>'+ic('file')+'Open</a><button class="cl-btn quiet" data-act="recdel" data-file="'+esc(f)+'" aria-label="Delete this recording">Delete</button></div>';
+      + '<span class="cl-hrec-acts"><a class="cl-btn" href="'+recHref(f)+'" download>'+ic('file')+'Open</a><button class="cl-btn quiet" data-act="recdel" data-file="'+esc(f)+'" aria-label="Delete this recording">Delete</button></span></div>';
   }).join('');
 }
 function recPill(c){
   var r = c.rec;
-  if (recAsking(c) && recMine(c)) return '<span class="cl-pill cl-pill-wait">Asking to record · '+Object.keys(r.yes).length+' of '+(Object.keys(r.yes).length + Object.keys(r.wait).length)+' allowed</span>';
+  if (recAsking(c) && recMine(c)) return '<span class="cl-pill cl-pill-wait cl-pill-recwait">Asking to record · '+Object.keys(r.yes).length+' of '+(Object.keys(r.yes).length + Object.keys(r.wait).length)+' allowed</span>';
   if (!recOn(c)) return '';
   if (recMine(c)) return '<button class="cl-pill cl-pill-rec" data-act="recstop" title="Stop recording">REC <span class="cl-rectime">'+dur((Date.now() - r.t0) / 1000)+'</span></button>';
   return '<span class="cl-pill cl-pill-rec" title="'+esc(recByName(c))+' is recording this call">'+esc(recByName(c))+' is recording</span>';
@@ -2609,6 +2609,13 @@ function set(key){
   send_set_setting(key, v, function(r){ if (ok(r) && r.data) S.settings = r.data; renderModal(); if (S.call) renderChat(); });
 }
 $(ME).on('change', 'select[data-dev]', function(){ switchDevice(this.dataset.dev, this.value); });
+// A request box (recording, AI notes) is modal: Tab and Shift+Tab stay inside it until it's answered.
+$(ME).on('keydown', '.cl-askbox', function(e){
+  if (e.key != 'Tab') return;
+  var f = Array.from(this.querySelectorAll('button, input')).filter(function(x){ return !x.disabled; });
+  var i = f.indexOf(document.activeElement);
+  if (f.length && (e.shiftKey ? i <= 0 : i == f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+});
 // The Record popover's choice (audio + video, audio only, video only) is kept for next time.
 $(ME).on('change', 'input[data-recmode]', function(){ S.recMode = recModeOK(this.value); store('rec_mode', S.recMode); });
 // Clear call history: the button wakes up once the field says "clear".

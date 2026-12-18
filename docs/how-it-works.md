@@ -193,7 +193,9 @@ Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/des
 
 - One header over the list and the page: ⌂, **Calls**, then the open peer (`Calls ▸ marc-laptop`, with **Calls** the way back), and ⚙ and **?** on the right. Calls draws it itself until the shared `app:header` exists.
 - The list is 280 px of 40 px rows; under 760 px it is the first page and a peer opens full screen.
-- Settings and a saved chat open as a drawer on the right (`.cl-drawer`); **Devices** in a call and **?** open a popover by their button (`.cl-pop`); the incoming call is the only centred box. Clear call history is confirmed in place (`S.clearing`).
+- Settings and a saved chat open as a drawer on the right (`.cl-drawer`); **Devices** in a call and **?** open a popover by their button (`.cl-pop`); the incoming call and the requests below are the only centred boxes. Clear call history is confirmed in place (`S.clearing`).
+- A request to record or to take AI notes (`.cl-askbox`, `role="alertdialog"`): Allow has the focus, and Tab stays inside it until it's answered. The Record popover's choices are radio buttons; Esc closes it and the keyboard goes back to **Record**. A recording's **Delete** is confirmed in place (`S.recDel`); Esc cancels.
+- In a narrow call area (640 px or less), the REC label takes the place of **Direct · encrypted** at the top. The REC dot blinks, and stays still with reduced motion.
 - Colours come only from the tokens, with no backup values. The ring banner and the dashboard tile show on other apps' pages: those pages have the palette from `app.ui`, and `ring.js` loads `app.tokens` on a page that has neither.
 
 ## The secure address (Calls on another device)
@@ -288,7 +290,7 @@ Other limits: one call at a time per device (a group call counts as one), every 
 
 ## Feature checks
 
-Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E), `tests/e2e/groups.mjs` (G), `tests/e2e/notes.mjs` (A) and `tests/e2e/rec.mjs` (R). AI notes checks (`CALLS-65` to `CALLS-76`) give A the `calls.notes_stub` test switch in place of the `callnotes` add-on. No automated test covers the secure address.
+Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E), `tests/e2e/groups.mjs` (G), `tests/e2e/notes.mjs` (A) and `tests/e2e/rec.mjs` (R). `tests/e2e/qa-rec.mjs` is the recording screens' QA pass: four widths, 200 % zoom, the layout audit, keyboard walks and reduced motion. AI notes checks (`CALLS-65` to `CALLS-76`) give A the `calls.notes_stub` test switch in place of the `callnotes` add-on. No automated test covers the secure address.
 
 | ID | Steps | Expected | Test |
 |---|---|---|---|

@@ -360,8 +360,12 @@ a.cl-btn { text-decoration: none; }
 .cl-endi .t b { font-weight: 500; color: var(--text); }
 .cl-endi .t span { color: var(--text-dim); }
 .cl-h:has(+ .cl-hrec) { border-bottom: 0; }
-.cl-hrec { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 12px; align-items: center; padding: 0 0 8px; border-bottom: 1px solid var(--line-soft); }
+.cl-hrec { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 0 0 8px; border-bottom: 1px solid var(--line-soft); }
 .cl-hrec + .cl-hrec { padding-top: 8px; }
 .cl-hrec > .ico { width: 16px; height: 16px; color: var(--danger-text); }
 .cl-hrec-what { font-size: 13px; color: var(--text-dim); min-width: 0; overflow-wrap: anywhere; }
 .cl-hrec.del .cl-hrec-what { color: var(--text); }
+.cl-hrec-acts { display: flex; gap: 8px; }
+@media (max-width: 600px) { .cl-hrec-acts { grid-column: 2; } }
+/* A narrow call area: the REC label takes the place of "Direct · encrypted", as in the approved mockup. */
+@container (max-width: 640px) { .cl-top:has(.cl-pill-rec, .cl-pill-recwait) .cl-safe { display: none; } }
