@@ -186,7 +186,8 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | `tests/e2e/qa-groups.mjs` | 12 group screens at 4 widths and 200% zoom, keyboard walks and Esc | `tests/e2e/run-qa-groups.sh` |
 | `tools/check.py` | runs both checks below; CI and the pre-push hook run it too | `python3 tools/check.py` |
 | `tools/docs_check.py` | the docs: feature IDs and the tests they name, the anti-slop detector, code changed without a docs change ([docs/VOICE.md](docs/VOICE.md)) | through `tools/check.py` |
-| `tools/design_check.py` | the UI under `data/`: colours, fonts, sizes, spacing, corners, shadows and icons ([docs/DESIGN.md](docs/DESIGN.md)). Only lines a change adds or edits must pass; `--all` audits everything ([docs/design-audit.md](docs/design-audit.md)) | through `tools/check.py`, or `python3 tools/design_check.py --all` |
+| `tools/design_check.py` | the UI under `data/`: colours, fonts, sizes, spacing, corners, shadows, icons, the keyboard focus ring, field rules, banners, phone sheets, pill heights, the Peers-only colours and the page template ([docs/DESIGN.md](docs/DESIGN.md) v1.5). Only lines a change adds or edits must pass; `--all` audits everything ([docs/design-audit.md](docs/design-audit.md)); `--root <repo>` audits another app's checkout | through `tools/check.py`, or `python3 tools/design_check.py --all` |
+| `tests/design_check_test.py` | the design check's own tests: each rule finds what it should and nothing else, and the Calls UI shows only the known gaps | through `tools/check.py`, or `python3 tests/design_check_test.py` |
 
 Peer tests run in a private network namespace because the Peers app's LAN
 discovery would otherwise reach real instances. The browser suites need

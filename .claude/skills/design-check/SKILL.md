@@ -21,7 +21,7 @@ Never hand-edit files under `data/`. Change controls through Newbound (the Dev a
 python3 tools/check.py
 ```
 
-It runs the docs check and the design check against `origin/main`, uncommitted work included. Fix every design error it reports on your lines. Each message names the rule and the DESIGN.md section. If a line breaks a rule on purpose, add a comment `design-ok: <reason>` on that line and say why in the pull request. Don't use it to skip a fix.
+It runs the docs check, the design check's own tests and the design check against `origin/main`, uncommitted work included. Fix every design error it reports on your lines. Each message names the rule and the DESIGN.md section. If a line breaks a rule on purpose, add a comment `design-ok: <reason>` on that line and say why in the pull request. Don't use it to skip a fix.
 
 ## 3. Look at the screen
 
@@ -35,11 +35,14 @@ The script only judges values. Whether the screen is right is a person's call, s
 - **Side list (§X.4):** 280 px, rows 40 px, the selected row `--panel-2` with a 2 px amber bar on its left.
 - **Content (§X.5):** the width for the kind of page (860, 1056 or full with 24 px edges); one page heading, 20/500, with one 13 px line under it.
 - **Buttons (§X.10):** 32 px tall, 13/500; at most one main button per screen or dialog, on the right; a danger button never next to it, with an inline type-the-name confirm.
-- **Focus (§X.10, §X.11):** Tab through the change. Buttons, tabs and rows show their hover look; text fields show the amber ring.
+- **Focus (§X.10, §X.11):** Tab through the change. Everything you can click shows a 2 px amber ring on `:focus-visible`, and the main button also fills amber. Click with the mouse: no ring, except on text fields, which keep it.
+- **Field rules (§X.11, §X.13):** a rule a value must follow is a help line under the field, always shown (not behind Show details), linked with `aria-describedby`. Never only the placeholder.
 - **Words (§X.9):** sentence case; UPPERCASE only for 11 px mono section labels; a label says what happens ("Delete call history", not "OK").
 - **Colour (§X.7):** amber only for interaction; `--text-faint` never on text someone has to read; red text uses `--danger-text`.
-- **Dialogs (§X.12):** a popover for up to about 4 fields, a 420 px drawer for more; a title, ✕ at the top right, Escape closes.
-- **Phones (§X.2, §X.4):** under 760 px the list is the first page and the path is the way back; nothing scrolls sideways.
+- **Dialogs (§X.12):** a popover for up to about 4 fields, a 420 px drawer for more; a title, ✕ at the top right, Escape closes. Under 760 px each one is a full-width sheet from the bottom.
+- **Banners (§X.12):** a banner that asks something sits in the page under the header and pushes the content down. It never floats over controls.
+- **Phones (§X.2, §X.4):** under 760 px the list is the first page and the path is the way back; nothing scrolls sideways. Pinch-zoom works.
+- **Accessibility (§X.16):** the app title is the `h1`, section titles are `h2`; `<header>`, `<nav>`, `<main>`; pictures that mean something have alt text; colour is never the only signal.
 - **Type (§X.8):** names of platform things in mono, explanations in sans.
 
 Fix what you can. If a miss needs a decision (the standard and the screen disagree, or the standard doesn't say), ask Alex instead of guessing.
@@ -47,5 +50,7 @@ Fix what you can. If a miss needs a decision (the standard and the screen disagr
 ## 4. In the pull request
 
 Add a **Design** section: the screens you looked at (attach the screenshots), what the check reported, any `design-ok` line and why, and anything left for Alex to decide.
+
+To audit another app's checkout with the same pinned standard, run `python3 tools/design_check.py --all --root <path to its repo>`.
 
 CI runs the same check (`.github/workflows/docs.yml`), and so does the pre-push hook (`git config core.hooksPath .githooks`).
