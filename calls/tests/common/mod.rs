@@ -564,6 +564,21 @@ impl Client {
         self.request("POST", path, &[("Content-Type", ct.as_str())], Some(body.as_bytes()))
     }
 
+    /// POST text fields and one file part (`file_field`, raw bytes) as
+    /// multipart/form-data, the way a page uploads a Blob with FormData.
+    pub fn post_multipart_file(&mut self, path: &str, fields: &[(&str, &str)], file_field: &str, bytes: &[u8]) -> Response {
+        let boundary = format!("nbtest{}", &random_token()[..16]);
+        let mut body: Vec<u8> = Vec::new();
+        for (k, v) in fields {
+            body.extend_from_slice(format!("--{}\r\nContent-Disposition: form-data; name=\"{}\"\r\n\r\n{}\r\n", boundary, k, v).as_bytes());
+        }
+        body.extend_from_slice(format!("--{}\r\nContent-Disposition: form-data; name=\"{}\"; filename=\"blob\"\r\nContent-Type: application/octet-stream\r\n\r\n", boundary, file_field).as_bytes());
+        body.extend_from_slice(bytes);
+        body.extend_from_slice(format!("\r\n--{}--\r\n", boundary).as_bytes());
+        let ct = format!("multipart/form-data; boundary={}", boundary);
+        self.request("POST", path, &[("Content-Type", ct.as_str())], Some(&body))
+    }
+
     /// POST a JSON body with `Transfer-Encoding: chunked`, one chunk per
     /// element of `chunks`.
     pub fn post_chunked_json(&mut self, path: &str, chunks: &[&str]) -> Response {
