@@ -4,7 +4,8 @@ name: test
 # this library, then runs the tests on Linux, macOS and Windows. Linux also
 # checks that the generated Rust matches the store, runs the peer tests and
 # the browser end-to-end suites (real calls between two headless Chromes,
-# and a call over a real Nebula network) in network namespaces of their own.
+# group calls, recording, and a call over a real Nebula network) in network
+# namespaces of their own.
 #
 # The host is a Newbound checkout at HOST_REF: the commit this library was last
 # tested against. Its flowlang version must match calls/Cargo.toml, or
@@ -23,7 +24,7 @@ on:
         default: ""
 
 env:
-  HOST_REF: 92eebfe70d5a759406548ddf6a6a9ad2ce9a31cc
+  HOST_REF: 342e72735da13447ae203539014ed8e7defe4793
   NEBULA_VERSION: v1.9.7
   CARGO_TERM_COLOR: always
 
@@ -128,6 +129,16 @@ jobs:
         env:
           CALLS_E2E_OUT: ${{ runner.temp }}/e2e
         run: tests/e2e/run-groups.sh
+
+      - name: Recording end-to-end (three Chromes, the asking and the file)
+        if: runner.os == 'Linux'
+        working-directory: repo
+        env:
+          CALLS_E2E_OUT: ${{ runner.temp }}/e2e
+        # ffprobe checks each file's streams and frame rate; ffmpeg also lets rec_stop remux.
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg >/dev/null
+          tests/e2e/run-rec.sh
 
       - name: Call over a real Nebula network
         if: runner.os == 'Linux'
