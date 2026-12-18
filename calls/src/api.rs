@@ -1217,6 +1217,65 @@ pub mod agent {
         }
 
     }
+    pub mod connectors {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn tools() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("knxutv1a1f0d31e4eoa", d).get_object("a")
+        }
+
+        pub fn test_policy() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("goupos1a1f0d47c0fx10", d).get_object("a")
+        }
+
+        pub fn start(service: String, goal: String, docs_url: Data, base_url: Data, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("service", &service);
+            d.put_string("goal", &goal);
+            d.set_property("docs_url", docs_url);
+            d.set_property("base_url", base_url);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("ihwwrl1a1f0d6d88es19", d).get_object("a")
+        }
+
+        pub fn note_typed(build: String, hashes: Data, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("build", &build);
+            d.set_property("hashes", hashes);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("zusxor1a1f0d7130ei1e", d).get_object("a")
+        }
+
+        pub fn confirm_plan(build: String, decision: String, plan: Data, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("build", &build);
+            d.put_string("decision", &decision);
+            d.set_property("plan", plan);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("pwpgsh1a1f0d74d0ew23", d).get_object("a")
+        }
+
+        pub fn call(build: String, tool: String, args: Data, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("build", &build);
+            d.put_string("tool", &tool);
+            d.set_property("args", args);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("yotglz1a1f0d9014el28", d).get_object("a")
+        }
+
+        pub fn list(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("hojmwi1a1f10b440ey2", d).get_object("a")
+        }
+
+    }
 }
 
 pub mod app {
@@ -2510,6 +2569,13 @@ pub mod calls {
             d.put_string("room", &room);
             d.put_string("reason", &reason);
             ::flowlang::rustcmd::RustCmd::call("nuvglr1a28053b4cbnf", d).get_object("a")
+        }
+
+        pub fn notes_always(peer: String, on: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_boolean("on", on);
+            ::flowlang::rustcmd::RustCmd::call("ztjgnz1a284d05c48w2", d).get_object("a")
         }
 
     }
