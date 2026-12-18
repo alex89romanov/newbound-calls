@@ -16,8 +16,9 @@ use std::path::PathBuf;
 
 /// What `hello` tells other devices. 6 = the first Calls with the `ctl` channel
 /// (share screen, groups, recording). 7 = AI notes: the page can show "Notes on",
-/// ask, pause and stop. Pages also say it to each other over ctl.
-pub const VERSION: &str = "7";
+/// ask, pause and stop. 8 = recording: the page asks, shows the REC label and
+/// records. Pages also say it to each other over ctl.
+pub const VERSION: &str = "8";
 /// An unanswered call ends after this long, on both servers, even if no page is left to end it.
 pub const RING_MS: i64 = 60_000;
 /// Ended calls stay readable this long, so a page can show how a call ended.

@@ -157,7 +157,7 @@ fn p01_to_p10_calls_between_peers() {
     // P01: hello. The peers can see each other's Calls.
     let d = data(&a.c.call("calls", "check", &[("peer", &b.id)]));
     assert_eq!(d.get_string("state"), "ok", "{}", d.to_string());
-    assert_eq!(d.get_string("version"), "7");
+    assert_eq!(d.get_string("version"), "8");
     assert!(a.peer_row(&b.id).get_boolean("allow"), "a lets b call (calls group)");
 
     // P02: a video call rings b and b answers; a second tab of b can't.

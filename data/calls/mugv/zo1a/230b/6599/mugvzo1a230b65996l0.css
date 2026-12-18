@@ -334,3 +334,20 @@ button.cl-pill-notes:hover, button.cl-pill-notes:focus-visible { border-color: v
 .cl-nfoot { flex: none; padding: 12px 16px 16px; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 12px; }
 .cl-nrow { display: flex; gap: 8px; }
 .cl-nrow .cl-btn { flex: 1; }
+
+/* Recording (Calls 8): the REC label on every page, Stop rec, the Record popover */
+.cl-pill-rec { background: var(--danger-tint); border-color: var(--danger); color: var(--danger-text); font-variant-numeric: tabular-nums; }
+.cl-pill-rec::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: cl-rblink 1.2s steps(2) infinite; }
+button.cl-pill-rec:hover, button.cl-pill-rec:focus-visible { border-color: var(--danger-text); }
+@keyframes cl-rblink { 50% { opacity: .25; } }
+.cl-rb.recon { background: var(--danger); border-color: var(--danger); color: var(--text); }
+.cl-rb.recon:hover:not(:disabled), .cl-rb.recon:focus-visible { filter: brightness(1.1); background: var(--danger); border-color: var(--text); }
+.cl-ropts { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.cl-ropt { display: flex; align-items: flex-start; gap: 12px; padding: 8px; border-radius: 8px; cursor: pointer; }
+.cl-ropt:hover { background: var(--panel-2); }
+.cl-ropt input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); }
+.cl-ropt .t { display: block; font-size: 13px; font-weight: 500; line-height: 16px; color: var(--text); }
+.cl-ropt .s { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.cl-askbox .cl-text b { font-weight: 500; }
+.cl-askbox .cl-text + .cl-text { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .cl-pill-rec::before, .cl-pill-notes::before { animation: none; } }

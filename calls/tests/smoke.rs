@@ -24,7 +24,7 @@ fn s01_loads_and_answers() {
     let inst = Instance::start();
     let mut c = inst.login_admin();
     let j = ok(&c.call("calls", "about", &[]));
-    assert_eq!(j.get_object("data").get_string("version"), "7");
+    assert_eq!(j.get_object("data").get_string("version"), "8");
     // No peers on a fresh instance.
     let j = ok(&c.call("calls", "peers", &[]));
     assert_eq!(j.get_array("data").len(), 0);

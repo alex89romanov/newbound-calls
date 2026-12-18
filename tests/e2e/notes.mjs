@@ -74,7 +74,7 @@ async function main() {
     const a = await notes(ta), b = await notes(tb);
     assert(!a.button && !b.button && !a.any && !b.any, 'no Notes button or word: ' + JSON.stringify([a, b]));
     const v = await api(A, '/calls/about');
-    assert(v.data.version == '7', 'Calls says 7: ' + JSON.stringify(v));
+    assert(v.data.version == '8', 'Calls says 8: ' + JSON.stringify(v));
     await shot(ta, 'A01-a-no-ai');
     await hangUp();
   });
