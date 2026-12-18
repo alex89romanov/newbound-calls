@@ -867,6 +867,9 @@ pub fn rec_ext(mime: &str) -> Option<&'static str> {
 /// no dependencies).
 pub fn free_mb(dir: &std::path::Path) -> Option<u64> {
   use std::process::Command;
+  // The store's root is relative ("data"), so rec_dir() is too; Windows needs the drive letter.
+  let abs = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
+  let dir = abs.as_path();
   if cfg!(windows) {
     let s = dir.to_string_lossy().to_string();
     let s = s.trim_start_matches(r"\\?\");
