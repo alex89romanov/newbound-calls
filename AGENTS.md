@@ -26,7 +26,7 @@ Calls is a Newbound app. These rules hold for every change, whichever tool makes
 
 ```bash
 python3 tools/check.py                    # docs and design, what CI and the hook run
-python3 tools/check.py --install-detector # once: the pinned anti-slop detector
+python3 tools/voice_check.py docs/guide.md # the anti-slop check on one page
 python3 tools/design_check.py --all       # full design audit
 ```
 

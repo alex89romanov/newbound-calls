@@ -54,7 +54,7 @@ Doors are the commands that another Newbound device runs on this one over the pe
 | `ring(id, kind, offer)` | An incoming call. Replies `RINGING`, `BUSY`, or `GLARE` when both sides are calling each other |
 | `ring_group(id, kind, offer, room)` | A ring into a group call. `room` is `{room, host, members: [{id, name, v}]}` as the caller sees it. Replies `RINGING`, or `BUSY` when this device is in a different call. A new door, because flowlang refuses a command when a declared parameter is missing, so a `room` parameter on `ring` would break rings from Calls 5. Both doors share `ring_in` |
 | `answered(id, answer)` | The other side answered this device's call |
-| `remote_hangup(id, reason)` | The other side hung up, cancelled or declined |
+| `remote_hangup(id, reason)` | The other side hung up, canceled or declined |
 | `remote_signal(id, type, sdp)` | An ICE-restart offer or answer |
 
 ## A call, step by step
@@ -83,7 +83,7 @@ The page polls as well as listening to events, because `api.js` doesn't reconnec
 
 Sharing needs the `ctl` data channel, so both pages need Calls 6 or newer. A page counts the other side as older when no `hi` arrives on `ctl` within 3 s (`HI_WAIT_MS`). Then **Share** shows a note and shares nothing.
 
-1. **Share** calls `getDisplayMedia({video: true, audio: false})` straight from the click, because Safari opens its picker only from a click. Cancelling the picker is not an error: the page says nothing.
+1. **Share** calls `getDisplayMedia({video: true, audio: false})` straight from the click, because Safari opens its picker only from a click. Canceling the picker is not an error: the page says nothing.
 2. The page sets `contentHint = 'detail'` on the track, so the browser keeps text sharp before it keeps motion smooth.
 3. The first share on a leg adds one send-only transceiver, which is one renegotiation over `ctl`. Later shares reuse it with `replaceTrack`, so they need no new negotiation. Stopping calls `replaceTrack(null)`.
 4. `{t:'share', on, stream}` on `ctl` tells the other page which incoming stream is the screen. That page shows it large and moves the cameras to a strip.
@@ -173,7 +173,7 @@ The recorder's page makes the file; its own Newbound keeps it. Nothing about a r
 **Making the file.**
 
 - Sound: a WebAudio `MediaStreamDestination` mixes the recorder's microphone and the audio tracks of every leg whose person allowed it. The remote tracks stay attached to their `<audio>` and `<video>` elements, because Chrome feeds WebAudio silence from a remote track that isn't. The `AudioContext` starts on the **Ask everyone** click. The mix is checked every second for people coming and going.
-- Picture: a 1280×720 canvas. A shared screen fills it, with the cameras in a strip on the right; otherwise everyone who allowed it is in a grid of 16:9 tiles with their names, and a person with the camera off is their initial. The canvas colours and font are the page's `app.tokens` values. A timer in a Worker redraws it 15 times a second (`REC_FPS`) and asks the canvas track for a frame (`captureStream(0)`, `requestFrame`). A hidden tab runs page timers at most once a second; a Worker's timers keep their rate. The videos the canvas draws from are the recorder's own elements, 1 px and see-through, so they keep playing.
+- Picture: a 1280×720 canvas. A shared screen fills it, with the cameras in a strip on the right; otherwise everyone who allowed it is in a grid of 16:9 tiles with their names, and a person with the camera off is their initial. The canvas colors and font are the page's `app.tokens` values. A timer in a Worker redraws it 15 times a second (`REC_FPS`) and asks the canvas track for a frame (`captureStream(0)`, `requestFrame`). A hidden tab runs page timers at most once a second; a Worker's timers keep their rate. The videos the canvas draws from are the recorder's own elements, 1 px and see-through, so they keep playing.
 - Someone who hasn't allowed it yet, such as a newcomer still deciding, is in neither the sound nor the picture.
 - `MediaRecorder` takes the first type the browser supports: `video/webm;codecs=vp9,opus`, `vp8,opus`, `video/webm`, `video/mp4` (Safari) for Audio + video; `audio/webm;codecs=opus`, `audio/mp4` for Audio only; the same video types without sound for Video only. `videoBitsPerSecond` 2,500,000 and `audioBitsPerSecond` 128,000.
 - Every 5 s (`REC_SLICE_MS`, the `timeslice`) a piece goes to `rec_chunk` with the wall clock time it was made. A piece over 2 MB is cut into 2 MB parts, each with its own `seq`. Pieces go one at a time, in order. A failed upload is sent again up to 5 times; the server lets the same piece through once.
@@ -189,14 +189,14 @@ The recorder's page makes the file; its own Newbound keeps it. Nothing about a r
 
 ## The page (DESIGN.md v1.5)
 
-Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it. Calls was built to v1.1. Under v1.5 the check finds 20 issues, all from rules v1.4 added: 13 focus styles that show the hover look with no amber ring, 3 dialogs with no phone sheet, the call banner floating over the call, and the app page with no doctype, no `lang` and zoom blocked. `docs/design-audit.md` lists them; they get fixed in Calls' own redesign PR. 7 lines are marked `design-ok`, 3 of them the avatar colours, which can move to the `--avatar-N` tokens now that mraiser/newbound#95 has shipped.
+Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it. Calls was built to v1.1. Under v1.5 the check finds 20 issues, all from rules v1.4 added: 13 focus styles that show the hover look with no amber ring, 3 dialogs with no phone sheet, the call banner floating over the call, and the app page with no doctype, no `lang` and zoom blocked. `docs/design-audit.md` lists them; they get fixed in Calls' own redesign PR. 7 lines are marked `design-ok`, 3 of them the avatar colors, which can move to the `--avatar-N` tokens now that mraiser/newbound#95 has shipped.
 
 - One header over the list and the page: ⌂, **Calls**, then the open peer (`Calls ▸ marc-laptop`, with **Calls** the way back), and ⚙ and **?** on the right. Calls draws it itself until the shared `app:header` exists.
 - The list is 280 px of 40 px rows; under 760 px it is the first page and a peer opens full screen.
-- Settings and a saved chat open as a drawer on the right (`.cl-drawer`); **Devices** in a call and **?** open a popover by their button (`.cl-pop`); the incoming call and the requests below are the only centred boxes. Clear call history is confirmed in place (`S.clearing`).
+- Settings and a saved chat open as a drawer on the right (`.cl-drawer`); **Devices** in a call and **?** open a popover by their button (`.cl-pop`); the incoming call and the requests below are the only centered boxes. Clear call history is confirmed in place (`S.clearing`).
 - A request to record or to take AI notes (`.cl-askbox`, `role="alertdialog"`): Allow has the focus, and Tab stays inside it until it's answered. The Record popover's choices are radio buttons; Esc closes it and the keyboard goes back to **Record**. A recording's **Delete** is confirmed in place (`S.recDel`); Esc cancels.
 - In a narrow call area (640 px or less), the REC label takes the place of **Direct · encrypted** at the top. The REC dot blinks, and stays still with reduced motion.
-- Colours come only from the tokens, with no backup values. The ring banner and the dashboard tile show on other apps' pages: those pages have the palette from `app.ui`, and `ring.js` loads `app.tokens` on a page that has neither.
+- Colors come only from the tokens, with no backup values. The ring banner and the dashboard tile show on other apps' pages: those pages have the palette from `app.ui`, and `ring.js` loads `app.tokens` on a page that has neither.
 
 ## The secure address (Calls on another device)
 

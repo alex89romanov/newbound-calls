@@ -7,8 +7,8 @@ Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md) · [ho
 
 Newbound only sets the call up, over the peer network you already have. The
 sound, the picture and the in-call chat go **straight from one browser to the
-other** (WebRTC), encrypted, with no server in the middle — not ours, not
-anyone's. Calls uses no outside servers at all.
+other** (WebRTC), encrypted. No server handles them on the way. Calls uses
+no outside servers at all.
 
 ## What you get
 
@@ -230,10 +230,12 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit, plus a keyboard walk of the call screen | see the file header |
 | `tests/e2e/qa-groups.mjs` | 12 group screens at 4 widths and 200% zoom, keyboard walks and Esc | `tests/e2e/run-qa-groups.sh` |
 | `tests/e2e/qa-rec.mjs` | the recording screens at 4 widths and 200% zoom, the layout audit, keyboard walks, Esc and reduced motion | `tests/e2e/run-qa-rec.sh` |
-| `tools/check.py` | runs both checks below; CI and the pre-push hook run it too | `python3 tools/check.py` |
-| `tools/docs_check.py` | the docs: feature IDs and the tests they name, the anti-slop detector, code changed without a docs change ([docs/VOICE.md](docs/VOICE.md)) | through `tools/check.py` |
-| `tools/design_check.py` | the UI under `data/`: colours, fonts, sizes, spacing, corners, shadows, icons, the keyboard focus ring, field rules, banners, phone sheets, pill heights, the Peers-only colours and the page template ([docs/DESIGN.md](docs/DESIGN.md) v1.5). Only lines a change adds or edits must pass; `--all` audits everything ([docs/design-audit.md](docs/design-audit.md)); `--root <repo>` audits another app's checkout | through `tools/check.py`, or `python3 tools/design_check.py --all` |
+| `tools/check.py` | runs the checks below and their self-tests; CI and the pre-push hook run it too | `python3 tools/check.py` |
+| `tools/docs_check.py` | the docs: feature IDs and the tests they name, the anti-slop check, code changed without a docs change ([docs/VOICE.md](docs/VOICE.md)) | through `tools/check.py` |
+| `tools/voice_check.py` | the anti-slop check: house rules and signs of machine writing, read from the tables in [docs/VOICE.md](docs/VOICE.md); a pinned copy of the core repo's `docs/voice/voice_check.py` | through `tools/check.py`, or `python3 tools/voice_check.py <page.md>` |
+| `tools/design_check.py` | the UI under `data/`: colors, fonts, sizes, spacing, corners, shadows, icons, the keyboard focus ring, field rules, banners, phone sheets, pill heights, the Peers-only colors and the page template ([docs/DESIGN.md](docs/DESIGN.md) v1.5). Only lines a change adds or edits must pass; `--all` audits everything ([docs/design-audit.md](docs/design-audit.md)); `--root <repo>` audits another app's checkout | through `tools/check.py`, or `python3 tools/design_check.py --all` |
 | `tests/design_check_test.py` | the design check's own tests: each rule finds what it should and nothing else, and the Calls UI shows only the known gaps | through `tools/check.py`, or `python3 tests/design_check_test.py` |
+| `tests/voice_check_test.py` | the anti-slop check's own tests: a hit and a near miss for every rule, and the sample pages in `tests/voice_samples/` (machine-sounding text must fail, plain rewrites must pass) | through `tools/check.py`, or `python3 tests/voice_check_test.py` |
 
 Peer tests run in a private network namespace because the Peers app's LAN
 discovery would otherwise reach real instances. The browser suites need
@@ -255,9 +257,8 @@ fails. It works offline on Linux, macOS, Windows (Git Bash) and the Pi, with
 `python3`, `python` or `py`. It covers pushes straight to `main` too, which
 CI never sees.
 
-- The anti-slop score also needs node and the pinned detector. Fetch it once
-  with `python3 tools/check.py --install-detector`. Without it the hook skips
-  only that score and says so; CI still runs it.
+- The anti-slop check is plain Python, so it runs everywhere the hook does.
+  A hit kept on purpose gets `<!-- voice-ok: reason -->` on the same line.
 - A line `Docs: not needed (reason)` in a pushed commit message counts like
   the same line in a pull request. `DOCS_STRICT` comes from
   `.github/workflows/docs.yml` unless you set it yourself.
