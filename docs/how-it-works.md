@@ -28,15 +28,21 @@ The app bundle also includes `sw.js`, a service worker that only handles the not
 | `active` | Calls in progress on this device, so a newly opened tab can show a ringing call |
 | `history(peer)` | History, newest first; all peers when `peer` is empty. A row matches when `peer` is its `peer` or one of its `members`. Marks missed calls as seen |
 | `save_chat(id, chat)` | Stores the call's chat in its history row, only when the setting is on |
-| `settings`, `set_setting(key, value)` | `save_chat` and `ring_sound`. `settings` also returns `notes_always` |
+| `settings`, `set_setting(key, value)` | `save_chat` and `ring_sound`. `settings` also returns `notes_always` and `rec_always` |
 | `notes_always(peer, on)` | **Always allow <name>** for AI notes (Calls 7): adds the peer to `notes_always`, or removes them. Returns the settings |
+| `rec_always(peer, on)` | **Always allow <name>** for recording (Calls 8), like `notes_always`, in `rec_always` |
+| `rec_start(id, mode, mime)` | Starts a recording of call or room `id`: a new empty file `runtime/calls/recordings/<id>-<n>.webm` (or `.mp4`). `mode` is `av`, `a` or `v`; `mime` is the MediaRecorder type. Refused under 1 GB free disk. Returns `{file, mode, mime}` |
+| `rec_chunk(file, seq, at, data)` | One piece, as a multipart upload; see [Recording](#recording-calls-8). Returns `{bytes, next}`, and `stopped: "disk"` when it stopped for lack of space |
+| `rec_stop(file)` | Closes the file and puts it on its call's history row. Returns `{file, mode, mime, bytes, dur}` |
+| `rec_get(file)` | The file, as a download (`Content-Disposition: attachment`); byte ranges work |
+| `rec_delete(file)` | Deletes the file and takes it off its row. Refused while it records |
 | `set_allow(peer, allow)` | The **Can call me** switch |
-| `clear_history` | Empties the history |
+| `clear_history` | Empties the history, except rows with a recording |
 | `invite(room, peer, kind, offer, tab)` | Rings `peer` into group call `room` through their `ring_group` door. `room` is this device's room, or the id of the live one-to-one call, which becomes the room. Returns `{id, state}` like `call`; `state` is `ringing`, or `ended` with a `reason` (`busy`, `old`, `offline`, `not_allowed`, `not_installed`, `failed`) |
 | `room(room, host, members)` | The page says who is in its group call (`[{id, name, v}]`): at once when it learns the call became a group, then on every 3 s poll. Keeps the room and its legs alive on this device |
 | `leave(room, reason)` | **Hang up** in a group call: ends the room on this device and its legs, and writes one history row. Returns `{room, ended}` |
 | `init` | Boot timer: registers the dashboard tile and, once, the ring plugin |
-| `about` | Returns `{version}` |
+| `about` | Returns `{version, name}`: `name` is this device's name, for a recording's own tile |
 
 ### Doors (called by other peers)
 
@@ -44,7 +50,7 @@ Doors are the commands that another Newbound device runs on this one over the pe
 
 | Door | Does |
 |---|---|
-| `hello` | Answers `calls <version> idle` or `busy`. The version is `7` since Calls 7 (`VERSION` in `about.rs`): `6` added `ctl`, `7` AI notes |
+| `hello` | Answers `calls <version> idle` or `busy`. The version is `8` since Calls 8 (`VERSION` in `about.rs`): `6` added `ctl`, `7` AI notes, `8` recording |
 | `ring(id, kind, offer)` | An incoming call. Replies `RINGING`, `BUSY`, or `GLARE` when both sides are calling each other |
 | `ring_group(id, kind, offer, room)` | A ring into a group call. `room` is `{room, host, members: [{id, name, v}]}` as the caller sees it. Replies `RINGING`, or `BUSY` when this device is in a different call. A new door, because flowlang refuses a command when a declared parameter is missing, so a `room` parameter on `ring` would break rings from Calls 5. Both doors share `ring_in` |
 | `answered(id, answer)` | The other side answered this device's call |
@@ -144,6 +150,43 @@ Calls doesn't take notes itself. The note-taker's device does the work through t
 
 The text the pages show about where the work happens comes from the add-on's `model`. When `online` is true, the request names the service and says the text of the call is sent there.
 
+## Recording (Calls 8)
+
+The recorder's page makes the file; its own Newbound keeps it. Nothing about a recording goes to the other people in the call except the asking and the REC label, as `{t:'rec', …}` on `ctl`.
+
+**Versions.** A page says `{t:'hi', v: 8}` (`MY_V`). Recording needs 8 (`REC_V`) on every connected leg, because a page that can't show the REC label must never be in a call that is being recorded. Notes still need 7.
+
+**Messages.**
+
+| Message | From | Means |
+|---|---|---|
+| `{t:'rec', ask: true, mode, late?}` | recorder | Asks this person. `mode` is `av`, `a` or `v`. `late` when they joined while it records |
+| `{t:'rec', answer: 'yes' \| 'no' \| 'busy' \| 'leave'}` | asked person | The answer. `busy`: someone else already records. `leave`: a late joiner said no and leaves the call |
+| `{t:'rec', on, mode}` | recorder | The state, to everyone, when it starts and stops, and to a late joiner who allowed it |
+
+1. **Ask everyone** sends `ask` on every connected leg and waits for all of them. One answer other than `yes`, or 60 s without all answers (`REC_ASK_MS`), ends it, and the recorder's page names who.
+2. When all said `yes`, the recorder's page calls `rec_start(id, mode, mime)` with the history row's id (the room's in a group call, else the call's), starts the recorder and sends `{on: true}` to everyone.
+3. A page takes `on` only from the leg that asked it. Only the recorder stops a recording: **Stop rec** or the REC label sends `{on: false}`.
+4. While it records, the recorder's page sends `ask` with `late: true` to each new leg that says `hi` with 8 or more; a late joiner shows the REC label at once. A new leg below 8 stops the recording. If the recorder's leg ends, every other page drops the label.
+5. A page whose `settings.rec_always` lists the asker answers `yes` without showing the request.
+
+**Making the file.**
+
+- Sound: a WebAudio `MediaStreamDestination` mixes the recorder's microphone and the audio tracks of every leg whose person allowed it. The remote tracks stay attached to their `<audio>` and `<video>` elements, because Chrome feeds WebAudio silence from a remote track that isn't. The `AudioContext` starts on the **Ask everyone** click. The mix is checked every second for people coming and going.
+- Picture: a 1280×720 canvas. A shared screen fills it, with the cameras in a strip on the right; otherwise everyone who allowed it is in a grid of 16:9 tiles with their names, and a person with the camera off is their initial. The canvas colours and font are the page's `app.tokens` values. A timer in a Worker redraws it 15 times a second (`REC_FPS`) and asks the canvas track for a frame (`captureStream(0)`, `requestFrame`). A hidden tab runs page timers at most once a second; a Worker's timers keep their rate. The videos the canvas draws from are the recorder's own elements, 1 px and see-through, so they keep playing.
+- Someone who hasn't allowed it yet, such as a newcomer still deciding, is in neither the sound nor the picture.
+- `MediaRecorder` takes the first type the browser supports: `video/webm;codecs=vp9,opus`, `vp8,opus`, `video/webm`, `video/mp4` (Safari) for Audio + video; `audio/webm;codecs=opus`, `audio/mp4` for Audio only; the same video types without sound for Video only. `videoBitsPerSecond` 2,500,000 and `audioBitsPerSecond` 128,000.
+- Every 5 s (`REC_SLICE_MS`, the `timeslice`) a piece goes to `rec_chunk` with the wall clock time it was made. A piece over 2 MB is cut into 2 MB parts, each with its own `seq`. Pieces go one at a time, in order. A failed upload is sent again up to 5 times; the server lets the same piece through once.
+- **Stop rec**, hanging up or a problem stops the recorder; the pieces still queued go up, then `rec_stop`.
+
+**The server side.**
+
+- `rec_chunk` gets the piece as a multipart file part, because Newbound turns a plain POST body into text (`app/service/init.rs`). It reads `data` only when its real path, links resolved, is `<temp>/newbound_uploads/<request>/upload_<n>`, the folder Newbound writes a request's file parts to. A plain form field could name any file on disk. It refuses a piece over 2 MB and a `seq` that isn't the next one.
+- `rec_stop` adds `{file, mode, mime, bytes, dur, start}` to the `recordings` list of the call's history row. When the call hasn't written its row yet, the recording waits in memory and goes on the row when it is written.
+- A recording with no piece for 60 s (`REC_IDLE_MS`: the tab crashed or closed) is closed by the reaper, keeping every piece it got. One whose call never wrote a row gets a row of its own after 10 minutes (`REC_PENDING_MS`).
+- With `ffmpeg` on the PATH, `rec_stop` remuxes a webm file (`-c copy`, no re-encoding) in the background, so players show its length and can skip. Without it the file still plays. ffmpeg is optional, as in Camera.
+- Disk: `rec_start` refuses under 1 GB free; every sixth piece checks, and under 500 MB the recording stops and keeps what it has. Rust's standard library can't read free space and the crate has no dependencies, so Calls asks the system: `df -Pk <folder>` on Linux, macOS and the Pi, PowerShell `(Get-PSDrive <letter>).Free` on Windows. When neither answers, the check is skipped and logged once.
+
 ## The page (DESIGN.md v1.1)
 
 Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it (0 issues today; 7 lines marked `design-ok`, 3 of them the avatar colours that move to `--avatar-N` once mraiser/newbound#95 ships).
@@ -170,8 +213,9 @@ The secure address belongs to Newbound itself: the `app.https` control, with its
 |---|---|
 | Calls in progress | Memory only. Ended calls stay readable for 2 minutes, so a page can show how they ended |
 | Group rooms | Memory only: `{room, host, kind, members, ever, created, media, seen}`, until `leave` or 45 s without a `room` call |
-| History | `runtime/calls/history.json`, newest first, at most 500 rows: `{id, peer, dir, kind, start, dur, result, seen, chat?, members?, room?}` |
-| Settings | `runtime/calls/settings.json`: `{save_chat: false, ring_sound: true, notes_always: []}` |
+| History | `runtime/calls/history.json`, newest first, at most 500 rows: `{id, peer, dir, kind, start, dur, result, seen, chat?, members?, room?, recordings?}` |
+| Settings | `runtime/calls/settings.json`: `{save_chat: false, ring_sound: true, notes_always: [], rec_always: []}` |
+| Recordings | `runtime/calls/recordings/<id>-<n>.webm` or `.mp4`, on the recorder's device only. Open recordings are in memory until `rec_stop` |
 | Ring plugin registered | `runtime/calls/ring_plugin_added`, so a plugin you remove in Development stays removed |
 | Device choices (mic, camera, speaker) | The browser's local storage |
 | Alert kinds | `data/calls/_ASSETS/alerts.json`: `calls.ring` "Incoming calls" and `calls.missed` "Missed calls", both on by default |
@@ -193,6 +237,8 @@ A missed call fires `app NOTIFY` with `record_only: true`: it shows in Alerts' "
 - One peer can ring this device at most 6 times a minute.
 - A link from outside Newbound (`/calls/index.html#call=…`) only opens the peer. Only this device's own pages, such as the dashboard tile, can start a call without a second click.
 - An SDP over 128,000 bytes is refused.
+- Every `rec_*` command is admin only. A recording's file name is checked (`<id>-<n>.webm` or `.mp4`, never a path). `rec_chunk` reads only a file part of its own request (see [Recording](#recording-calls-8)).
+- A page takes recording messages only from the leg that asked it, answers only from legs it asked. Only the recorder can stop a recording.
 - `notes_always` is admin only and takes only a peer id. A page takes notes messages only as the table under [AI notes](#ai-notes-calls-7) allows: `on` and `paused` from the leg that asked it, answers only from legs it asked, `stop` only when it takes the notes.
 
 ## Settings
@@ -202,10 +248,11 @@ A missed call fires `app NOTIFY` with `record_only: true`: it shows in Alerts' "
 | `save_chat` | `false` | Saves a call's chat in its history row |
 | `ring_sound` | `true` | Plays the ringtone |
 | `notes_always` | `[]` | Peers whose AI notes requests are allowed without asking. Changed with `notes_always(peer, on)`, not `set_setting` |
+| `rec_always` | `[]` | Peers whose recording requests are allowed without asking. Changed with `rec_always(peer, on)` |
 
 Any other key is refused with "unknown setting". Group calls and the secure address add no settings.
 
-Test switch (for the automated tests only): `localStorage` `calls.unreach` set to a peer id makes the page's relayed leg with that one person impossible. The page changes every address in that leg's offers and answers, sent and received, to `192.0.2.1`, which nobody can reach. G05 uses it. `calls.notes_stub` set to `{"model": {"name": …, "online": …}}` makes the page act as if `callnotes` were installed and ready (A02 to A09). `calls.no_ctl` set to `1` plays a Calls with no `ctl` (E28, A08).
+Test switch (for the automated tests only): `localStorage` `calls.unreach` set to a peer id makes the page's relayed leg with that one person impossible. The page changes every address in that leg's offers and answers, sent and received, to `192.0.2.1`, which nobody can reach. G05 uses it. `calls.notes_stub` set to `{"model": {"name": …, "online": …}}` makes the page act as if `callnotes` were installed and ready (A02 to A09). `calls.no_ctl` set to `1` plays a Calls with no `ctl` (E28, A08, R05). The `config.properties` key `calls_rec_min_free_mb` moves the 1 GB disk floor (S11).
 
 ## Timeouts and limits
 
@@ -231,12 +278,17 @@ Test switch (for the automated tests only): `localStorage` `calls.unreach` set t
 | An older Calls is assumed when no `hi` arrives | 3 s | `HI_WAIT_MS` in JS |
 | History rows | 500 | `MAX_HISTORY` |
 | An AI notes request nobody answers counts as no | 60 s | `NOTES_ASK_MS` in JS |
+| A recording request nobody answers counts as no | 60 s | `REC_ASK_MS` in JS |
+| A recording piece | every 5 s, at most 2 MB | `REC_SLICE_MS`, `REC_PIECE` in JS; `REC_MAX_PIECE` in `about.rs` |
+| Recording canvas | 1280×720, 15 frames a second | `REC_W`, `REC_H`, `REC_FPS` in JS |
+| Free disk to start a recording, and to go on | 1 GB, 500 MB | `REC_START_FREE_MB`, `REC_STOP_FREE_MB` in `about.rs` |
+| An open recording with no piece is closed | 60 s | `REC_IDLE_MS` in `about.rs` |
 
 Other limits: one call at a time per device (a group call counts as one), every member of a group must reach every other member directly, and restarting Newbound ends any call in progress. Ringing needs an open Newbound page with Calls or ⌂. The notification's buttons need Chrome or Edge.
 
 ## Feature checks
 
-Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E), `tests/e2e/groups.mjs` (G) and `tests/e2e/notes.mjs` (A). AI notes checks (`CALLS-65` to `CALLS-76`) give A the `calls.notes_stub` test switch in place of the `callnotes` add-on. No automated test covers the secure address.
+Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E), `tests/e2e/groups.mjs` (G), `tests/e2e/notes.mjs` (A) and `tests/e2e/rec.mjs` (R). AI notes checks (`CALLS-65` to `CALLS-76`) give A the `calls.notes_stub` test switch in place of the `callnotes` add-on. No automated test covers the secure address.
 
 | ID | Steps | Expected | Test |
 |---|---|---|---|
@@ -316,3 +368,16 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-74` | Notes on in a call of A and B; A adds C | C is asked on arrival with **Allow** or **Leave call** | *none* |
 | `CALLS-75` | Make A's window 390 px wide; **More** → **Notes**; allow on B | **Notes** is in the More sheet; the Notes panel fills the screen | A09 |
 | `CALLS-76` | Notes on in a call of A, B and C; A hangs up | B and C drop the label and say A left, so the notes stopped | *none* |
+| `CALLS-77` | On A, during a call, press **Record** | **Record this call** with the three choices and **Ask everyone**; `about` says 8 | R01, S01 |
+| `CALLS-78` | Press **Ask everyone**; then ask for **Audio only** | B sees "<A's name> wants to record this call", with **Audio and video.**, then **Audio only.**, and **Always allow** | R01, R02 |
+| `CALLS-79` | On B press **Allow** | A shows **REC** with the time and **Stop rec**; B shows **<A's name> is recording**; the file is on A only | R01 |
+| `CALLS-80` | Ask again; on B press **Don't allow**; then ask and let it wait 60 s | A says B said no; no file is made; after 60 s, A says B didn't answer | R02 (the 60 s: *none*) |
+| `CALLS-81` | On B tick **Always allow**, **Allow**; stop; ask again | The second time B isn't asked; B's settings list A in `rec_always` | R03, S10 |
+| `CALLS-82` | Recording a call of A and B; A adds C | C is asked on arrival with **Allow** or **Leave call**; after **Allow** all three show the label | R04 |
+| `CALLS-83` | Give B `calls.no_ctl`; on A press **Record** | **Recording isn't possible in this call**, naming B; nothing reaches B | R05 |
+| `CALLS-84` | Make A's window 390 px wide; **More** → **Record** | **Record** is in the More sheet; the popover and REC fit | R06 |
+| `CALLS-85` | Record 10 s of **Audio + video**, then **Audio only**, then **Video only** | The files have a video and an audio stream; audio only; video only (ffprobe) | R07, R08, R09 |
+| `CALLS-86` | Record with another tab in front of A's | The canvas is drawn and the file has 10 frames a second or more | R10 |
+| `CALLS-87` | Hang up while recording | A's end of the call shows **Recording saved** with the mode, the time, the size and **Open** | R07 |
+| `CALLS-88` | On A open B's page; **Open** a recording; **Delete** one | **Open** downloads the file; **Delete** asks, then the line and the file are gone | R11, S10 |
+| `CALLS-89` | Record, then Settings → **Clear call history** | The call with the recording stays until its recording is deleted; B's history has no recording | P20, R07 |

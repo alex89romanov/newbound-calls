@@ -25,6 +25,7 @@ fn s01_loads_and_answers() {
     let mut c = inst.login_admin();
     let j = ok(&c.call("calls", "about", &[]));
     assert_eq!(j.get_object("data").get_string("version"), "8");
+    assert_eq!(j.get_object("data").get_string("name"), "NEWBOUND_TEST", "this device's name, for a recording's own tile");
     // No peers on a fresh instance.
     let j = ok(&c.call("calls", "peers", &[]));
     assert_eq!(j.get_array("data").len(), 0);

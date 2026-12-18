@@ -1,9 +1,10 @@
 // Recording a call (Calls 8): the ask, the REC label on every page, one "no", Always allow,
-// a newcomer asked on arrival, an older Calls, phone width (R01-R06).
+// a newcomer asked on arrival, an older Calls, phone width; then the file itself (R08-R11).
 // Three instances, three headless Chromes, real WebRTC.
 //   CALLS_TEST_HOST=/path/to/newbound-host tests/e2e/run-rec.sh [name filter]
 import { Browser, until, sleep } from './cdp.mjs';
-import { mkdtempSync, mkdirSync, rmSync, readdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, readdirSync, existsSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { api, instance, know, link, ROOT, page, st, selectPeer, workIn, AUDIT } from './lib.mjs';
@@ -35,6 +36,9 @@ let A, B, C, ba, bb, bc, ta, tb, tc;
 const PAGES = () => [[ta, A], [tb, B], [tc, C]];
 // Fresh pages with each one's test switches, then a live video call from A to B.
 async function callUp(stores = {}) {
+  // Nobody is always allowed from an earlier test.
+  for (const [x, y] of [[A, B], [A, C], [B, A], [B, C], [C, A], [C, B]])
+    await api(x, '/calls/rec_always', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'peer=' + y.id + '&on=false' });
   for (const [t, n] of PAGES()) {
     const s = stores[n.name] || {};
     await t.eval(`(function(){ ['no_ctl','rec_mode'].forEach(function(k){ localStorage.removeItem('calls.'+k); }); var s=${JSON.stringify(s)}; for (var k in s) localStorage.setItem('calls.'+k, s[k]); })()`);
@@ -67,6 +71,37 @@ async function add(t, who) {
   if (!(await t.eval(`!${ROOT}.querySelector('.cl-people').hidden`))) await t.click('[data-act="people"]');
   await until('the Add button', () => t.eval(`!!${ROOT}.querySelector('[data-act="add"][data-peer="${who.id}"]:not([disabled])')`), 10000);
   await t.click(`[data-act="add"][data-peer="${who.id}"]`);
+}
+
+// The newest recording in A's history with `peer`, once rec_stop has put it there (and ffmpeg had a moment).
+async function newestRecording(n, peer, after = 0) {
+  let rec = null;
+  await until('the recording in the history', async () => {
+    const h = await api(n, '/calls/history?peer=' + peer.id);
+    for (const row of h.data || []) for (const r of row.recordings || []) if (r.start >= after && (!rec || r.start > rec.start)) rec = r;
+    return !!rec && rec.bytes > 0;
+  }, 30000);
+  await sleep(2500);
+  rec.path = join(n.dir, 'runtime', 'calls', 'recordings', rec.file);
+  return rec;
+}
+let FFPROBE = true;
+try { execFileSync('ffprobe', ['-version'], { stdio: 'ignore' }); } catch (e) { FFPROBE = false; }
+// The file's streams (video, audio), length and video frames, from ffprobe; null without it.
+function probe(path) {
+  if (!FFPROBE) return null;
+  const j = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,nb_read_frames:format=duration', '-of', 'json', path]).toString());
+  const v = (j.streams || []).find((s) => s.codec_type == 'video');
+  return { streams: (j.streams || []).map((s) => s.codec_type), dur: +(j.format && j.format.duration) || 0, frames: v ? +v.nb_read_frames || 0 : 0 };
+}
+async function recordFor(mode, secs) {
+  await askToRecord(mode);
+  await until('b is asked', async () => (await rec(tb)).ask == 'ask', 8000);
+  await tb.click('[data-act="recallow"]');
+  await until('REC at a', async () => (await rec(ta)).st == 'on', 8000);
+  const t0 = Date.now();
+  await sleep(secs * 1000);
+  return t0;
 }
 
 async function main() {
@@ -191,6 +226,91 @@ async function main() {
     await hangUp();
     await ta.size(1280, 800);
   });
+  await test('R07 10 s of Audio + video has sound and pictures; the end card says where it is', async () => {
+    await callUp();
+    const t0 = await recordFor('av', 10.5);
+    // Hang up while it records: the file is finished and the end card shows it.
+    await ta.click('.cl-ctl [data-act="hangup"]');
+    await until('the end card row', () => ta.eval("/Recording saved/.test((document.querySelector('.cl-endi')||{}).textContent||'')"), 30000);
+    const row = await ta.eval("document.querySelector('.cl-endi').innerText");
+    assert(/Audio \+ video · \d+ sec · [\d.]+ (KB|MB) · on this device/.test(row.replace(/\s+/g, ' ')), 'the row: ' + row);
+    await shot(ta, 'R07-a-endcard'); await audit(ta, 'end card');
+    const r = await newestRecording(A, B, t0 - 5000);
+    assert(statSync(r.path).size == r.bytes, 'the row has the file size: ' + statSync(r.path).size + ' vs ' + r.bytes);
+    assert(r.mode == 'av' && r.dur >= 9, 'mode and length: ' + JSON.stringify(r));
+    const p = probe(r.path);
+    if (p) assert(p.streams.includes('video') && p.streams.includes('audio') && p.dur >= 8, 'audio and video: ' + JSON.stringify(p));
+    else console.log('     (no ffprobe: streams not checked)');
+    const hb = await api(B, '/calls/history?peer=' + A.id);
+    assert(!(hb.data || []).some((x) => x.recordings), 'nothing on B');
+    await hangUp();
+  });
+
+  await test('R08 Audio only has no video stream', async () => {
+    await callUp();
+    const t0 = await recordFor('a', 6);
+    await ta.click('[data-act="recstop"]');
+    await hangUp(); // the call's history row is written when it ends
+    const r = await newestRecording(A, B, t0 - 5000);
+    assert(r.mode == 'a' && /^audio\//.test(r.mime), 'an audio type: ' + JSON.stringify(r));
+    const p = probe(r.path);
+    if (p) assert(p.streams.includes('audio') && !p.streams.includes('video'), 'audio only: ' + JSON.stringify(p));
+  });
+
+  await test('R09 Video only has no sound', async () => {
+    await callUp();
+    const t0 = await recordFor('v', 6);
+    await ta.click('[data-act="recstop"]');
+    await hangUp();
+    const r = await newestRecording(A, B, t0 - 5000);
+    const p = probe(r.path);
+    if (p) assert(p.streams.includes('video') && !p.streams.includes('audio'), 'video only: ' + JSON.stringify(p));
+  });
+
+  await test('R10 with the tab hidden, the recording still has 10 frames a second or more', async () => {
+    await callUp();
+    const t0 = await recordFor('av', 1);
+    // Another tab in front: A's tab is hidden, and its page timers slow to once a second.
+    const front = await (await fetch(`http://127.0.0.1:${ba.port}/json/new?about:blank`, { method: 'PUT' })).json();
+    await fetch(`http://127.0.0.1:${ba.port}/json/activate/${front.id}`);
+    await until('a hidden', async () => (await ta.eval('document.visibilityState')) == 'hidden', 5000);
+    const f0 = await ta.eval(`${ROOT}.CALLS.call.recorder.frames`);
+    await sleep(10000);
+    const f1 = await ta.eval(`${ROOT}.CALLS.call.recorder.frames`);
+    assert((await ta.eval('document.visibilityState')) == 'hidden', 'still hidden');
+    await fetch(`http://127.0.0.1:${ba.port}/json/close/${front.id}`);
+    const mine = (await (await fetch(`http://127.0.0.1:${ba.port}/json/list`)).json()).find((x) => x.type == 'page' && /\/calls\//.test(x.url));
+    if (mine) await fetch(`http://127.0.0.1:${ba.port}/json/activate/${mine.id}`);
+    await until('a visible', async () => (await ta.eval('document.visibilityState')) == 'visible', 5000);
+    const drawn = (f1 - f0) / 10;
+    assert(drawn >= 10, 'the canvas was drawn ' + drawn.toFixed(1) + ' times a second while hidden');
+    await ta.click('[data-act="recstop"]');
+    await hangUp();
+    const r = await newestRecording(A, B, t0 - 5000);
+    const p = probe(r.path);
+    if (p) assert(p.dur > 0 && p.frames / p.dur >= 10, 'the file has ' + (p.frames / p.dur).toFixed(1) + ' frames a second: ' + JSON.stringify(p));
+    console.log('     drawn ' + drawn.toFixed(1) + '/s hidden' + (p ? ', file ' + (p.frames / p.dur).toFixed(1) + ' fps over ' + p.dur.toFixed(1) + ' s' : ''));
+  });
+
+  await test('R11 history: Open downloads the file, Delete asks and removes it', async () => {
+    await selectPeer(ta, B.id);
+    await until('recordings in the history', () => ta.eval(`${ROOT}.querySelectorAll('.cl-hrec').length >= 4`), 10000);
+    await shot(ta, 'R11-a-history'); await audit(ta, 'history');
+    const first = await ta.eval(`(async function(){var a=${ROOT}.querySelector('.cl-hrec a[download]'); var r=await fetch(a.href, {credentials:'same-origin'}); var b=await r.blob(); return {size: b.size, type: r.headers.get('content-type'), cd: r.headers.get('content-disposition'), file: decodeURIComponent(a.href.split('file=')[1])};})()`);
+    const path = join(A.dir, 'runtime', 'calls', 'recordings', first.file);
+    assert(first.size == statSync(path).size && /attachment/.test(first.cd), 'Open gives the file: ' + JSON.stringify(first));
+    const n = await ta.eval(`${ROOT}.querySelectorAll('.cl-hrec').length`);
+    await ta.click(`[data-act="recdel"][data-file="${first.file}"]`);
+    await until('the confirm', () => ta.eval(`!!${ROOT}.querySelector('.cl-hrec.del [data-act="recdelyes"]')`), 5000);
+    assert(await ta.eval("document.activeElement && document.activeElement.dataset.act == 'recdelyes'"), 'Delete has the focus');
+    await shot(ta, 'R11-a-confirm'); await audit(ta, 'delete confirm');
+    await ta.click('[data-act="recdelyes"]');
+    await until('one fewer', () => ta.eval(`${ROOT}.querySelectorAll('.cl-hrec').length == ${n - 1}`), 10000);
+    assert(!existsSync(path), 'the file is gone');
+    for (const [w, h, m] of [[390, 844, true]]) { await ta.size(w, h, m); await sleep(500); await shot(ta, 'R11-a-history-' + w); await audit(ta, 'history ' + w); }
+    await ta.size(1280, 800);
+  });
+
 }
 
 try { await main(); }

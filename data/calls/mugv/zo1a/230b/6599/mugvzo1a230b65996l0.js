@@ -67,7 +67,8 @@ var P = {
   play: '<path d="M7 4.5v15l12-7.5Z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
   // recording (Calls 8)
-  rec: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/>'
+  rec: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/>',
+  file: '<path d="M4 7.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19V9a1.5 1.5 0 0 0-1.5-1.5h-7L9.5 5h-4A1.5 1.5 0 0 0 4 6.5Z"/>'
 };
 function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
 
@@ -220,7 +221,7 @@ function renderMain(){
     h += '<div class="cl-h'+(x.result == 'missed' ? ' missed' : '')+'">'+ic(x.dir == 'out' ? 'out' : 'in')
       + '<span class="cl-h-what">'+esc(histLine(x))+'</span><span class="cl-h-when">'+esc(day(x.start)+' '+clock(x.start))+'</span>'
       + (x.chat && x.chat.length ? '<button class="cl-h-chat" data-chat="'+i+'">View chat ('+x.chat.length+')</button>' : '')
-      + '</div>';
+      + '</div>' + recHistRows(x);
   });
   h += '</div></div></div></div>';
   main.innerHTML = h;
@@ -625,6 +626,7 @@ function recAsk(c){
   var ls = recLegs(c);
   if (!ls.length || c.rec.st != 'off' || c.phase != 'live') return;
   if (recOld(c)) { S.modal = 'recold'; renderModal(); return; }
+  recWarm();
   c.rec = recBlank(); c.rec.st = 'asking'; c.rec.by = 'me'; c.rec.mode = recModeOK(S.recMode);
   ls.forEach(function(L){ c.rec.wait[L.peer] = 1; ctlSend(L, { t: 'rec', ask: true, mode: c.rec.mode }); });
   clearTimeout(c.timers.recAsk);
@@ -726,17 +728,254 @@ function recMime(mode){
   if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return list[0];
   return list.filter(function(t){ return MediaRecorder.isTypeSupported(t); })[0] || '';
 }
+// The file (C10). Sound: WebAudio mixes my microphone and the sound of everyone who
+// allowed it into one track. Their <audio> and <video> elements stay attached: Chrome
+// feeds WebAudio silence from a remote track that isn't. Picture: a 1280x720 canvas
+// (the shared screen big, else everyone in a grid, with names), redrawn by a timer in
+// a Worker, because a hidden tab runs page timers at most once a second. Someone who
+// hasn't allowed it yet (a newcomer) is left out of both. MediaRecorder cuts a piece
+// every REC_SLICE_MS; each goes to this device's Newbound in order (rec_chunk), split
+// at REC_PIECE. A tab that crashes keeps every piece it sent.
+var REC_W = 1280, REC_H = 720, REC_FPS = 15, REC_SLICE_MS = 5000, REC_PIECE = 2 * 1024 * 1024;
+function recModeLabel(m){ var x = REC_MODES.filter(function(r){ return r[0] == m; })[0]; return x ? x[1] : REC_MODES[0][1]; }
+function fmtBytes(b){ b = +b || 0; return b < 1048576 ? Math.max(1, Math.round(b / 1024))+' KB' : b < 1073741824 ? (b / 1048576).toFixed(b < 10485760 ? 1 : 0)+' MB' : (b / 1073741824).toFixed(1)+' GB'; }
+function recHref(f){ return '../calls/rec_get?file='+encodeURIComponent(f); }
+// The AudioContext starts on the click (Ask everyone), when the browser lets sound start.
+function recWarm(){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!S.recCtx && AC) S.recCtx = new AC();
+    if (S.recCtx && S.recCtx.state == 'suspended') S.recCtx.resume();
+  } catch (e) {}
+}
 function recBegin(c, done){
   var mime = recMime(c.rec.mode);
-  if (!mime) return done('this browser can’t record.');
-  send_rec_start(recRowId(c), c.rec.mode, mime, function(r){
+  if (!mime || !window.MediaRecorder) return done('this browser can’t record.');
+  recAfter(c, function(){ send_rec_start(recRowId(c), c.rec.mode, mime, function(r){
     if (!ok(r) || !r.data || !r.data.file) return done((r && r.msg) || 'Calls didn’t answer.');
-    done(null, r.data.file);
+    var file = r.data.file;
+    if (S.call !== c || c.rec.st != 'starting') return done(null, file); // stopped meanwhile: closed again
+    try { c.recorder = recMake(c, file, mime); }
+    catch (e) { send_rec_stop(file, function(){}); return done(e && e.message ? e.message : 'the recorder didn’t start.'); }
+    done(null, file);
+  }); });
+}
+// Runs fn once the call's last recording is closed on the server (its last pieces can
+// still be going up after Stop), or after 20 s at most.
+function recAfter(c, fn){
+  if (!c.recWait) return fn();
+  var done = false, go = function(){ if (!done) { done = true; fn(); } };
+  c.recWait.push(go);
+  setTimeout(go, 20000);
+}
+// The colours and font of the page, for the canvas (the app.tokens values).
+function recLook(){
+  var cs = getComputedStyle(q('.cl-call') || ME), v = function(n){ return cs.getPropertyValue(n).trim(); };
+  var k = { ground: v('--ground'), panel: v('--panel'), text: v('--text'), dim: v('--text-dim'), sans: v('--sans') || 'sans-serif', av: [], avt: [] };
+  for (var i = 1; i <= 8; i++) { k.av[i] = v('--avatar-'+i); k.avt[i] = v('--avatar-'+i+'-text'); }
+  return k;
+}
+function recMake(c, file, mime){
+  var mode = c.rec.mode, tracks = [];
+  var r = { c: c, file: file, mode: mode, seq: 0, queue: [], busy: false, tries: 0, bytes: 0, frames: 0, t0: Date.now(), srcs: {}, vids: {} };
+  if (mode != 'a') {
+    r.canvas = document.createElement('canvas'); r.canvas.width = REC_W; r.canvas.height = REC_H;
+    r.g = r.canvas.getContext('2d');
+    r.vt = r.canvas.captureStream(0).getVideoTracks()[0];
+    tracks.push(r.vt);
+    // The videos the canvas draws from: rendered (1 px, see-through), so they keep playing.
+    r.box = document.createElement('div'); r.box.className = 'cl-recsrc'; r.box.setAttribute('aria-hidden', 'true');
+    (q('.cl-call') || ME).appendChild(r.box);
+    r.look = recLook();
+    r.url = URL.createObjectURL(new Blob(['var t=0;onmessage=function(e){clearInterval(t);if(e.data>0)t=setInterval(function(){postMessage(0);},e.data);};'], { type: 'text/javascript' }));
+    r.worker = new Worker(r.url);
+    r.worker.onmessage = function(){ recDraw(r); };
+  }
+  if (mode != 'v') {
+    recWarm();
+    if (!S.recCtx) throw new Error('this browser can’t mix the sound.');
+    r.dest = S.recCtx.createMediaStreamDestination();
+    tracks.push(r.dest.stream.getAudioTracks()[0]);
+    recMix(r);
+    r.mixTimer = setInterval(function(){ recMix(r); }, 1000);
+  }
+  var opts = { mimeType: mime, audioBitsPerSecond: 128000 };
+  if (mode != 'a') opts.videoBitsPerSecond = 2500000;
+  r.mr = new MediaRecorder(new MediaStream(tracks), opts);
+  r.mr.ondataavailable = function(e){ recPiece(r, e.data); };
+  r.mr.onstop = function(){ r.stopped = true; recPump(r); };
+  r.mr.onerror = function(){ recLost(r, 'Recording stopped: the browser’s recorder failed. What was recorded is saved.'); };
+  if (r.worker) { recDraw(r); r.worker.postMessage(Math.round(1000 / REC_FPS)); }
+  r.mr.start(REC_SLICE_MS);
+  return r;
+}
+// Who is in the picture and the sound: me, and everyone who allowed it.
+function recPeople(c){
+  var hasCam = c.stream && c.stream.getVideoTracks().length;
+  var out = [{ key: 'me', name: S.myName || 'You', stream: c.stream, cam: !!(hasCam && c.cam), av: avatarOf(S.me) }];
+  recLegs(c).forEach(function(L){ if (c.rec.yes[L.peer]) out.push({ key: L.peer, name: L.name, stream: L.remote, cam: legVideoOn(L), av: avatarOf(L.peer) }); });
+  return out;
+}
+function recScreen(c){
+  if (c.share == 'me' && c.screen) return c.screen;
+  var s = theirScreen(c);
+  return s && c.rec.yes[c.share] ? s : null;
+}
+function recMix(r){
+  var c = r.c, ctx = S.recCtx, want = {};
+  if (!ctx || !r.dest || r.halted) return;
+  if (ctx.state == 'suspended') ctx.resume();
+  var add = function(t){
+    if (!t || t.readyState != 'live') return;
+    want[t.id] = 1;
+    if (!r.srcs[t.id]) { try { var n = ctx.createMediaStreamSource(new MediaStream([t])); n.connect(r.dest); r.srcs[t.id] = n; } catch (e) {} }
+  };
+  if (c.stream) c.stream.getAudioTracks().forEach(add);
+  recLegs(c).forEach(function(L){ if (c.rec.yes[L.peer] && L.remote) L.remote.getAudioTracks().forEach(add); });
+  for (var id in r.srcs) if (!want[id]) { try { r.srcs[id].disconnect(); } catch (e) {} delete r.srcs[id]; }
+}
+function recVideo(r, s){
+  if (!s || !s.getVideoTracks().length) return null;
+  var v = r.vids[s.id];
+  if (!v) {
+    v = document.createElement('video'); v.muted = true; v.autoplay = true; v.playsInline = true; v.srcObject = s;
+    r.box.appendChild(v); r.vids[s.id] = v;
+    var p = v.play(); if (p && p.catch) p.catch(function(){});
+  }
+  v.used = true;
+  return v.readyState >= 2 && v.videoWidth ? v : null;
+}
+function recBox(g, x, y, w, h, rad){ g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, rad); else g.rect(x, y, w, h); }
+function recFit(g, v, x, y, w, h, cover){
+  var s = cover ? Math.max(w / v.videoWidth, h / v.videoHeight) : Math.min(w / v.videoWidth, h / v.videoHeight);
+  var dw = v.videoWidth * s, dh = v.videoHeight * s;
+  g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+function recTile(r, p, x, y, w, h){
+  var g = r.g, k = r.look, v = p.cam ? recVideo(r, p.stream) : null;
+  g.save(); recBox(g, x, y, w, h, 10); g.fillStyle = k.panel; g.fill(); g.clip();
+  if (v) recFit(g, v, x, y, w, h, true);
+  else {
+    var rad = Math.round(Math.min(w, h) * 0.18);
+    g.fillStyle = k.av[p.av] || k.dim; g.beginPath(); g.arc(x + w / 2, y + h / 2, rad, 0, Math.PI * 2); g.fill();
+    g.fillStyle = k.avt[p.av] || k.text; g.font = '500 '+rad+'px '+k.sans; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(initial(p.name), x + w / 2, y + h / 2);
+  }
+  var fs = h > 240 ? 20 : 14, ch = fs + 12;
+  g.font = '500 '+fs+'px '+k.sans; g.textAlign = 'left'; g.textBaseline = 'middle';
+  var tw = Math.min(g.measureText(p.name).width, w - 32);
+  recBox(g, x + 8, y + h - ch - 8, tw + 16, ch, ch / 2); g.fillStyle = k.ground; g.fill();
+  g.fillStyle = k.text; g.fillText(p.name, x + 16, y + h - 8 - ch / 2, w - 32);
+  g.restore();
+}
+function recDraw(r){
+  var c = r.c, g = r.g, pad = 8;
+  if (!g || r.halted) return;
+  for (var id in r.vids) r.vids[id].used = false;
+  g.fillStyle = r.look.ground; g.fillRect(0, 0, REC_W, REC_H);
+  var ppl = recPeople(c), scr = recScreen(c);
+  if (scr) {
+    // The screen big; the cameras in a strip on the right.
+    var sw = 240, th = Math.round(sw * 9 / 16), sv = recVideo(r, scr);
+    if (sv) recFit(g, sv, pad, pad, REC_W - sw - pad * 3, REC_H - pad * 2, false);
+    ppl.slice(0, Math.floor((REC_H - pad) / (th + pad))).forEach(function(p, i){ recTile(r, p, REC_W - sw - pad, pad + i * (th + pad), sw, th); });
+  } else {
+    var n = ppl.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
+    var tw = Math.min((REC_W - pad * (cols + 1)) / cols, ((REC_H - pad * (rows + 1)) / rows) * 16 / 9), th2 = tw * 9 / 16;
+    var y0 = (REC_H - (th2 * rows + pad * (rows - 1))) / 2;
+    ppl.forEach(function(p, i){
+      var row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), x0 = (REC_W - (tw * inRow + pad * (inRow - 1))) / 2;
+      recTile(r, p, x0 + (i % cols) * (tw + pad), y0 + row * (th2 + pad), tw, th2);
+    });
+  }
+  for (var id2 in r.vids) if (!r.vids[id2].used) { r.vids[id2].srcObject = null; r.vids[id2].remove(); delete r.vids[id2]; }
+  r.frames++;
+  if (r.vt && r.vt.requestFrame) r.vt.requestFrame();
+}
+function recPiece(r, blob){
+  if (!blob || !blob.size || r.closed) return;
+  var at = Date.now();
+  for (var o = 0; o < blob.size; o += REC_PIECE) r.queue.push({ blob: blob.slice(o, o + REC_PIECE), at: at });
+  recPump(r);
+}
+// One piece at a time, in order. A failed upload is sent again (the server lets the same piece through once).
+function recPump(r){
+  if (r.busy) return;
+  if (r.closed) r.queue = [];
+  if (!r.queue.length) { if (r.stopped) recFinish(r); return; }
+  r.busy = true;
+  var p = r.queue[0], fd = new FormData();
+  fd.append('file', r.file); fd.append('seq', String(r.seq)); fd.append('at', String(p.at)); fd.append('data', p.blob, 'piece');
+  fetch('../calls/rec_chunk', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function(x){ return x.json(); }).then(function(j){
+    r.busy = false;
+    if (!ok(j)) { recLost(r, 'Recording stopped: '+((j && j.msg) || 'Calls refused a piece')+'. What was recorded is saved.'); return; }
+    r.queue.shift(); r.seq++; r.tries = 0;
+    if (j.data && j.data.bytes) r.bytes = j.data.bytes;
+    if (j.data && j.data.stopped == 'disk') { recLost(r, 'Recording stopped: this device’s disk is almost full. What was recorded is saved.'); return; }
+    recPump(r);
+  }).catch(function(){
+    r.busy = false;
+    if (++r.tries > 5) { recLost(r, 'Recording stopped: this device’s Newbound didn’t answer. What was recorded is saved.'); return; }
+    setTimeout(function(){ recPump(r); }, 1000 * r.tries);
+  });
+}
+// Stop the recorder. The pieces still queued go up, then rec_stop closes the file.
+function recHalt(r){
+  if (r.halted) return;
+  r.halted = true; r.secs = Math.round((Date.now() - r.t0) / 1000);
+  if (r.worker) { r.worker.terminate(); r.worker = null; }
+  clearInterval(r.mixTimer);
+  try { if (r.mr && r.mr.state != 'inactive') { r.mr.stop(); return; } } catch (e) {}
+  r.stopped = true; recPump(r);
+}
+// Something went wrong while recording (the disk, the server, the recorder): stop, keep what's saved.
+function recLost(r, why){
+  r.closed = true;
+  if (S.call === r.c && r.c.recorder === r && recMine(r.c)) recOff(r.c, why);
+  else recHalt(r);
+}
+function recFinish(r){
+  if (r.finished) return;
+  r.finished = true;
+  for (var id in r.srcs) { try { r.srcs[id].disconnect(); } catch (e) {} }
+  for (var v in r.vids) r.vids[v].srcObject = null;
+  r.srcs = {}; r.vids = {};
+  if (r.box) r.box.remove();
+  if (r.vt) r.vt.stop();
+  if (r.url) URL.revokeObjectURL(r.url);
+  send_rec_stop(r.file, function(x){
+    var c = r.c, s = c.recSaved;
+    var w = c.recWait || []; c.recWait = null;
+    w.forEach(function(f){ f(); });
+    if (s && s.file == r.file) { s.saving = false; s.bytes = ok(x) && x.data ? x.data.bytes : r.bytes; }
+    if (S.call === c && c.phase == 'ended') renderCall();
+    if (S.sel) loadHistory();
   });
 }
 function recEnd(c){
-  var f = c.rec.file;
-  if (f) send_rec_stop(f, function(){ if (S.sel) loadHistory(); });
+  var r = c.recorder;
+  c.recorder = null;
+  if (!r) { if (c.rec.file) send_rec_stop(c.rec.file, function(){ if (S.sel) loadHistory(); }); return; }
+  if (!r.finished) c.recWait = c.recWait || [];
+  recHalt(r);
+  c.recSaved = { file: r.file, mode: r.mode, secs: r.secs, bytes: r.bytes, saving: true };
+}
+// The end card's row: the recording made in this call.
+function recEndRow(c){
+  var s = c.recSaved;
+  if (!s) return '';
+  return '<div class="cl-endi">'+ic('rec')+'<span class="t"><b>'+(s.saving ? 'Saving the recording…' : 'Recording saved')+'</b><span>'+esc(recModeLabel(s.mode))+' · '+durWords(s.secs || 0)+(s.saving ? '' : ' · '+fmtBytes(s.bytes))+' · on this device</span></span>'
+    + (s.saving ? '' : '<a class="cl-btn" href="'+recHref(s.file)+'" download>'+ic('file')+'Open</a>')+'</div>';
+}
+// A call's recordings in its history: Open (a download) and Delete, with a confirm in the row.
+function recHistRows(x){
+  return (Array.isArray(x.recordings) ? x.recordings : []).map(function(r){
+    var f = String(r.file || '');
+    if (S.recDel == f) return '<div class="cl-hrec del">'+ic('rec')+'<span class="cl-hrec-what">Delete this recording? It can’t be undone.</span>'
+      + '<button class="cl-btn quiet" data-act="recdelno">Cancel</button><button class="cl-btn danger" data-act="recdelyes" data-file="'+esc(f)+'">Delete</button></div>';
+    return '<div class="cl-hrec">'+ic('rec')+'<span class="cl-hrec-what">Recording · '+esc(recModeLabel(r.mode))+' · '+durWords(r.dur || 0)+' · '+fmtBytes(r.bytes)+'</span>'
+      + '<a class="cl-btn" href="'+recHref(f)+'" download>'+ic('file')+'Open</a><button class="cl-btn quiet" data-act="recdel" data-file="'+esc(f)+'" aria-label="Delete this recording">Delete</button></div>';
+  }).join('');
 }
 function recPill(c){
   var r = c.rec;
@@ -1607,6 +1846,7 @@ function endLocal(c, reason, detail){
   if (S.recAsk) { S.recAsk = null; renderModal(); }
   clearTimeout(c.timers.recAsk);
   if (recMine(c) && recOn(c)) recEnd(c);
+  else if (c.recorder) { recHalt(c.recorder); c.recorder = null; }
   c.rec = recBlank();
   c.secs = c.start ? Math.round((Date.now() - c.start) / 1000) : 0;
   c.phase = 'ended'; c.reason = reason; c.detail = detail || '';
@@ -1853,6 +2093,7 @@ function endCard(c){
     default: title = 'The call didn’t go through'; text = esc(c.detail || 'Something went wrong.');
   }
   return '<div class="cl-endcard"><div class="cl-ava" style="'+avStyle(c.peer)+'" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
+    + recEndRow(c)
     + '<div class="cl-actions"><button class="cl-btn" data-act="closecall">Close</button>'
     + (again ? '<button class="cl-btn primary" data-act="again">'+ic(c.kind == 'video' ? 'video' : 'phone')+'Call again</button>' : '') + '</div></div>';
 }
@@ -1968,7 +2209,7 @@ function devFields(){
 function devicesHtml(){ return devFields(); }
 function settingsHtml(){
   var clearing = S.clearing
-    ? '<div class="cl-confirm" role="group" aria-label="Clear call history"><p class="cl-text">This deletes every call and saved chat on this device, for every peer. It can’t be undone. Type <b>clear</b> to confirm.</p>'
+    ? '<div class="cl-confirm" role="group" aria-label="Clear call history"><p class="cl-text">This deletes every call and saved chat on this device, for every peer. Calls with a recording stay until you delete the recording. It can’t be undone. Type <b>clear</b> to confirm.</p>'
       + '<input class="cl-input" aria-label="Type clear to confirm" autocomplete="off" spellcheck="false">'
       + '<div class="cl-confirm-b"><button class="cl-btn quiet" data-act="clearno">Cancel</button><button class="cl-btn danger" data-act="clearyes" disabled>Clear call history</button></div></div>'
     : '<button class="cl-btn danger" data-act="clear">Clear call history</button>';
@@ -2346,6 +2587,9 @@ $(ME).on('click', function(e){
     case 'recstop': if (S.call && recMine(S.call) && recOn(S.call)) recStop(S.call); break;
     case 'recallow': recAnswer(true); break;
     case 'recdeny': case 'recleave': recAnswer(false); break;
+    case 'recdel': S.recDel = d.file; renderMain(); var dy = q('[data-act="recdelyes"]'); if (dy) dy.focus(); break;
+    case 'recdelno': var back = S.recDel; S.recDel = null; renderMain(); var db = back && Array.from(ME.querySelectorAll('[data-act="recdel"]')).filter(function(b){ return b.dataset.file == back; })[0]; if (db) db.focus(); break;
+    case 'recdelyes': send_rec_delete(d.file, function(){ S.recDel = null; loadHistory(); }); break;
     case 'notespanel': if (S.call && notesMine(S.call)) { S.call.notesOpen = !S.call.notesOpen; if (S.call.notesOpen) { S.call.chatOpen = false; S.call.peopleOpen = false; } renderCall(); } break;
     case 'notesinfo': if (S.call) { S.modal = S.modal == 'notesinfo' ? null : 'notesinfo'; S.modalFrom = t; renderModal(); } break;
     case 'notespause': if (S.call) notesPause(S.call); break;
@@ -2391,8 +2635,12 @@ $(ME).on('keydown', function(e){
   if (e.key == 'Enter' && e.target.matches && e.target.matches('.cl-row')) { e.preventDefault(); e.target.click(); }
   if (e.key == 'Escape' && S.modal) {
     var from = S.modal == 'settings' || S.modal == 'about' ? q('.cl-bar [data-act="'+S.modal+'"]') : null;
-    S.modal = null; S.clearing = null; stopPreview(); renderModal(); if (from) from.focus();
+    var recPop = S.call && (S.modal == 'rec' || S.modal == 'recold');
+    S.modal = null; S.clearing = null; stopPreview(); renderModal();
+    if (recPop) { renderControls(); from = q('.cl-ctl [data-act="rec"]') || q('.cl-ctl [data-act="more"]'); }
+    if (from) from.focus();
   }
+  else if (e.key == 'Escape' && S.recDel) { var no = q('[data-act="recdelno"]'); if (no) no.click(); }
   else if (e.key == 'Escape' && S.call && S.call.phase != 'ended') {
     // Esc closes what's open over the call (More, then People, then Chat), and the keyboard goes back to its button.
     var c = S.call, back = null;
@@ -2446,6 +2694,7 @@ me.ready = function(){
   renderMain();
   loadSettings();
   notesProbe();
+  send_about(function(r){ if (ok(r) && r.data && r.data.name) S.myName = r.data.name; });
   if ('Notification' in window && Notification.permission == 'granted') registerWorker();
   loadPeers(function(){ deepLink(); checkHandoff(); poll(); });
   // This device's own id: group calls name everyone by id.
