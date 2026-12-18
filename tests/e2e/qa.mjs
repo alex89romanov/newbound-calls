@@ -51,10 +51,15 @@ async function keyboard(t, name, stops = 16) {
     await t.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
     seen.push(await t.eval(`(function(){var e=document.activeElement; if(!e||e===document.body) return '(page)';
       var nm=(e.getAttribute('aria-label')||e.getAttribute('title')||e.textContent||'').trim().replace(/\\s+/g,' ').slice(0,60);
+      // Visible focus (DESIGN.md v1.1 §X.10): a ring (text fields, the main button) or the hover look
+      // (a different background, text or border colour than when it isn't focused).
       var s=getComputedStyle(e), ring=(s.outlineStyle!='none'&&parseFloat(s.outlineWidth)>0)||s.boxShadow!='none';
-      return (e.dataset.act||e.tagName.toLowerCase())+': '+(nm||'(NO NAME)')+(ring?'':' (NO FOCUS RING)')+(e.disabled?' [disabled]':'');})()`));
+      var look=function(){ var c=getComputedStyle(e); return c.backgroundColor+'|'+c.color+'|'+c.borderColor; }, on=look();
+      e.blur(); var off=look(); e.focus();
+      var seen=ring||on!=off;
+      return (e.dataset.act||e.tagName.toLowerCase())+': '+(nm||'(NO NAME)')+(seen?'':' (NO FOCUS LOOK)')+(e.disabled?' [disabled]':'');})()`));
   }
-  report.push({ screen: name, width: 'keyboard', file: '', problems: seen.filter((x) => /NO NAME|NO FOCUS RING/.test(x)), stops: seen });
+  report.push({ screen: name, width: 'keyboard', file: '', problems: seen.filter((x) => /NO NAME|NO FOCUS LOOK/.test(x)), stops: seen });
   console.log(`  ${name} keyboard: ` + seen.join(' → '));
 }
 
@@ -90,7 +95,7 @@ try {
   await keyboard(ta, '07-live-video');
 
   // Share screen (Calls 6): a shares, b sees it big; then b's Share waits.
-  await until('both Calls 6', async () => (await ta.eval(`${ROOT}.CALLS.call.peerV`)) == 6 && (await tb.eval(`${ROOT}.CALLS.call.peerV`)) == 6, 10000);
+  await until('both Calls 6', async () => (await ta.eval(`${ROOT}.CALLS.call.peerV`)) >= 6 && (await tb.eval(`${ROOT}.CALLS.call.peerV`)) >= 6, 10000);
   await ta.click('.cl-ctl [data-act="share"]');
   await until('b sees the screen', async () => tb.eval(`(function(){var v=${ROOT}.querySelector('.cl-screen'); return !!v && !v.hidden && v.videoWidth > 0})()`), 15000);
   await sleep(800);
@@ -156,7 +161,8 @@ try {
   await capture(ta, '04-settings');
   await ta.click('[data-act="clear"]'); await sleep(300);
   await capture(ta, '04b-clear-confirm');
-  await ta.click('.cl-modal [data-act="closemodal"].cl-btn');
+  await ta.click('[data-act="clearno"]');
+  await ta.click('.cl-drawer [data-act="closemodal"]');
 
   await selectPeer(tb, A.id);
   await tb.click('[data-act="allow"]');

@@ -3,12 +3,12 @@
 Audio and video calls between [Newbound](https://github.com/mraiser/newbound)
 peers. Pick a peer, press **Audio call** or **Video call**; their Calls rings.
 
-Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md).
+Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md) · [how to write them](docs/VOICE.md) · [design standard](docs/DESIGN.md).
 
 Newbound only sets the call up, over the peer network you already have. The
 sound, the picture and the in-call chat go **straight from one browser to the
-other** (WebRTC), encrypted, with no server in the middle — not ours, not
-anyone's. Calls uses no outside servers at all.
+other** (WebRTC), encrypted. No server handles them on the way. Calls uses
+no outside servers at all.
 
 ## What you get
 
@@ -45,6 +45,21 @@ anyone's. Calls uses no outside servers at all.
 - If the connection drops, Calls reconnects by itself (up to 30 s).
 - Call history on this device. Saving the in-call chat with it is a setting,
   **off by default**.
+- **AI notes** (Calls 7, optional): with the Agent app and the Call notes add-on
+  (not released yet), **Notes** asks everyone in the call first; notes start only when
+  all allow. Everyone sees **Notes on · <name>**, the note-taker can **Pause**, and
+  anyone can **Stop notes**. **Always allow <name>** skips the question next time. The
+  request says where the work happens: speech becomes text on the note-taker's device,
+  and with an online AI model the text of the call goes to that service. Without the
+  add-on there is no Notes button; the label, the request and Stop still work.
+- **Record** (Calls 8, `CALLS-77` to `CALLS-89`): **Audio + video**, **Audio only** or
+  **Video only**. **Ask everyone** asks everyone in the call first; recording starts only
+  when all allow, and one **Don't allow** (or no answer in a minute) stops it. Everyone sees
+  **REC** (the recorder, who can stop it there) or **<name> is recording**. Someone who joins
+  while it records is asked on arrival, with **Allow** or **Leave call**, and isn't in the
+  recording until they allow it. **Always allow <name>** skips the question next time. The
+  file is made in the recorder's browser and kept on the recorder's device only; the end card
+  and the history line have **Open** (a download) and **Delete**.
 - A **Call** tile for the Peers app's dashboard (⋮ → Add Control → Call).
 - Works at phone width (one pane at a time).
 
@@ -87,7 +102,12 @@ says so when it isn't.
 - Calls in progress: in memory only.
 - `runtime/calls/history.json`: up to 500 calls (and their chat, if saved).
   A group call is one row, listing everyone who was in it.
-- `runtime/calls/settings.json`: `save_chat` (false), `ring_sound` (true).
+- `runtime/calls/settings.json`: `save_chat` (false), `ring_sound` (true), and the
+  **Always allow** lists `notes_always` and `rec_always` (empty).
+- `runtime/calls/recordings/<id>-<n>.webm` (or `.mp4` from Safari): recordings, on the
+  recorder's device only, listed on their call's history row (`recordings`). Calls never
+  sends them anywhere. **Clear call history** keeps the rows that have a recording until it
+  is deleted.
 - Your microphone, camera and speaker choice: in the browser.
 - `runtime/dev/plugins.json`: the `calls-ring` entry Calls adds once at start
   (`runtime/calls/ring_plugin_added` remembers that). Remove it in
@@ -101,8 +121,9 @@ One library, `calls`, with two controls:
 
 - **`calls.calls`**: the page and its commands (`peers`, `check`, `call`,
   `answer`, `decline`, `hangup`, `signal`, `state`, `media`, `active`,
-  `history`, `save_chat`, `settings`, `set_setting`, `set_allow`,
-  `clear_history`, `init`, `about`, and for groups `invite`, `room`, `leave`), all admin-only,
+  `history`, `save_chat`, `settings`, `set_setting`, `set_allow`, `notes_always`,
+  `clear_history`, `init`, `about`, for groups `invite`, `room`, `leave`, and for recording
+  `rec_always`, `rec_start`, `rec_chunk`, `rec_stop`, `rec_get`, `rec_delete`), all admin-only,
   plus six **doors** other peers call over the peer network, open to the `calls` group:
   `hello`, `ring`, `ring_group`, `answered`, `remote_hangup`, `remote_signal`. A door takes
   the caller from the authenticated peer connection, never from the message.
@@ -162,6 +183,36 @@ and tells everyone at once (`{t:'room', left}`).
 fingerprints, so you trust someone added to your call as much as you trust
 the person who added them, who is already in your call with you.
 
+### Recording (Calls 8)
+
+The recorder's page makes the file and its own Newbound keeps it. The others
+only get the asking and the REC label, as `{t:'rec', …}` on `ctl`; recording
+needs Calls 8 on every leg, so nobody is recorded by a page that can't show
+them the label.
+
+- Sound: WebAudio mixes the recorder's microphone and the sound of everyone
+  who allowed it. Picture: a 1280×720 canvas (a shared screen big, else a grid
+  with names), redrawn 15 times a second by a timer in a Worker, so a hidden
+  tab keeps recording at full rate.
+- `MediaRecorder` (webm vp9 or vp8 + opus; mp4 in Safari) sends a piece every
+  5 s to `rec_chunk`, at most 2 MB each, in order. A tab that crashes keeps
+  everything up to its last piece; the server closes the file after 60 s
+  with no piece.
+- `rec_chunk` takes the piece as a multipart file part and reads it only
+  from the folder where Newbound put that request's upload, so a form field
+  can't name another file on disk.
+- `rec_start` refuses under 1 GB free disk; under 500 MB a recording stops
+  and keeps what it has (`df -Pk` on Linux, macOS and the Pi, PowerShell
+  `Get-PSDrive` on Windows).
+- With `ffmpeg` on the PATH, `rec_stop` remuxes a webm file (no re-encoding)
+  so players show its length and can skip. Without it the file still plays.
+
+**Consent:** a recording starts only when everyone in the call has said yes on
+their own page, or has **Always allow <name>** on for the recorder on their
+own device. Only the recorder can stop it.
+
+The details are in [docs/how-it-works.md](docs/how-it-works.md#recording-calls-8).
+
 ## Tests
 
 Build a Newbound host (`cargo build --release --features=serde_support` in a
@@ -169,19 +220,51 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 
 | Suite | Runs | Command |
 |---|---|---|
-| `calls/tests/smoke.rs` S01–S09 | one instance: settings, permissions, refusals, tile, ring plugin registered once | `cargo test --release --features=serde_support --test smoke` |
-| `calls/tests/peers.rs` P01–P19 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding; P14–P19 group rooms: invite, ring_group, busy per room, a fake member list refused, an old ring still works, the room outlives a leg, one history row per room | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
+| `calls/tests/smoke.rs` S01–S11 | one instance: settings, permissions, refusals, tile, ring plugin registered once; S10 the recording commands (pieces in order and byte-exact, out of order, too big, a field naming another file, Always allow, delete), S11 no recording under the free-disk floor | `cargo test --release --features=serde_support --test smoke` |
+| `calls/tests/peers.rs` P01–P20 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding; P14–P19 group rooms: invite, ring_group, busy per room, a fake member list refused, an old ring still works, the room outlives a leg, one history row per room; P20 a recording lands on its call's row, stopped before or after the call ends; Clear history keeps that row until the recording is deleted | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
 | `tests/e2e/calls.mjs` E01–E29 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off; E26 Alerts; E27 a change mid-call travels over `ctl`, not the door; E28 a call with an older Calls (no `ctl`) works and Share says why not; E29 share screen: shown big, stop, share again on the same slot, stop from the browser's bar | `tests/e2e/run.sh` |
+| `tests/e2e/notes.mjs` A01–A09 | two instances + two Chromes: AI notes with the test switch `calls.notes_stub` in place of the add-on: no trace without it, the request, allow, pause, stop from the other side, one no, Always allow, an online model named, an older Calls, phone width | `tests/e2e/run-notes.sh` |
+| `tests/e2e/rec.mjs` R01–R11 | three instances + three Chromes: recording (`CALLS-77` to `CALLS-89`). R01–R06 the asking: all allow and REC on every page, one no, Always allow, a newcomer asked on arrival, an older Calls, phone width. R07–R11 the file: 10 s of Audio + video has sound and picture and the end card, Audio only, Video only, a hidden tab still records 10 frames a second or more, history Open and Delete. With `ffprobe` on the PATH it also checks the file's streams and frame rate | `tests/e2e/run-rec.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
-| `tests/e2e/groups.mjs` G01–G08 | five instances + five Chromes: adding a third person, two people added at once (all six connections), chat and share to everyone, a 6 s network drop, leaving, someone who can't reach another person (test switch `calls.unreach`), a full 4-way video call (caps measured), a 5-way audio call, packet loss and the struggling hint | `tests/e2e/run-groups.sh` |
+| `tests/e2e/groups.mjs` G01–G10 | five instances + five Chromes: adding a third person, two people added at once (all six connections), chat and share to everyone, a 6 s network drop, leaving, someone who can't reach another person (test switch `calls.unreach`), a full 4-way video call (caps measured), a 5-way audio call, packet loss and the struggling hint, a group call's saved chat on every device with who said what, a late answer about someone who left | `tests/e2e/run-groups.sh` |
 | `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit, plus a keyboard walk of the call screen | see the file header |
 | `tests/e2e/qa-groups.mjs` | 12 group screens at 4 widths and 200% zoom, keyboard walks and Esc | `tests/e2e/run-qa-groups.sh` |
+| `tests/e2e/qa-rec.mjs` | the recording screens at 4 widths and 200% zoom, the layout audit, keyboard walks, Esc and reduced motion | `tests/e2e/run-qa-rec.sh` |
+| `tools/check.py` | runs the checks below and their self-tests; CI and the pre-push hook run it too | `python3 tools/check.py` |
+| `tools/docs_check.py` | the docs: feature IDs and the tests they name, the anti-slop check, code changed without a docs change ([docs/VOICE.md](docs/VOICE.md)) | through `tools/check.py` |
+| `tools/voice_check.py` | the anti-slop check: house rules and signs of machine writing, read from the tables in [docs/VOICE.md](docs/VOICE.md); a pinned copy of the core repo's `docs/voice/voice_check.py` | through `tools/check.py`, or `python3 tools/voice_check.py <page.md>` |
+| `tools/design_check.py` | the UI under `data/`: colors, fonts, sizes, spacing, corners, shadows, icons, the keyboard focus ring, field rules, banners, phone sheets, pill heights, the Peers-only colors and the page template ([docs/DESIGN.md](docs/DESIGN.md) v1.5). Only lines a change adds or edits must pass; `--all` audits everything ([docs/design-audit.md](docs/design-audit.md)); `--root <repo>` audits another app's checkout | through `tools/check.py`, or `python3 tools/design_check.py --all` |
+| `tests/design_check_test.py` | the design check's own tests: each rule finds what it should and nothing else, and the Calls UI shows only the known gaps | through `tools/check.py`, or `python3 tests/design_check_test.py` |
+| `tests/voice_check_test.py` | the anti-slop check's own tests: a hit and a near miss for every rule, and the sample pages in `tests/voice_samples/` (machine-sounding text must fail, plain rewrites must pass) | through `tools/check.py`, or `python3 tests/voice_check_test.py` |
 
 Peer tests run in a private network namespace because the Peers app's LAN
 discovery would otherwise reach real instances. The browser suites need
 Node 22+ and Chrome; they use no npm packages.
 
 `tools/nb.py` makes and drives disposable instances for development.
+
+### Before you push
+
+Turn on the pre-push hook once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+From then on every `git push` runs `python3 tools/check.py` on the commits it
+sends, the same checks CI runs on a pull request, and stops the push if one
+fails. It works offline on Linux, macOS, Windows (Git Bash) and the Pi, with
+`python3`, `python` or `py`. It covers pushes straight to `main` too, which
+CI never sees.
+
+- The anti-slop check is plain Python, so it runs everywhere the hook does.
+  A hit kept on purpose gets `<!-- voice-ok: reason -->` on the same line.
+- A line `Docs: not needed (reason)` in a pushed commit message counts like
+  the same line in a pull request. `DOCS_STRICT` comes from
+  `.github/workflows/docs.yml` unless you set it yourself.
+- A UI line that breaks the design standard on purpose gets a comment
+  `design-ok: <reason>` on the same line.
+- `git push --no-verify` skips the hook. CI still checks the pull request.
 
 ## Safety rails
 
@@ -192,6 +275,10 @@ Node 22+ and Chrome; they use no npm packages.
 - A ring into a group is refused unless the caller is in the room it names; a page accepts a
   relayed connection only from someone a member of its room announced; a member only ever
   says that it left, never that someone else did.
+- Nothing is recorded until everyone in the call has allowed it. A page takes recording
+  messages only from the leg that asked it, and only the recorder can stop a recording.
+  The `rec_*` commands are admin-only, and a recording's name is checked (`<id>-<n>.webm`
+  or `.mp4`, never a path).
 
 ## Notes for Marc (platform, not Calls)
 
@@ -211,6 +298,13 @@ Node 22+ and Chrome; they use no npm packages.
 - In a group each camera sends at most 600 kbit/s (about 640×360) to each person; one-to-one
   calls aren't capped, and a shared screen never is.
 - No public connection helpers yet (Phase 3).
+- AI notes need Calls 7 on every device in the call, and the Call notes add-on on the
+  note-taker's device. There's no button yet to undo **Always allow <name>**.
+- Recording needs Calls 8 on every device in the call. There's no button yet to undo
+  **Always allow <name>** for recording. **Open** downloads the file; it doesn't play it in
+  the page. Recordings need 1 GB free to start, and stop under 500 MB.
+- Recording was tested in Chrome only. Safari (`video/mp4`) and Firefox are not tested, nor
+  the disk checks on Windows, macOS and the Pi.
 - Share screen needs Calls 6 on both sides and a desktop browser: phone
   browsers can't share their screen. On a Mac the browser needs Screen
   Recording permission (System Settings → Privacy & Security) once.

@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Every check a change must pass, in one command: the docs check
+(tools/docs_check.py, rules in docs/VOICE.md, with the anti-slop check
+tools/voice_check.py), the design check (tools/design_check.py, rules in
+docs/DESIGN.md) and the self-tests of both checks (tests/voice_check_test.py,
+tests/design_check_test.py). CI and the pre-push hook both run this, so a
+pass here is a pass there.
+
+    python3 tools/check.py                  changes since origin/main, uncommitted work included
+    python3 tools/check.py --base <ref>     changes since another branch or commit
+    python3 tools/check.py --all            every docs page, and the full design audit
+
+Needs only git and Python: no network, no AI, nothing to install.
+
+DOCS_STRICT comes from the environment, or else from
+.github/workflows/docs.yml, so the hook and CI follow the same setting.
+
+Standard library only; runs on Linux, macOS, Windows and the Pi.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+WORKFLOW = ".github/workflows/docs.yml"
+
+
+def git(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def strict_default():
+    try:
+        m = re.search(r'^\s*DOCS_STRICT:\s*"?(\d)"?', Path(WORKFLOW).read_text(encoding="utf-8"), re.M)
+        return m.group(1) if m else "0"
+    except OSError:
+        return "0"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--base", default="origin/main", help="branch or commit to compare with (default origin/main)")
+    ap.add_argument("--all", action="store_true", help="check every docs page and audit all UI code")
+    args = ap.parse_args()
+
+    top = git("rev-parse", "--show-toplevel")
+    if not top:
+        sys.exit("check.py: not inside a git checkout")
+    os.chdir(top)
+
+    env = dict(os.environ)
+    env.setdefault("DOCS_STRICT", strict_default())
+    failed = False
+
+    docs = [sys.executable, "tools/docs_check.py"] + (["--all"] if args.all else ["--base", args.base])
+    print("== docs (docs/VOICE.md)", flush=True)
+    failed |= subprocess.run(docs, env=env).returncode != 0
+    print("== voice check self-tests", flush=True)
+    failed |= subprocess.run([sys.executable, "tests/voice_check_test.py"], env=env).returncode != 0
+    print("== design check self-tests", flush=True)
+    failed |= subprocess.run([sys.executable, "tests/design_check_test.py"], env=env).returncode != 0
+    print("== design (docs/DESIGN.md)", flush=True)
+    design = [sys.executable, "tools/design_check.py"] + (["--all"] if args.all else ["--base", args.base])
+    failed |= subprocess.run(design, env=env).returncode != 0
+
+    print("FAILED: fix the errors above." if failed else "All checks passed.")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

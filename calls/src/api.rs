@@ -1217,6 +1217,65 @@ pub mod agent {
         }
 
     }
+    pub mod connectors {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn tools() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("knxutv1a1f0d31e4eoa", d).get_object("a")
+        }
+
+        pub fn test_policy() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("goupos1a1f0d47c0fx10", d).get_object("a")
+        }
+
+        pub fn start(service: String, goal: String, docs_url: Data, base_url: Data, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("service", &service);
+            d.put_string("goal", &goal);
+            d.set_property("docs_url", docs_url);
+            d.set_property("base_url", base_url);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("ihwwrl1a1f0d6d88es19", d).get_object("a")
+        }
+
+        pub fn note_typed(build: String, hashes: Data, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("build", &build);
+            d.set_property("hashes", hashes);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("zusxor1a1f0d7130ei1e", d).get_object("a")
+        }
+
+        pub fn confirm_plan(build: String, decision: String, plan: Data, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("build", &build);
+            d.put_string("decision", &decision);
+            d.set_property("plan", plan);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("pwpgsh1a1f0d74d0ew23", d).get_object("a")
+        }
+
+        pub fn call(build: String, tool: String, args: Data, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("build", &build);
+            d.put_string("tool", &tool);
+            d.set_property("args", args);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("yotglz1a1f0d9014el28", d).get_object("a")
+        }
+
+        pub fn list(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("hojmwi1a1f10b440ey2", d).get_object("a")
+        }
+
+    }
 }
 
 pub mod app {
@@ -1638,6 +1697,13 @@ pub mod app {
             d.put_string("host", &host);
             ::flowlang::rustcmd::RustCmd::call("homhwj1a2801b7c99j1", d).get_object("a")
         }
+
+    }
+    pub mod header {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
 
     }
 }
@@ -2512,6 +2578,55 @@ pub mod calls {
             ::flowlang::rustcmd::RustCmd::call("nuvglr1a28053b4cbnf", d).get_object("a")
         }
 
+        pub fn notes_always(peer: String, on: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_boolean("on", on);
+            ::flowlang::rustcmd::RustCmd::call("ztjgnz1a284d05c48w2", d).get_object("a")
+        }
+
+        pub fn rec_start(id: String, mode: String, mime: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("id", &id);
+            d.put_string("mode", &mode);
+            d.put_string("mime", &mime);
+            ::flowlang::rustcmd::RustCmd::call("ozrmxt1a286895ed9x2", d).get_object("a")
+        }
+
+        pub fn rec_chunk(file: String, seq: i64, at: i64, data: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file", &file);
+            d.put_int("seq", seq);
+            d.put_int("at", at);
+            d.put_string("data", &data);
+            ::flowlang::rustcmd::RustCmd::call("ixigjn1a286896570i6", d).get_object("a")
+        }
+
+        pub fn rec_stop(file: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file", &file);
+            ::flowlang::rustcmd::RustCmd::call("htyivl1a286896c24sa", d).get_object("a")
+        }
+
+        pub fn rec_get(file: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file", &file);
+            ::flowlang::rustcmd::RustCmd::call("tsqwrt1a2868972d7ve", d).get_object("a")
+        }
+
+        pub fn rec_delete(file: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file", &file);
+            ::flowlang::rustcmd::RustCmd::call("gqrqmj1a28689796ez12", d).get_object("a")
+        }
+
+        pub fn rec_always(peer: String, on: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_boolean("on", on);
+            ::flowlang::rustcmd::RustCmd::call("viwvnt1a286898014l16", d).get_object("a")
+        }
+
     }
     pub mod tile {
         use ::ndata::dataobject::DataObject;
@@ -2946,6 +3061,14 @@ pub mod dev {
             let mut d = DataObject::new();
             d.put_object("data", data);
             ::flowlang::rustcmd::RustCmd::call("wjhsqs19720f20d2ct8d", d).get_object("a")
+        }
+
+        pub fn scan_uses(lib: String, skip: String, write: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("lib", &lib);
+            d.put_string("skip", &skip);
+            d.put_boolean("write", write);
+            ::flowlang::rustcmd::RustCmd::call("gwkguy1a28ac11685q3", d).get_object("a")
         }
 
     }
@@ -7645,6 +7768,208 @@ pub mod peerchat {
         pub fn chats() -> DataArray {
             let d = DataObject::new();
             ::flowlang::rustcmd::RustCmd::call("wtmxyk1a1c70922c1xa", d).get_array("a")
+        }
+
+        pub fn chat_settings(peer: String, settings: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_object("settings", settings);
+            ::flowlang::rustcmd::RustCmd::call("szvpth1a2814a2d4ahb", d).get_object("a")
+        }
+
+        pub fn search(query: String) -> DataArray {
+            let mut d = DataObject::new();
+            d.put_string("query", &query);
+            ::flowlang::rustcmd::RustCmd::call("qkmpqj1a2814a2fdfzf", d).get_array("a")
+        }
+
+        pub fn export(peer: String) -> DataArray {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            ::flowlang::rustcmd::RustCmd::call("tskkor1a2814a3281n13", d).get_array("a")
+        }
+
+        pub fn version() -> i64 {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("jxvhsx1a281548df7p16", d).get_int("a")
+        }
+
+        pub fn inbox(id: String, item: DataObject, nn_session: DataObject) -> String {
+            let mut d = DataObject::new();
+            d.put_string("id", &id);
+            d.put_object("item", item);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("nwujnh1a28154913ak1a", d).get_string("a")
+        }
+
+        pub fn post(peer: String, text: String, ents: DataArray, reply: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("text", &text);
+            d.put_array("ents", ents);
+            d.put_string("reply", &reply);
+            ::flowlang::rustcmd::RustCmd::call("onumlr1a28154947ey1e", d).get_object("a")
+        }
+
+        pub fn edit(peer: String, id: String, text: String, ents: DataArray) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("id", &id);
+            d.put_string("text", &text);
+            d.put_array("ents", ents);
+            ::flowlang::rustcmd::RustCmd::call("jtilmp1a2815497cfr22", d).get_object("a")
+        }
+
+        pub fn delete(peer: String, ids: DataArray, everyone: bool) -> i64 {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_array("ids", ids);
+            d.put_boolean("everyone", everyone);
+            ::flowlang::rustcmd::RustCmd::call("kgxjqj1a281549b22k26", d).get_int("a")
+        }
+
+        pub fn react(peer: String, id: String, emoji: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("id", &id);
+            d.put_string("emoji", &emoji);
+            ::flowlang::rustcmd::RustCmd::call("qiwqlu1a281549e77i2a", d).get_object("a")
+        }
+
+        pub fn upload(uid: String, offset: i64, chunk: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("uid", &uid);
+            d.put_int("offset", offset);
+            d.put_string("chunk", &chunk);
+            ::flowlang::rustcmd::RustCmd::call("zjrmwk1a2815df0f8nf", d).get_object("a")
+        }
+
+        pub fn attach(peer: String, uid: String, file: DataObject, text: String, ents: DataArray, reply: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("uid", &uid);
+            d.put_object("file", file);
+            d.put_string("text", &text);
+            d.put_array("ents", ents);
+            d.put_string("reply", &reply);
+            ::flowlang::rustcmd::RustCmd::call("nozhvi1a2815df550z13", d).get_object("a")
+        }
+
+        pub fn pull(fid: String, nn_session: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("fid", &fid);
+            d.put_object("nn_session", nn_session);
+            ::flowlang::rustcmd::RustCmd::call("wqqrtw1a2815df9b3p17", d).get_object("a")
+        }
+
+        pub fn fetch(peer: String, id: String) -> String {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("id", &id);
+            ::flowlang::rustcmd::RustCmd::call("rniumm1a2815dfe12x1b", d).get_string("a")
+        }
+
+        pub fn transfers() -> DataArray {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("olhwxm1a2815e027dl1f", d).get_array("a")
+        }
+
+        pub fn media(peer: String, fid: String, dl: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("fid", &fid);
+            d.put_string("dl", &dl);
+            ::flowlang::rustcmd::RustCmd::call("nwzzvr1a2815e06f0g23", d).get_object("a")
+        }
+
+        pub fn unfile(peer: String, id: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("id", &id);
+            ::flowlang::rustcmd::RustCmd::call("qrwssv1a2815e0b6cj27", d).get_object("a")
+        }
+
+        pub fn export_zip(peer: String, tz: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_int("tz", tz);
+            ::flowlang::rustcmd::RustCmd::call("nkquii1a2815e0feeu2b", d).get_object("a")
+        }
+
+        pub fn export_file(peer: String, name: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("name", &name);
+            ::flowlang::rustcmd::RustCmd::call("vlnyuh1a2815e147cz2f", d).get_object("a")
+        }
+
+        pub fn bg_photo(peer: String, uid: String, from: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("uid", &uid);
+            d.put_string("from", &from);
+            ::flowlang::rustcmd::RustCmd::call("wpzkxp1a2815e1926g33", d).get_object("a")
+        }
+
+        pub fn bg(peer: String, v: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("v", &v);
+            ::flowlang::rustcmd::RustCmd::call("quvkuj1a2815e1dd4q37", d).get_object("a")
+        }
+
+        pub fn set_ttl(peer: String, ttl: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_int("ttl", ttl);
+            ::flowlang::rustcmd::RustCmd::call("qqslvs1a28167ba9dg3e", d).get_object("a")
+        }
+
+        pub fn clear(peer: String, everyone: bool) -> String {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_boolean("everyone", everyone);
+            ::flowlang::rustcmd::RustCmd::call("yywpxu1a28167bf92q42", d).get_string("a")
+        }
+
+        pub fn sweep() -> String {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("mwmsyr1a2816987e7t8", d).get_string("a")
+        }
+
+        pub fn sticker_add(uid: String, mime: String, w: i64, h: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("uid", &uid);
+            d.put_string("mime", &mime);
+            d.put_int("w", w);
+            d.put_int("h", h);
+            ::flowlang::rustcmd::RustCmd::call("xninlg1a2817d7374k5", d).get_object("a")
+        }
+
+        pub fn stickers() -> DataArray {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("rzmmgs1a2817d8e43pa", d).get_array("a")
+        }
+
+        pub fn sticker_remove(sid: String) -> bool {
+            let mut d = DataObject::new();
+            d.put_string("sid", &sid);
+            ::flowlang::rustcmd::RustCmd::call("ymqrjn1a2817d935cye", d).get_boolean("a")
+        }
+
+        pub fn sticker(sid: String, v: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("sid", &sid);
+            d.put_string("v", &v);
+            ::flowlang::rustcmd::RustCmd::call("pmiquz1a2817d9857t12", d).get_object("a")
+        }
+
+        pub fn send_sticker(peer: String, sid: String, reply: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_string("sid", &sid);
+            d.put_string("reply", &reply);
+            ::flowlang::rustcmd::RustCmd::call("mxlkwq1a2817d9d66h16", d).get_object("a")
         }
 
     }

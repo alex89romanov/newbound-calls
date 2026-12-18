@@ -1,5 +1,5 @@
 // End-to-end, group calls (Calls 6): three and four instances, one headless
-// Chrome each, real WebRTC between every pair. G01-G08.
+// Chrome each, real WebRTC between every pair. G01-G10.
 //
 // Run it through tests/e2e/run-groups.sh (a private network namespace, as
 // run.sh gives calls.mjs):
@@ -103,7 +103,7 @@ async function addAndJoin(t, who, tw) {
   });
   await tw.click('[data-act="accept"]');
   // Joined: connected to the one who added them, and their Calls has said hi.
-  await until(who.name + ' joined', () => t.eval(`(function(){var L=${ROOT}.CALLS.call.legs['${who.id}']; return !!L && !!L.start && L.peerV == 6})()`), 20000);
+  await until(who.name + ' joined', () => t.eval(`(function(){var L=${ROOT}.CALLS.call.legs['${who.id}']; return !!L && !!L.start && L.peerV >= 6})()`), 20000);
 }
 async function three(A, B, C, ta, tb, tc, connect) {
   await connect();
@@ -147,9 +147,10 @@ async function main() {
     await allFlow([ta, tb, tc], 2, 'all three connected, pictures and sound on every leg');
     const lb = await legs(tb), lc = await legs(tc);
     assert(lb.find((l) => l.peer == C.id).relayed && lc.find((l) => l.peer == B.id).relayed, 'b and c connected page to page, through a');
-    const ra = (await api(A, '/calls/active')).data, rb = (await api(B, '/calls/active')).data;
+    const ra = (await api(A, '/calls/active')).data;
     assert(ra.length == 2 && ra.every((x) => x.room), "a's two legs Newbound rang belong to the room: " + JSON.stringify(ra.map((x) => x.room)));
-    assert(rb.length == 1 && rb[0].room, "b's one leg is in the room too");
+    // b's server hears about the room from b's page, which tells it as soon as it learns it.
+    await until("b's one leg is in the room too", async () => { const rb = (await api(B, '/calls/active')).data; return rb.length == 1 && !!rb[0].room; }, 5000);
     const ga = await tiles(ta);
     assert(ga.length == 3 && ga.filter((x) => x.k != 'me').every((x) => x.w > 0 && x.cam), "a's grid: three tiles, the other two playing video: " + JSON.stringify(ga));
     assert(new Set(ga.map((x) => x.box.join('x'))).size == 1, 'every tile the same size: ' + JSON.stringify(ga.map((x) => x.box)));
@@ -281,6 +282,75 @@ async function main() {
       await shot(ta, 'G08-a-struggling');
     } finally { execSync('tc qdisc del dev lo root'); }
     await until('the hint goes', () => ta.eval(`(function(){var b=${ROOT}.querySelector('.cl-banner'); return !b || b.hidden || !b.textContent.includes('struggling')})()`), 30000);
+    await hangAll([ta, tb, tc]);
+  });
+
+  await test('G09 saved chat: a calls b, adds c, all three chat; every device keeps it on the call\'s row, with who said what', async () => {
+    await sleep(2000);
+    for (const [n, t] of [[A, ta], [B, tb], [C, tc]]) {
+      await api(n, '/calls/set_setting?key=save_chat&value=true');
+      await t.eval(`(${ROOT}.CALLS.settings.save_chat = true, 1)`);
+    }
+    await three(A, B, C, ta, tb, tc, connect);
+    const said = [[ta, 'From a'], [tb, 'From b'], [tc, 'From c']];
+    for (const [t, text] of said) {
+      await t.click('.cl-ctl [data-act="chat"]');
+      await t.click('.cl-chatin'); await t.type(text); await t.key('Enter');
+      await t.click('.cl-chat [data-act="chat"]');
+    }
+    for (const t of [ta, tb, tc]) await until('all three messages on every page', async () => (await st(t)).msgs == 3, 10000);
+    // a (who started it) leaves first, so c, who was added, also has its main leg change; then b.
+    const room = await ta.eval(`${ROOT}.CALLS.call.room`);
+    assert(room, 'a is in a room');
+    await ta.click('[data-act="hangup"]');
+    await until('b and c drop a', async () => (await legs(tb)).length == 1 && (await legs(tc)).length == 1, 5000);
+    await tb.click('[data-act="hangup"]');
+    await until('c\'s call ends', async () => (await st(tc)).phase == 'ended', 10000);
+    const names = { [A.id]: A.name, [B.id]: B.name, [C.id]: C.name };
+    for (const [n, other, mine] of [[A, B, 'From a'], [B, A, 'From b'], [C, A, 'From c']]) {
+      let row = null;
+      await until(n.name + ': the chat on the call\'s row', async () => {
+        const h = (await api(n, '/calls/history?peer=' + other.id)).data || [];
+        // The call's one row has the room's id (a call this short may not have its room on b's row).
+        row = h.find((r) => r.id == room && r.chat && r.chat.length == 3);
+        return !!row;
+      }, 10000).catch(async (e) => {
+        const h = (await api(n, '/calls/history?peer=' + other.id)).data || [];
+        console.log('     ' + n.name + ' rows: ' + JSON.stringify(h.map((r) => ({ id: r.id, room: r.room, result: r.result, chat: (r.chat || []).map((m) => m.t) }))));
+        for (const t of [ta, tb, tc]) console.log('     page: ' + JSON.stringify(await t.eval(`(function(){var S=${ROOT}.CALLS, c=S.call; return {save: S.settings.save_chat, id: c && c.id, room: c && c.room, phase: c && c.phase, msgs: c && c.msgs.length}})()`)));
+        throw e;
+      });
+      for (const m of row.chat) {
+        if (m.t == mine) { assert(m.me === true && !m.name, n.name + ': my own message is marked as mine'); continue; }
+        assert(m.me === false && m.from && names[m.from] == m.name && m.name == { 'From a': A.name, 'From b': B.name, 'From c': C.name }[m.t], n.name + ': "' + m.t + '" says who sent it, got ' + JSON.stringify(m));
+      }
+    }
+    // c's history shows the names in the chat.
+    await hangAll([ta, tb, tc]);
+    await selectPeer(tc, A.id);
+    await until('View chat', () => tc.eval(`!!${ROOT}.querySelector('.cl-h-chat')`), 10000);
+    await tc.click('.cl-h-chat');
+    await until('the chat with names', async () => JSON.stringify(await tc.eval(`Array.from(${ROOT}.querySelectorAll('.cl-drawer .cl-msg-w')).map(function(e){return e.textContent})`)) == JSON.stringify([A.name, B.name]), 5000);
+    await shot(tc, 'G09-c-saved-chat');
+    await tc.click('.cl-drawer [data-act="closemodal"]');
+  });
+
+  await test('G10 late answers about someone who left: b and c carry on (one used to end b\'s call)', async () => {
+    await sleep(2000);
+    await three(A, B, C, ta, tb, tc, connect);
+    // b hears about calls only from its poll (no websocket), and every answer comes 7 s late:
+    // more than one answer saying a's connection ended is on its way at once.
+    await tb.eval(`(localStorage.setItem('calls.late_state', '7000'), SOCK && SOCK.close(), 1)`);
+    await sleep(500);
+    const room = await ta.eval(`${ROOT}.CALLS.call.room`);
+    assert(room, 'a is in a room');
+    // a's device leaves the room (its page says nothing over the call): the servers tell b and c.
+    await api(A, '/calls/leave?room=' + encodeURIComponent(room) + '&reason=hangup');
+    await until('b drops a', async () => (await legs(tb)).length == 1, 20000);
+    await sleep(10000);   // the later answers about a arrive
+    assert((await st(tb)).phase == 'live', 'b is still in the call with c, got ' + (await st(tb)).phase);
+    await flowing([tb, tc], 1, 'b and c still talking', 20000);
+    await tb.eval(`(localStorage.removeItem('calls.late_state'), 1)`);
     await hangAll([ta, tb, tc]);
   });
 }

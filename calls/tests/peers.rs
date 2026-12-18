@@ -1,4 +1,4 @@
-//! Calls between real peers: P01-P19 (P14-P19: group calls, Calls 6).
+//! Calls between real peers: P01-P20 (P14-P19: group calls, Calls 6; P20: recordings, Calls 8).
 //!
 //! These instances run the Peers app, whose LAN discovery broadcasts to
 //! UDP 255.255.255.255:5770 and talks to whatever holds 5770 on this
@@ -157,7 +157,7 @@ fn p01_to_p10_calls_between_peers() {
     // P01: hello. The peers can see each other's Calls.
     let d = data(&a.c.call("calls", "check", &[("peer", &b.id)]));
     assert_eq!(d.get_string("state"), "ok", "{}", d.to_string());
-    assert_eq!(d.get_string("version"), "6");
+    assert_eq!(d.get_string("version"), "8");
     assert!(a.peer_row(&b.id).get_boolean("allow"), "a lets b call (calls group)");
 
     // P02: a video call rings b and b answers; a second tab of b can't.
@@ -553,4 +553,72 @@ fn p14_to_p19_group_calls() {
     assert_eq!(hc[0].get_string("peer"), aid);
     assert!(data_list(&a.c.call("calls", "active", &[])).is_empty(), "nothing left going on at a");
     assert!(data_list(&c.c.call("calls", "active", &[])).is_empty(), "nothing left going on at c");
+}
+
+fn rec_piece(n: &mut Node, file: &str, seq: i64, bytes: &[u8]) -> DataObject {
+    data(&n.c.post_multipart_file("/calls/rec_chunk", &[("file", file), ("seq", &seq.to_string()), ("at", "1797000000000")], "data", bytes))
+}
+
+fn recordings_of(n: &mut Node, id: &str) -> Vec<DataObject> {
+    let rows = rows_with_id(n, id);
+    assert_eq!(rows.len(), 1, "one history row for {}", id);
+    match rows[0].try_get_array("recordings") {
+        Ok(a) => (0..a.len()).map(|i| a.get_object(i)).collect(),
+        Err(_) => Vec::new(),
+    }
+}
+
+#[test]
+#[ignore = "starts instances with LAN discovery; run in an isolated network namespace (see the file header)"]
+fn p20_a_recording_goes_on_its_call_row() {
+    require_isolation();
+    let (mut a, mut b, _c) = three_on(34461);
+    let connect = |a: &mut Node, b: &mut Node| -> String {
+        let id = a.call(b, "video", "tab-a").get_string("id");
+        b.wait_state(&id, "ringing");
+        data(&b.c.call("calls", "answer", &[("id", &id), ("sdp", "answer-from-b"), ("tab", "tab-b")]));
+        a.wait_state(&id, "live");
+        a.media(&id); b.media(&id);
+        id
+    };
+
+    // Stopped before the call ends: the row takes it when the call writes it.
+    let id = connect(&mut a, &mut b);
+    let file = data(&a.c.call("calls", "rec_start", &[("id", &id), ("mode", "av"), ("mime", "video/webm")])).get_string("file");
+    assert_eq!(file, format!("{}-1.webm", id));
+    rec_piece(&mut a, &file, 0, b"first piece");
+    rec_piece(&mut a, &file, 1, b"second");
+    let st = data(&a.c.call("calls", "rec_stop", &[("file", &file)]));
+    assert_eq!(st.get_int("bytes"), 17);
+    assert!(rows_with_id(&mut a, &id).is_empty(), "no row while the call goes on");
+    data(&a.c.call("calls", "hangup", &[("id", &id), ("reason", "hangup")]));
+    b.wait_state(&id, "ended");
+    let recs = recordings_of(&mut a, &id);
+    assert_eq!(recs.len(), 1, "{:?}", recs.iter().map(|r| r.to_string()).collect::<Vec<_>>());
+    assert_eq!(recs[0].get_string("file"), file);
+    assert_eq!(recs[0].get_string("mode"), "av");
+    assert_eq!(recs[0].get_int("bytes"), 17);
+    assert!(recordings_of(&mut b, &id).is_empty(), "only on the recorder's device");
+
+    // Stopped after the call ended (the last piece came late): straight onto the row.
+    let id2 = connect(&mut a, &mut b);
+    let f2 = data(&a.c.call("calls", "rec_start", &[("id", &id2), ("mode", "a"), ("mime", "audio/webm;codecs=opus")])).get_string("file");
+    rec_piece(&mut a, &f2, 0, b"audio");
+    data(&a.c.call("calls", "hangup", &[("id", &id2), ("reason", "hangup")]));
+    assert!(recordings_of(&mut a, &id2).is_empty());
+    data(&a.c.call("calls", "rec_stop", &[("file", &f2)]));
+    let recs = recordings_of(&mut a, &id2);
+    assert_eq!(recs.len(), 1);
+    assert_eq!(recs[0].get_string("mode"), "a");
+    assert_eq!(recs[0].get_string("mime"), "audio/webm;codecs=opus");
+
+    // Clear history keeps a row with a recording; deleting the recording takes it off.
+    ok(&a.c.call("calls", "clear_history", &[]));
+    assert_eq!(rows_with_id(&mut a, &id).len(), 1, "a row with a recording stays");
+    ok(&a.c.call("calls", "rec_delete", &[("file", &file)]));
+    let rows = rows_with_id(&mut a, &id);
+    assert!(!rows[0].has("recordings"), "{}", rows[0].to_string());
+    ok(&a.c.call("calls", "clear_history", &[]));
+    assert!(rows_with_id(&mut a, &id).is_empty(), "and now it can go");
+    assert_eq!(rows_with_id(&mut a, &id2).len(), 1);
 }

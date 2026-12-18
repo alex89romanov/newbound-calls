@@ -307,7 +307,10 @@ async function main() {
       await tp.eval("document.querySelectorAll('.greyedout').forEach(function(e){ e.style.display='none'; })");
       await sleep(300);
     }
-    try { await until('the tile button is clickable', async () => { await tp.shot(join(OUT, 'E13-dashboard-tile.png')); return (await tp.eval(TOP)) == 'ok'; }, 15000, 400); }
+    // On a Newbound with Alerts, its first-visit "Turn on alerts" card sits fixed at the top centre
+    // and can cover the tile, depending on when it appears. Answer it as a person would: Not now.
+    const notNow = () => tp.eval(`(function(){var b=document.querySelector('.nba-card [data-nba="notnow"]'); if (b) { b.click(); return 1; } return 0;})()`);
+    try { await until('the tile button is clickable', async () => { await notNow(); await tp.shot(join(OUT, 'E13-dashboard-tile.png')); return (await tp.eval(TOP)) == 'ok'; }, 15000, 400); }
     catch (e) { throw new Error(e.message + '; on top: ' + await tp.eval(TOP)); }
     const before = (await (await fetch(`http://127.0.0.1:${ba.port}/json/list`)).json()).map((x) => x.id);
     await tp.click('.clt-btn[data-kind="video"]');
@@ -591,7 +594,7 @@ async function main() {
 
   await test('E27 Calls 6 on both sides: a track added mid-call travels over ctl, not the signal door', async () => {
     await liveVideoCall();
-    await until('both know the other is Calls 6', async () => (await cv(ta, 'c.peerV')) == 6 && (await cv(tb, 'c.peerV')) == 6, 10000);
+    await until('both know the other is Calls 6', async () => (await cv(ta, 'c.peerV')) >= 6 && (await cv(tb, 'c.peerV')) >= 6, 10000);
     const id = (await st(ta)).id;
     const sig0 = (await api(A, '/calls/state?id=' + id)).data.signal;
     assert((await cv(tb, 'c.remote.getVideoTracks().length')) == 1, 'b has one remote video track to begin with');
@@ -631,7 +634,7 @@ async function main() {
 
   await test('E29 share screen: B sees it big beside the cameras; stop, share again, stop from the browser bar', async () => {
     await liveVideoCall();
-    await until('both on Calls 6', async () => (await cv(ta, 'c.peerV')) == 6 && (await cv(tb, 'c.peerV')) == 6, 10000);
+    await until('both on Calls 6', async () => (await cv(ta, 'c.peerV')) >= 6 && (await cv(tb, 'c.peerV')) >= 6, 10000);
     const bScreen = () => tb.eval(`(function(){var r=${ROOT}, v=r.querySelector('.cl-screen'), c=r.CALLS.call; return {present: r.querySelector('.cl-call').classList.contains('present'), shown: !!v && !v.hidden, w: v ? v.videoWidth : 0, mine: v && c && v.srcObject && v.srcObject.id, cam: c && c.remote && c.remote.getVideoTracks().length, camEl: c && r.querySelector('.cl-remote').srcObject === c.remote, pill: (r.querySelector('.cl-pill')||{}).textContent||''}})()`);
     await ta.click('.cl-ctl [data-act="share"]');
     await until('a shares', async () => (await cv(ta, 'c.share')) == 'me', 10000);

@@ -225,5 +225,44 @@ Phases C2–C7 and Q1 of `~/Desktop/newbound-work/specs/calls-next/SPEC.md`, as 
 | Limits | `groupCap`: 4 for a video call, 8 audio-only (server MAX_ROOM 8). In a group each camera sender gets `maxBitrate` 600 000 and is scaled to about 360 px high (after negotiation); the screen sender and one-to-one calls are not capped. |
 | Grid / People / More | One tile per person, kept in place between redraws, sized to the largest that fits (16:9, 3:4 when narrow); the green outline follows the loudest `audioLevel`. People: in the call / ringing (Cancel) / Add or why not / Try again. A narrow call area has Mute, Camera, More, Hang up. Esc closes More, People, Chat. |
 | Struggling | Over 10 % packet loss on any leg for 10 s: "Your connection is struggling. Turn off your camera?" |
-| Test hooks | `localStorage calls.no_ctl` (an older Calls), `calls.unreach = <peer id>` (only unreachable addresses for that one person). |
+| Test hooks | `localStorage calls.no_ctl` (an older Calls), `calls.unreach = <peer id>` (only unreachable addresses for that one person), `calls.late_state = <ms>` (the poll's answers arrive that much later). |
 | Tests | peers.rs P14–P19; groups.mjs G01–G08; qa-groups.mjs (59 checks). Not tested: a real Mac, Safari, Firefox, phones. |
+
+## Calls 7: AI notes in the call (2026-12-18)
+
+Phases N1a and N1b of `~/Desktop/newbound-work/specs/calls-notes/PLAN.md` (decisions N1 to N9, Alex 2026-12-17), as built.
+The notes themselves (Whisper, the summary, the notes page) come in the `callnotes` add-on, phases N2 to N5.
+
+| What | How |
+|---|---|
+| Versions | `hello` and the page's `hi` say 7 (`VERSION`, `MY_V`). Share and groups still need 6 (`CALLS_V`); notes need 7 on every connected leg (`NOTES_V`). Tests that waited for exactly 6 now wait for 6 or more. |
+| Server | `settings.json` gains `notes_always: [peer ids]`; `notes_always(peer, on)` (admin only) changes it, and `set_setting` keeps it. Nothing else on the server: the notes protocol is page to page. |
+| Finding the add-on | `/app/libs`, then `/callnotes/status` only when listed (`{ready, model: {name, online}}`). Test switch `calls.notes_stub`. |
+| Protocol | `{t:'notes', ask, model, late?}`, `{answer: yes/no/busy/leave}`, `{on, paused, model}`, `{stop}` on `ctl`. All must say yes; one no or 60 s without all answers ends it. A late joiner with 7 is asked (Allow or Leave call); a late joiner below 7 stops the notes. The note-taker leaving ends them for everyone. |
+| Page | **Notes** button (under More when narrow), the **Take notes with AI** popover, the centred request with **Always allow**, the label (**Notes on**, **Notes on · <name>**, **Notes paused**, **Asking for notes · n of m**), the Notes panel (status, where each step runs, Pause or Resume, Stop notes; lines come in N3), **Notes aren't possible in this call**. |
+| Tests | smoke S01/S02 (version, `notes_always`), peers P01 (version 7), notes.mjs A01 to A09. Not tested: the 60 s timeout, a late joiner, the note-taker leaving (all need three people). |
+| Open | No button to undo **Always allow** (goes with `callnotes` Settings, N2). |
+
+## Calls 8: recording (2026-12-18)
+
+Phases C8, C9, C10 and Q1 of `~/Desktop/newbound-work/specs/calls-next/SPEC.md` §4 (decisions D2 and D3), as built.
+
+| What | How |
+|---|---|
+| Versions | `hello` and the page's `hi` say 8 (`VERSION`, `MY_V`). Recording needs 8 on every connected leg (`REC_V`); share and groups still need 6, notes 7. An older Calls in the call blocks a recording, or stops a running one (what was recorded is kept). |
+| Asking (D2) | **Record** opens a popover: Audio + video / Audio only / Video only (radio buttons, kept in `localStorage calls.rec_mode`), **Ask everyone**. `{t:'rec', ask, mode, late?}` on `ctl`; answers `yes`, `no`, `busy`, `leave`. One answer other than yes, or 60 s without all answers (`REC_ASK_MS`), and nothing starts; the asker's page names who. A late joiner with 8 is asked on arrival (Allow or Leave call); until they allow it they are in neither the sound nor the picture. |
+| Always allow | `settings.rec_always: [peer ids]` and `rec_always(peer, on)` (admin only), the same shape as `notes_always`. The spec's `settings.always_allow {rec, notes}` was not used: no migration, one shape for both. |
+| Labels | **Asking to record · n of m allowed**; on the recorder's page **REC 0:42**, a button that stops it; on the others **<name> is recording**. Only the recorder stops a recording. Narrow call bar: the label takes the place of **Direct · encrypted** (it was cut off at 390 px). The dot blinks, and stays still with reduced motion. |
+| Request box | The same component as the AI notes request (`.cl-askbox`, `role="alertdialog"`, `aria-modal`): Tab stays inside until it is answered, for both. "Always allow <name>", without "(don't ask again)", as the notes request does. |
+| Sound | WebAudio `MediaStreamDestination`: the recorder's microphone and every leg whose person allowed it. Remote tracks stay attached to their elements (Chrome feeds WebAudio silence otherwise). The `AudioContext` starts on the Ask everyone click; the mix follows people every second. |
+| Picture | A 1280×720 canvas: the shared screen big with the cameras in a strip, else a 16:9 grid with names (camera off: the initial), in `app.tokens` colours. A Worker timer redraws it 15 times a second (`REC_FPS`) with `captureStream(0)` + `requestFrame`, so a hidden tab keeps its rate. The recorder's own tile shows this device's name: `about` returns `{version, name}`. |
+| Format | `MediaRecorder`, the first supported type: `video/webm;codecs=vp9,opus`, `vp8,opus`, `video/webm`, `video/mp4`; Audio only `audio/webm;codecs=opus`, `audio/mp4`; Video only the video types without sound. 2.5 Mbit/s video, 128 kbit/s audio. |
+| Pieces | Every 5 s (`REC_SLICE_MS`), cut at 2 MB, one at a time and in order, as a multipart upload to `rec_chunk(file, seq, at, data)` with the wall clock time. A failed upload is sent again up to 5 times; the server lets the same piece through once. Stop, hang up or a problem: the queued pieces go up, then `rec_stop`. A second recording in the same call waits until the first one's file is closed (up to 20 s). |
+| Server | `rec_start(id, mode, mime)` makes `runtime/calls/recordings/<id>-<n>.webm` or `.mp4`. `rec_chunk` reads `data` only when its real path is a file part of its own request (`<temp>/newbound_uploads/<request>/upload_<n>`); refuses over 2 MB and a `seq` out of order. `rec_stop(file)` adds `{file, mode, mime, bytes, dur, start}` to the row's `recordings` list (a list, not the spec's one `recording`: a call can be recorded more than once). `rec_get(file)` (a download, byte ranges), `rec_delete(file)`. All admin only. |
+| Crashes | No piece for 60 s (`REC_IDLE_MS`): the reaper closes the file, keeping every piece. A recording whose call never wrote a row gets a row of its own after 10 minutes (`REC_PENDING_MS`). |
+| ffmpeg | With `ffmpeg` on the PATH, `rec_stop` remuxes a webm (`-c copy`) in the background, so players can seek. Without it the file still plays. |
+| Disk | `rec_start` refuses under 1 GB free; every sixth piece checks and stops under 500 MB. `df -Pk` (Linux, macOS, Pi) or PowerShell `Get-PSDrive` (Windows); skipped with one log line when neither answers. `config.properties` key `calls_rec_min_free_mb` moves the floor (tests). |
+| History (D3) | On the recorder's device only. End card: **Recording saved** with mode, length, size and **Open**. History: a line per recording with **Open** (downloads) and **Delete** (confirmed in place, Esc cancels). **Clear call history** keeps the rows that have a recording until the recording is deleted, and its confirm says so. |
+| Tests | smoke S04 (every `rec_*` for an anonymous and a non-admin session), S10, S11; peers P20; rec.mjs R01 to R11; qa-rec.mjs (66 checks). `CALLS-77` to `CALLS-89`. |
+| Not tested | Windows, macOS and Pi disk checks (only Linux `df`); Safari and Firefox; the 500 MB stop mid-recording; a piece over 2 MB split by the page; a crashed tab end to end; a shared screen in a recording; the 60 s no-answer timeout; real cameras and microphones. |
+| Open | No button to undo **Always allow** for recording (notes has none either). **Open** downloads the file rather than playing it. |

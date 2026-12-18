@@ -1,5 +1,5 @@
 //! One instance, no peers: the commands a page uses, settings, history and
-//! who may reach what. S01-S08.
+//! who may reach what. S01-S11 (S10, S11: recordings, Calls 8).
 
 mod common;
 use common::*;
@@ -24,7 +24,8 @@ fn s01_loads_and_answers() {
     let inst = Instance::start();
     let mut c = inst.login_admin();
     let j = ok(&c.call("calls", "about", &[]));
-    assert_eq!(j.get_object("data").get_string("version"), "6");
+    assert_eq!(j.get_object("data").get_string("version"), "8");
+    assert_eq!(j.get_object("data").get_string("name"), "NEWBOUND_TEST", "this device's name, for a recording's own tile");
     // No peers on a fresh instance.
     let j = ok(&c.call("calls", "peers", &[]));
     assert_eq!(j.get_array("data").len(), 0);
@@ -46,6 +47,18 @@ fn s02_settings_default_and_change() {
     assert!(inst.data_dir().join("settings.json").is_file());
     let e = err(&c.call("calls", "set_setting", &[("key", "nope"), ("value", "true")]));
     assert_eq!(e, "unknown setting");
+    // Calls 7: "Always allow <name>" for AI notes, a list of peer ids kept with the other settings.
+    assert_eq!(s.get_array("notes_always").len(), 0, "nobody is always allowed at first");
+    let p = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    for _ in 0..2 {
+        let s = ok(&c.call("calls", "notes_always", &[("peer", p), ("on", "true")])).get_object("data");
+        assert_eq!(s.get_array("notes_always").len(), 1, "added once, never twice");
+        assert!(s.get_boolean("save_chat"), "the other settings are kept");
+    }
+    let s = ok(&c.call("calls", "set_setting", &[("key", "ring_sound"), ("value", "false")])).get_object("data");
+    assert_eq!(s.get_array("notes_always").get_string(0), p, "set_setting keeps the list");
+    let s = ok(&c.call("calls", "notes_always", &[("peer", p), ("on", "false")])).get_object("data");
+    assert_eq!(s.get_array("notes_always").len(), 0, "removed");
 }
 
 #[test]
@@ -84,11 +97,26 @@ fn s04_page_commands_are_admin_only() {
             ("invite", vec![("room", "r1"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")]),
             ("room", vec![("room", "r1"), ("host", p), ("members", "[]")]),
             ("leave", vec![("room", "r1"), ("reason", "hangup")]),
+            ("notes_always", vec![("peer", p), ("on", "true")]),
+            // Calls 8 recordings.
+            ("rec_start", vec![("id", "c1"), ("mode", "av"), ("mime", "video/webm")]),
+            ("rec_chunk", vec![("file", "c1-1.webm"), ("seq", "0"), ("at", "1"), ("data", "x")]),
+            ("rec_stop", vec![("file", "c1-1.webm")]),
+            ("rec_get", vec![("file", "c1-1.webm")]),
+            ("rec_delete", vec![("file", "c1-1.webm")]),
+            ("rec_always", vec![("peer", p), ("on", "true")]),
         ] {
             let t = c.call("calls", cmd, &params).text();
             assert!(!t.contains("\"status\":\"ok\"") && !t.contains("That call has ended") && !t.contains("\"ended\""), "{} answered a non-admin: {}", cmd, t);
+            assert!(t.contains("UNAUTHORIZED"), "{} answered a non-admin: {}", cmd, t);
         }
+        // A real file upload is refused too, and nothing was written.
+        let t = c.post_multipart_file("/calls/rec_chunk", &[("file", "c1-1.webm"), ("seq", "0"), ("at", "1")], "data", b"piece").text();
+        assert!(t.contains("UNAUTHORIZED"), "rec_chunk upload answered a non-admin: {}", t);
+        let t = c.get("/calls/rec_get?file=c1-1.webm").text();
+        assert!(t.contains("UNAUTHORIZED"), "rec_get (GET) answered a non-admin: {}", t);
     }
+    assert!(!inst.data_dir().join("recordings").join("c1-1.webm").exists(), "no recording was started");
 }
 
 #[test]
@@ -102,6 +130,7 @@ fn s05_bad_input_is_refused() {
     assert_eq!(err(&c.call("calls", "check", &[("peer", "x")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "history", &[("peer", "x/..")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "set_allow", &[("peer", "x"), ("allow", "true")])), "not a peer id");
+    assert_eq!(err(&c.call("calls", "notes_always", &[("peer", "../x"), ("on", "true")])), "not a peer id");
     assert_eq!(err(&c.call("calls", "state", &[("id", "nope")])), "That call has ended.");
     // Calls 6 groups.
     assert_eq!(err(&c.call("calls", "invite", &[("room", "../x"), ("peer", p), ("kind", "audio"), ("offer", "v=0"), ("tab", "t")])), "bad room");
@@ -188,4 +217,133 @@ fn s09_registers_the_ring_plugin_once() {
     ok(&c.call("calls", "init", &[]));
     let t = std::fs::read_to_string(&f).unwrap();
     assert!(!t.contains("calls-ring"), "removed stays removed: {}", t);
+}
+
+/// One piece of a recording, sent as the page sends it: a multipart upload.
+fn piece(c: &mut Client, file: &str, seq: i64, bytes: &[u8]) -> Response {
+    c.post_multipart_file("/calls/rec_chunk", &[("file", file), ("seq", &seq.to_string()), ("at", &(1_797_000_000_000i64 + seq * 5000).to_string())], "data", bytes)
+}
+
+#[test]
+fn s10_recordings_backend() {
+    let inst = Instance::start();
+    let mut c = inst.login_admin();
+    // Bad input.
+    assert_eq!(err(&c.call("calls", "rec_start", &[("id", "../x"), ("mode", "av"), ("mime", "video/webm")])), "bad call id");
+    assert_eq!(err(&c.call("calls", "rec_start", &[("id", "c1"), ("mode", "x"), ("mime", "video/webm")])), "mode must be av, a or v");
+    assert_eq!(err(&c.call("calls", "rec_start", &[("id", "c1"), ("mode", "av"), ("mime", "text/html")])), "unsupported recording type");
+    for f in ["../settings.json", "c1-1.exe", "a/b.webm", "x.y.webm", ".webm"] {
+        assert_eq!(err(&c.call("calls", "rec_get", &[("file", f)])), "bad file", "{}", f);
+        assert_eq!(err(&c.call("calls", "rec_delete", &[("file", f)])), "bad file", "{}", f);
+    }
+
+    // Start: one file per recording, named after the call.
+    let d = ok(&c.call("calls", "rec_start", &[("id", "c1"), ("mode", "av"), ("mime", "video/webm;codecs=vp9,opus")])).get_object("data");
+    let file = d.get_string("file");
+    assert_eq!(file, "c1-1.webm");
+    assert_eq!(err(&c.call("calls", "rec_start", &[("id", "c1"), ("mode", "a"), ("mime", "audio/webm")])), "This call is already being recorded.");
+    let path = inst.data_dir().join("recordings").join(&file);
+    assert_eq!(std::fs::metadata(&path).unwrap().len(), 0, "an empty file to start with");
+
+    // Pieces in order append byte-exact, also bytes that look like line ends and boundaries.
+    let p0: Vec<u8> = (0..70_000u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8).collect();
+    let mut p1 = b"\r\n--nbtest\r\nContent-Disposition: x\r\n\r\n\0\xff".to_vec();
+    p1.extend((0..5_000u32).map(|i| (i % 251) as u8));
+    p1.extend_from_slice(b"\r\n");
+    let d = ok(&piece(&mut c, &file, 0, &p0)).get_object("data");
+    assert_eq!(d.get_int("next"), 1);
+    let d = ok(&piece(&mut c, &file, 1, &p1)).get_object("data");
+    assert_eq!(d.get_int("bytes"), (p0.len() + p1.len()) as i64);
+    // The same piece again (a retry after a lost answer) is let through once, not appended.
+    assert_eq!(ok(&piece(&mut c, &file, 1, &p1)).get_object("data").get_int("next"), 2);
+    // Out of order: refused, nothing written.
+    assert!(err(&piece(&mut c, &file, 3, b"later")).contains("out of order"));
+    assert!(err(&piece(&mut c, &file, 0, b"again")).contains("out of order"));
+    let mut want = p0.clone();
+    want.extend_from_slice(&p1);
+    assert!(std::fs::read(&path).unwrap() == want, "pieces in order, byte for byte");
+
+    // Over 2 MB: refused. Exactly 2 MB: taken.
+    let big = vec![7u8; 2 * 1024 * 1024 + 1];
+    assert!(err(&piece(&mut c, &file, 2, &big)).contains("too big"));
+    let two = vec![9u8; 2 * 1024 * 1024];
+    ok(&piece(&mut c, &file, 2, &two));
+    want.extend_from_slice(&two);
+
+    // A plain form field naming a file on disk is refused, wherever it points.
+    let cfg = inst.dir.join("config.properties");
+    for named in [cfg.to_string_lossy().to_string(), inst.data_dir().join("settings.json").to_string_lossy().to_string(), "/etc/passwd".to_string()] {
+        let r = c.post_multipart("/calls/rec_chunk", &[("file", &file), ("seq", "3"), ("at", "1"), ("data", &named)]);
+        assert_eq!(err(&r), "send the piece as a file upload", "{}", named);
+    }
+    // ... also through a link placed where uploads go.
+    #[cfg(unix)]
+    {
+        let fake = inst.dir.join("tmp").join("newbound_uploads").join("fake");
+        std::fs::create_dir_all(&fake).unwrap();
+        std::os::unix::fs::symlink(&cfg, fake.join("upload_0")).unwrap();
+        let r = c.post_multipart("/calls/rec_chunk", &[("file", &file), ("seq", "3"), ("at", "1"), ("data", &fake.join("upload_0").to_string_lossy())]);
+        assert_eq!(err(&r), "send the piece as a file upload");
+    }
+    assert!(std::fs::read(&path).unwrap() == want, "nothing else was appended");
+    assert_eq!(err(&piece(&mut c, "c9-1.webm", 0, b"x")), "not recording");
+
+    // Open works while it records (what is there so far), as a download.
+    let r = c.get(&format!("/calls/rec_get?file={}", file));
+    assert_eq!(r.status, 200);
+    assert!(r.body == want, "rec_get gives the file back");
+    assert!(r.header("content-type").unwrap_or("").starts_with("video/webm"), "{:?}", r.headers);
+    assert!(r.header("content-disposition").unwrap_or("").contains("attachment"), "{:?}", r.headers);
+    // A range, so players can skip.
+    let r = c.request("GET", &format!("/calls/rec_get?file={}", file), &[("Range", "bytes=10-19")], None);
+    assert_eq!(r.status, 206);
+    assert!(r.body == want[10..20].to_vec());
+    assert_eq!(err(&c.call("calls", "rec_delete", &[("file", &file)])), "Stop the recording first.");
+
+    // Stop: what the history row will get.
+    let d = ok(&c.call("calls", "rec_stop", &[("file", &file)])).get_object("data");
+    assert_eq!(d.get_int("bytes"), want.len() as i64);
+    assert_eq!(d.get_string("mode"), "av");
+    assert_eq!(err(&c.call("calls", "rec_stop", &[("file", &file)])), "not recording");
+    assert_eq!(err(&piece(&mut c, &file, 3, b"x")), "not recording", "a stopped recording takes no more pieces");
+    // A second recording of the same call gets the next name.
+    let d = ok(&c.call("calls", "rec_start", &[("id", "c1"), ("mode", "a"), ("mime", "audio/webm;codecs=opus")])).get_object("data");
+    assert_eq!(d.get_string("file"), "c1-2.webm");
+    ok(&c.call("calls", "rec_stop", &[("file", "c1-2.webm")]));
+    let d = ok(&c.call("calls", "rec_start", &[("id", "c2"), ("mode", "v"), ("mime", "video/mp4")])).get_object("data");
+    assert_eq!(d.get_string("file"), "c2-1.mp4");
+    ok(&c.call("calls", "rec_stop", &[("file", "c2-1.mp4")]));
+
+    // Delete removes the file.
+    ok(&c.call("calls", "rec_delete", &[("file", &file)]));
+    assert!(!path.exists(), "deleted");
+    assert_eq!(err(&c.call("calls", "rec_delete", &[("file", &file)])), "no such recording");
+    assert_eq!(err(&c.call("calls", "rec_get", &[("file", &file)])), "no such recording");
+
+    // "Always allow <name>" for recording, kept beside the notes list.
+    let p = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    let s = ok(&c.call("calls", "settings", &[])).get_object("data");
+    assert_eq!(s.get_array("rec_always").len(), 0, "nobody is always allowed at first");
+    let s = ok(&c.call("calls", "rec_always", &[("peer", p), ("on", "true")])).get_object("data");
+    assert_eq!(s.get_array("rec_always").get_string(0), p);
+    let s = ok(&c.call("calls", "set_setting", &[("key", "ring_sound"), ("value", "false")])).get_object("data");
+    assert_eq!(s.get_array("rec_always").len(), 1, "set_setting keeps it");
+    assert_eq!(s.get_array("notes_always").len(), 0, "and the notes list is its own");
+    assert_eq!(err(&c.call("calls", "rec_always", &[("peer", "../x"), ("on", "true")])), "not a peer id");
+    let s = ok(&c.call("calls", "rec_always", &[("peer", p), ("on", "false")])).get_object("data");
+    assert_eq!(s.get_array("rec_always").len(), 0);
+}
+
+#[test]
+fn s11_recording_needs_free_disk() {
+    // calls_rec_min_free_mb raises the 1 GB floor past any real disk.
+    let inst = Instance::start_with_config(&[("calls_rec_min_free_mb", "999999999999")]);
+    let mut c = inst.login_admin();
+    assert_eq!(err(&c.call("calls", "rec_start", &[("id", "c1"), ("mode", "av"), ("mime", "video/webm")])), "Not enough free disk space to record (1 GB needed).");
+    let dir = inst.data_dir().join("recordings");
+    assert!(!dir.exists() || std::fs::read_dir(&dir).unwrap().next().is_none(), "no file made");
+    // The real floor: this machine has room (the test runs on a dev box or CI).
+    let inst = Instance::start();
+    let mut c = inst.login_admin();
+    ok(&c.call("calls", "rec_start", &[("id", "c1"), ("mode", "av"), ("mime", "video/webm")]));
 }
