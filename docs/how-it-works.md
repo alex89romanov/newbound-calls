@@ -48,7 +48,7 @@ Doors are the commands that another Newbound device runs on this one over the pe
 | `ring(id, kind, offer)` | An incoming call. Replies `RINGING`, `BUSY`, or `GLARE` when both sides are calling each other |
 | `ring_group(id, kind, offer, room)` | A ring into a group call. `room` is `{room, host, members: [{id, name, v}]}` as the caller sees it. Replies `RINGING`, or `BUSY` when this device is in a different call. A new door, because flowlang refuses a command when a declared parameter is missing, so a `room` parameter on `ring` would break rings from Calls 5. Both doors share `ring_in` |
 | `answered(id, answer)` | The other side answered this device's call |
-| `remote_hangup(id, reason)` | The other side hung up, cancelled or declined |
+| `remote_hangup(id, reason)` | The other side hung up, canceled or declined |
 | `remote_signal(id, type, sdp)` | An ICE-restart offer or answer |
 
 ## A call, step by step
@@ -77,7 +77,7 @@ The page polls as well as listening to events, because `api.js` doesn't reconnec
 
 Sharing needs the `ctl` data channel, so both pages need Calls 6 or newer. A page counts the other side as older when no `hi` arrives on `ctl` within 3 s (`HI_WAIT_MS`). Then **Share** shows a note and shares nothing.
 
-1. **Share** calls `getDisplayMedia({video: true, audio: false})` straight from the click, because Safari opens its picker only from a click. Cancelling the picker is not an error: the page says nothing.
+1. **Share** calls `getDisplayMedia({video: true, audio: false})` straight from the click, because Safari opens its picker only from a click. Canceling the picker is not an error: the page says nothing.
 2. The page sets `contentHint = 'detail'` on the track, so the browser keeps text sharp before it keeps motion smooth.
 3. The first share on a leg adds one send-only transceiver, which is one renegotiation over `ctl`. Later shares reuse it with `replaceTrack`, so they need no new negotiation. Stopping calls `replaceTrack(null)`.
 4. `{t:'share', on, stream}` on `ctl` tells the other page which incoming stream is the screen. That page shows it large and moves the cameras to a strip.
@@ -146,12 +146,12 @@ The text the pages show about where the work happens comes from the add-on's `mo
 
 ## The page (DESIGN.md v1.5)
 
-Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it. Calls was built to v1.1. Under v1.5 the check finds 20 issues, all from rules v1.4 added: 13 focus styles that show the hover look with no amber ring, 3 dialogs with no phone sheet, the call banner floating over the call, and the app page with no doctype, no `lang` and zoom blocked. `docs/design-audit.md` lists them; they get fixed in Calls' own redesign PR. 7 lines are marked `design-ok`, 3 of them the avatar colours, which can move to the `--avatar-N` tokens now that mraiser/newbound#95 has shipped.
+Calls follows Newbound's design standard, pinned in `docs/DESIGN.md`; `tools/design_check.py` checks the UI files against it. Calls was built to v1.1. Under v1.5 the check finds 20 issues, all from rules v1.4 added: 13 focus styles that show the hover look with no amber ring, 3 dialogs with no phone sheet, the call banner floating over the call, and the app page with no doctype, no `lang` and zoom blocked. `docs/design-audit.md` lists them; they get fixed in Calls' own redesign PR. 7 lines are marked `design-ok`, 3 of them the avatar colors, which can move to the `--avatar-N` tokens now that mraiser/newbound#95 has shipped.
 
 - One header over the list and the page: ⌂, **Calls**, then the open peer (`Calls ▸ marc-laptop`, with **Calls** the way back), and ⚙ and **?** on the right. Calls draws it itself until the shared `app:header` exists.
 - The list is 280 px of 40 px rows; under 760 px it is the first page and a peer opens full screen.
-- Settings and a saved chat open as a drawer on the right (`.cl-drawer`); **Devices** in a call and **?** open a popover by their button (`.cl-pop`); the incoming call is the only centred box. Clear call history is confirmed in place (`S.clearing`).
-- Colours come only from the tokens, with no backup values. The ring banner and the dashboard tile show on other apps' pages: those pages have the palette from `app.ui`, and `ring.js` loads `app.tokens` on a page that has neither.
+- Settings and a saved chat open as a drawer on the right (`.cl-drawer`); **Devices** in a call and **?** open a popover by their button (`.cl-pop`); the incoming call is the only centered box. Clear call history is confirmed in place (`S.clearing`).
+- Colors come only from the tokens, with no backup values. The ring banner and the dashboard tile show on other apps' pages: those pages have the palette from `app.ui`, and `ring.js` loads `app.tokens` on a page that has neither.
 
 ## The secure address (Calls on another device)
 

@@ -33,17 +33,16 @@ Read the comments next to the code that changed. Fix any comment the change made
 
 ## 4. Run the checks
 
-The anti-slop score needs the pinned detector (the commit is in `docs/VOICE.md`, `tools/check.py` and `.github/workflows/docs.yml`). Fetch it once into the git folder, where the pre-push hook finds it too, then run every check:
+Run every check:
 
 ```bash
-python3 tools/check.py --install-detector
 python3 tools/check.py
 ```
 
-Fix everything it reports. If the change touches UI under `data/`, also follow the `design-check` skill. For prose, follow `docs/VOICE.md` (anti-slop section): read the detector's `skills/avoid-ai-writing/SKILL.md` and `references/patterns.md` (in `$(git rev-parse --git-common-dir)/aaw`), then do an edit pass.
+Fix everything it reports. If the change touches UI under `data/`, also follow the `design-check` skill. For prose, follow `docs/VOICE.md`: the anti-slop section lists every rule `tools/voice_check.py` checks, with what to write instead. Run it on one page with `python3 tools/voice_check.py docs/guide.md`. Then read the page once more as a person would: the check only sees words and shapes. A hit you keep on purpose gets `<!-- voice-ok: reason -->` on its line.
 
 ## 5. In the pull request
 
-Add a **Docs** section: which feature IDs were added, changed or retired, and the detector score of each page. Or the single line `Docs: not needed (reason)`.
+Add a **Docs** section: which feature IDs were added, changed or retired, and the anti-slop score of each page, with the reason for every hit kept. Or the single line `Docs: not needed (reason)`.
 
 CI runs the same checks (`.github/workflows/docs.yml`).
