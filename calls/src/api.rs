@@ -2578,6 +2578,48 @@ pub mod calls {
             ::flowlang::rustcmd::RustCmd::call("ztjgnz1a284d05c48w2", d).get_object("a")
         }
 
+        pub fn rec_start(id: String, mode: String, mime: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("id", &id);
+            d.put_string("mode", &mode);
+            d.put_string("mime", &mime);
+            ::flowlang::rustcmd::RustCmd::call("ozrmxt1a286895ed9x2", d).get_object("a")
+        }
+
+        pub fn rec_chunk(file: String, seq: i64, at: i64, data: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file", &file);
+            d.put_int("seq", seq);
+            d.put_int("at", at);
+            d.put_string("data", &data);
+            ::flowlang::rustcmd::RustCmd::call("ixigjn1a286896570i6", d).get_object("a")
+        }
+
+        pub fn rec_stop(file: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file", &file);
+            ::flowlang::rustcmd::RustCmd::call("htyivl1a286896c24sa", d).get_object("a")
+        }
+
+        pub fn rec_get(file: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file", &file);
+            ::flowlang::rustcmd::RustCmd::call("tsqwrt1a2868972d7ve", d).get_object("a")
+        }
+
+        pub fn rec_delete(file: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("file", &file);
+            ::flowlang::rustcmd::RustCmd::call("gqrqmj1a28689796ez12", d).get_object("a")
+        }
+
+        pub fn rec_always(peer: String, on: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("peer", &peer);
+            d.put_boolean("on", on);
+            ::flowlang::rustcmd::RustCmd::call("viwvnt1a286898014l16", d).get_object("a")
+        }
+
     }
     pub mod tile {
         use ::ndata::dataobject::DataObject;
