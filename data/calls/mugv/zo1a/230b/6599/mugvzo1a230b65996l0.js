@@ -22,8 +22,12 @@ var HANDOFF_MS = 15000;
 var CALLS_V = 6;
 // Calls 7: AI notes. This page says 7 in its hi. Notes need 7 on every leg, because a page
 // that can't show "Notes on" must never be in a call that is being noted.
-var MY_V = 7, NOTES_V = 7;
+var MY_V = 8, NOTES_V = 7;
 var NOTES_ASK_MS = 60000; // a notes request nobody answers counts as no
+// Calls 8: recording. Every page in a recorded call must show the REC label, so recording
+// needs 8 on every leg; an older page in the call means no recording.
+var REC_V = 8;
+var REC_ASK_MS = 60000; // a recording request nobody answers counts as no
 var HI_WAIT_MS = 3000;     // an Answer clicked on another Newbound page (calls.ring) waits this long for us
 // The ring banner on other pages opens this tab by name, so a Calls tab it
 // opened before is reused rather than a new one each time. Only a top-level
@@ -61,7 +65,10 @@ var P = {
   cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9a4.75 4.75 0 0 1-.5 9.5Z"/>',
   pause: '<path d="M9 5v14M15 5v14"/>',
   play: '<path d="M7 4.5v15l12-7.5Z"/>',
-  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>'
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  // recording (Calls 8)
+  rec: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/>',
+  file: '<path d="M4 7.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19V9a1.5 1.5 0 0 0-1.5-1.5h-7L9.5 5h-4A1.5 1.5 0 0 0 4 6.5Z"/>'
 };
 function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'; }
 
@@ -214,7 +221,7 @@ function renderMain(){
     h += '<div class="cl-h'+(x.result == 'missed' ? ' missed' : '')+'">'+ic(x.dir == 'out' ? 'out' : 'in')
       + '<span class="cl-h-what">'+esc(histLine(x))+'</span><span class="cl-h-when">'+esc(day(x.start)+' '+clock(x.start))+'</span>'
       + (x.chat && x.chat.length ? '<button class="cl-h-chat" data-chat="'+i+'">View chat ('+x.chat.length+')</button>' : '')
-      + '</div>';
+      + '</div>' + recHistRows(x);
   });
   h += '</div></div></div></div>';
   main.innerHTML = h;
@@ -282,7 +289,9 @@ function newCall(o){
            // failed: people who couldn't join (id -> {name, text}), for Try again in People
            failed: {},
            // Calls 7 AI notes: who takes them ('me' or a peer id), and the Notes panel
-           notes: notesBlank(), notesOpen: false };
+           notes: notesBlank(), notesOpen: false,
+           // Calls 8 recording: who records ('me' or a peer id), and what
+           rec: recBlank() };
   newLeg(c, { peer: o.peer, name: c.name, id: c.id, dir: o.dir });
   // The main leg's connection, as one-to-one code (and the tests) read it: c.pc, c.remote, c.peerV ...
   LEG_FIELDS.forEach(function(k){
@@ -403,6 +412,7 @@ function onCtl(c, L, data){
     clearTimeout(L.timers.hi); delete L.timers.hi;
     if (L.peerV !== v) { L.peerV = v; renderCall(); }
     if (v >= NOTES_V) notesCheckLegs(c);
+    recCheckLegs(c);
     if (L.negPending) negotiate(c, L);
     // ctl opens a moment after the connection: who is in the room goes out now.
     if (c.room && v >= CALLS_V) ctlSend(L, roomMsg(c));
@@ -415,6 +425,7 @@ function onCtl(c, L, data){
   if (m.t == 'room') onRoomMsg(c, L, m);
   if (m.t == 'relay') onRelay(c, L, m);
   if (m.t == 'notes') onNotesMsg(c, L, m);
+  if (m.t == 'rec') onRecMsg(c, L, m);
 }
 
 // ---- AI notes (Calls 7)
@@ -585,6 +596,400 @@ function renderNotes(){
     + '<p class="cl-text">Everyone sees “'+(paused ? 'Notes paused' : 'Notes on')+'” at the top of their call. The notes are written when the call ends.</p></div>';
   box.innerHTML = h;
   var ls = q('.cl-nlines'); if (ls) ls.scrollTop = ls.scrollHeight;
+}
+
+// ---- recording (Calls 8)
+// The recorder's page makes the file and sends it to its own Newbound in pieces
+// (rec_start, rec_chunk, rec_stop); nothing goes to anyone else. Everyone is asked
+// first (D2): it starts when all allow, one "no" stops it, and someone who joins
+// later is asked on arrival (Allow, or Leave). Every page shows the REC label while
+// it runs, and only the recorder can stop it. Messages: {t:'rec', ...} on ctl.
+S.recMode = store('rec_mode') || 'av';
+var REC_MODES = [['av', 'Audio + video', 'The call as you see it, everyone in it'], ['a', 'Audio only', 'A small file. Good for meetings'], ['v', 'Video only', 'Pictures without sound']];
+function recBlank(){ return { st: 'off', by: '', mode: 'av', yes: {}, wait: {}, t0: 0, file: '' }; }
+function recModeOK(m){ return m == 'a' || m == 'v' ? m : 'av'; }
+function recModeWords(m){ return m == 'a' ? 'Audio only' : m == 'v' ? 'Video only' : 'Audio and video'; }
+function recLegs(c){ return legList(c).filter(function(L){ return L.start; }); }
+// Someone connected whose Calls can't show the REC label (older than 8, or no ctl at all).
+function recOld(c){ return recLegs(c).filter(function(L){ return L.peerV != null && L.peerV < REC_V; })[0] || null; }
+function recMine(c){ return !!c && c.rec.by == 'me'; }
+function recOn(c){ return !!c && c.rec.st == 'on'; }
+// Asking, or everyone said yes and the file is being made.
+function recAsking(c){ return !!c && (c.rec.st == 'asking' || c.rec.st == 'starting'); }
+function recByName(c){ var L = c.legs[c.rec.by]; return L ? L.name : 'Someone'; }
+function recState(c){ return { t: 'rec', on: recOn(c), mode: c.rec.mode }; }
+function recSendAll(c, m){ recLegs(c).forEach(function(L){ ctlSend(L, m); }); }
+// The history row a recording belongs to: the room's in a group call, else the call's.
+function recRowId(c){ return c.room || c.id; }
+// The recorder presses Ask everyone.
+function recAsk(c){
+  var ls = recLegs(c);
+  if (!ls.length || c.rec.st != 'off' || c.phase != 'live') return;
+  if (recOld(c)) { S.modal = 'recold'; renderModal(); return; }
+  recWarm();
+  c.rec = recBlank(); c.rec.st = 'asking'; c.rec.by = 'me'; c.rec.mode = recModeOK(S.recMode);
+  ls.forEach(function(L){ c.rec.wait[L.peer] = 1; ctlSend(L, { t: 'rec', ask: true, mode: c.rec.mode }); });
+  clearTimeout(c.timers.recAsk);
+  c.timers.recAsk = setTimeout(function(){
+    if (S.call !== c || c.rec.st != 'asking') return;
+    var who = Object.keys(c.rec.wait).map(function(p){ return c.legs[p] ? c.legs[p].name : ''; }).filter(Boolean);
+    recOff(c, (who.length ? who.join(' and ') : 'Someone')+' didn’t answer, so the call isn’t being recorded.');
+  }, REC_ASK_MS);
+  renderCall();
+}
+// Everyone allowed it: make the file.
+function recMaybeStart(c){
+  if (!recMine(c) || c.rec.st != 'asking' || Object.keys(c.rec.wait).length) return;
+  clearTimeout(c.timers.recAsk);
+  c.rec.st = 'starting';
+  recBegin(c, function(err, file){
+    // Stopped or ended while the file was being made: close it again.
+    if (S.call !== c || !recMine(c) || c.rec.st != 'starting') { if (file) send_rec_stop(file, function(){}); return; }
+    if (err) { recOff(c, 'Couldn’t start recording: '+err); return; }
+    c.rec.st = 'on'; c.rec.t0 = Date.now(); c.rec.file = file;
+    recSendAll(c, recState(c));
+    showNote(c, 'Everyone allowed it. Recording.');
+  });
+  renderCall();
+}
+// Recording ends here. When it's mine, the file is closed and everyone is told.
+function recOff(c, why){
+  var mine = recMine(c), was = c.rec.st;
+  clearTimeout(c.timers.recAsk);
+  if (mine && was == 'on') recEnd(c);
+  if (mine && was != 'off') recSendAll(c, { t: 'rec', on: false });
+  c.rec = recBlank();
+  if (S.modal == 'rec' || S.modal == 'recold') { S.modal = null; renderModal(); }
+  if (why) showNote(c, why); else renderCall();
+}
+function recStop(c){
+  var secs = c.rec.t0 ? (Date.now() - c.rec.t0) / 1000 : 0;
+  recOff(c, 'Recording saved: '+dur(secs)+' · on this device · in Calls’ history.');
+}
+// While I record: ask anyone who joins, and stop if someone's Calls can't show the label.
+function recCheckLegs(c){
+  if (!recMine(c) || c.rec.st == 'off') return;
+  var old = recOld(c);
+  if (old) { recOff(c, recOn(c) ? 'Recording stopped: '+old.name+'’s Calls is older and can’t show the REC label. What was recorded is saved.' : 'Recording isn’t possible in this call: '+old.name+'’s Calls is older.'); return; }
+  if (!recOn(c)) return;
+  recLegs(c).forEach(function(L){
+    if (L.peerV >= REC_V && !c.rec.yes[L.peer] && !c.rec.wait[L.peer]) { c.rec.wait[L.peer] = 1; ctlSend(L, { t: 'rec', ask: true, late: true, mode: c.rec.mode }); }
+  });
+}
+function onRecMsg(c, L, m){
+  if (m.ask === true) {
+    // Someone wants to record, or I joined a call they record.
+    if (c.rec.st != 'off' && c.rec.by != L.peer) { ctlSend(L, { t: 'rec', answer: 'busy' }); return; }
+    c.rec = recBlank(); c.rec.st = m.late === true ? 'on' : 'asking'; c.rec.by = L.peer; c.rec.mode = recModeOK(m.mode);
+    if (m.late === true) c.rec.t0 = Date.now();
+    if ((S.settings.rec_always || []).indexOf(L.peer) >= 0) { ctlSend(L, { t: 'rec', answer: 'yes' }); renderCall(); return; }
+    S.recAsk = { peer: L.peer, name: L.name, mode: c.rec.mode, late: m.late === true };
+    renderModal(); renderCall(); return;
+  }
+  if (typeof m.answer == 'string' && recMine(c)) {
+    if (!c.rec.wait[L.peer]) return;
+    delete c.rec.wait[L.peer];
+    if (m.answer == 'yes') c.rec.yes[L.peer] = 1;
+    else if (c.rec.st == 'asking') { recOff(c, m.answer == 'busy' ? 'Someone else is already recording this call.' : L.name+' said no, so the call isn’t being recorded.'); return; }
+    else return; // a late joiner who doesn't allow it leaves the call
+    if (c.rec.st == 'asking') { recMaybeStart(c); renderCall(); return; }
+    if (recOn(c)) ctlSend(L, recState(c));
+    renderCall(); return;
+  }
+  if (typeof m.on == 'boolean' && c.rec.by == L.peer) {
+    if (!m.on) {
+      var was = recOn(c);
+      c.rec = recBlank();
+      if (S.recAsk && S.recAsk.peer == L.peer) { S.recAsk = null; renderModal(); }
+      if (was) showNote(c, L.name+' stopped recording.'); else renderCall();
+      return;
+    }
+    if (!recOn(c)) { c.rec.st = 'on'; c.rec.t0 = Date.now(); }
+    if (m.mode) c.rec.mode = recModeOK(m.mode);
+    renderCall();
+  }
+}
+// My answer to a recording request.
+function recAnswer(yes){
+  var a = S.recAsk, c = S.call, box = q('[data-rec-always]'), always = !!(box && box.checked);
+  S.recAsk = null; renderModal();
+  if (!a || !c || !c.legs[a.peer]) return;
+  var L = c.legs[a.peer];
+  if (yes && always) send_rec_always(a.peer, true, function(r){ if (ok(r) && r.data) S.settings = r.data; });
+  if (!yes && a.late) { ctlSend(L, { t: 'rec', answer: 'leave' }); hangup(); return; }
+  ctlSend(L, { t: 'rec', answer: yes ? 'yes' : 'no' });
+  if (!yes) c.rec = recBlank();
+  renderCall();
+}
+// The file itself: a MediaRecorder type, the server's rec_start and rec_stop.
+function recMime(mode){
+  var list = mode == 'a' ? ['audio/webm;codecs=opus', 'audio/mp4'] : mode == 'v' ? ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
+    : ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return list[0];
+  return list.filter(function(t){ return MediaRecorder.isTypeSupported(t); })[0] || '';
+}
+// The file (C10). Sound: WebAudio mixes my microphone and the sound of everyone who
+// allowed it into one track. Their <audio> and <video> elements stay attached: Chrome
+// feeds WebAudio silence from a remote track that isn't. Picture: a 1280x720 canvas
+// (the shared screen big, else everyone in a grid, with names), redrawn by a timer in
+// a Worker, because a hidden tab runs page timers at most once a second. Someone who
+// hasn't allowed it yet (a newcomer) is left out of both. MediaRecorder cuts a piece
+// every REC_SLICE_MS; each goes to this device's Newbound in order (rec_chunk), split
+// at REC_PIECE. A tab that crashes keeps every piece it sent.
+var REC_W = 1280, REC_H = 720, REC_FPS = 15, REC_SLICE_MS = 5000, REC_PIECE = 2 * 1024 * 1024;
+function recModeLabel(m){ var x = REC_MODES.filter(function(r){ return r[0] == m; })[0]; return x ? x[1] : REC_MODES[0][1]; }
+function fmtBytes(b){ b = +b || 0; return b < 1048576 ? Math.max(1, Math.round(b / 1024))+' KB' : b < 1073741824 ? (b / 1048576).toFixed(b < 10485760 ? 1 : 0)+' MB' : (b / 1073741824).toFixed(1)+' GB'; }
+function recHref(f){ return '../calls/rec_get?file='+encodeURIComponent(f); }
+// The AudioContext starts on the click (Ask everyone), when the browser lets sound start.
+function recWarm(){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!S.recCtx && AC) S.recCtx = new AC();
+    if (S.recCtx && S.recCtx.state == 'suspended') S.recCtx.resume();
+  } catch (e) {}
+}
+function recBegin(c, done){
+  var mime = recMime(c.rec.mode);
+  if (!mime || !window.MediaRecorder) return done('this browser can’t record.');
+  recAfter(c, function(){ send_rec_start(recRowId(c), c.rec.mode, mime, function(r){
+    if (!ok(r) || !r.data || !r.data.file) return done((r && r.msg) || 'Calls didn’t answer.');
+    var file = r.data.file;
+    if (S.call !== c || c.rec.st != 'starting') return done(null, file); // stopped meanwhile: closed again
+    try { c.recorder = recMake(c, file, mime); }
+    catch (e) { send_rec_stop(file, function(){}); return done(e && e.message ? e.message : 'the recorder didn’t start.'); }
+    done(null, file);
+  }); });
+}
+// Runs fn once the call's last recording is closed on the server (its last pieces can
+// still be going up after Stop), or after 20 s at most.
+function recAfter(c, fn){
+  if (!c.recWait) return fn();
+  var done = false, go = function(){ if (!done) { done = true; fn(); } };
+  c.recWait.push(go);
+  setTimeout(go, 20000);
+}
+// The colours and font of the page, for the canvas (the app.tokens values).
+function recLook(){
+  var cs = getComputedStyle(q('.cl-call') || ME), v = function(n){ return cs.getPropertyValue(n).trim(); };
+  var k = { ground: v('--ground'), panel: v('--panel'), text: v('--text'), dim: v('--text-dim'), sans: v('--sans') || 'sans-serif', av: [], avt: [] };
+  for (var i = 1; i <= 8; i++) { k.av[i] = v('--avatar-'+i); k.avt[i] = v('--avatar-'+i+'-text'); }
+  return k;
+}
+function recMake(c, file, mime){
+  var mode = c.rec.mode, tracks = [];
+  var r = { c: c, file: file, mode: mode, seq: 0, queue: [], busy: false, tries: 0, bytes: 0, frames: 0, t0: Date.now(), srcs: {}, vids: {} };
+  if (mode != 'a') {
+    r.canvas = document.createElement('canvas'); r.canvas.width = REC_W; r.canvas.height = REC_H;
+    r.g = r.canvas.getContext('2d');
+    r.vt = r.canvas.captureStream(0).getVideoTracks()[0];
+    tracks.push(r.vt);
+    // The videos the canvas draws from: rendered (1 px, see-through), so they keep playing.
+    r.box = document.createElement('div'); r.box.className = 'cl-recsrc'; r.box.setAttribute('aria-hidden', 'true');
+    (q('.cl-call') || ME).appendChild(r.box);
+    r.look = recLook();
+    r.url = URL.createObjectURL(new Blob(['var t=0;onmessage=function(e){clearInterval(t);if(e.data>0)t=setInterval(function(){postMessage(0);},e.data);};'], { type: 'text/javascript' }));
+    r.worker = new Worker(r.url);
+    r.worker.onmessage = function(){ recDraw(r); };
+  }
+  if (mode != 'v') {
+    recWarm();
+    if (!S.recCtx) throw new Error('this browser can’t mix the sound.');
+    r.dest = S.recCtx.createMediaStreamDestination();
+    tracks.push(r.dest.stream.getAudioTracks()[0]);
+    recMix(r);
+    r.mixTimer = setInterval(function(){ recMix(r); }, 1000);
+  }
+  var opts = { mimeType: mime, audioBitsPerSecond: 128000 };
+  if (mode != 'a') opts.videoBitsPerSecond = 2500000;
+  r.mr = new MediaRecorder(new MediaStream(tracks), opts);
+  r.mr.ondataavailable = function(e){ recPiece(r, e.data); };
+  r.mr.onstop = function(){ r.stopped = true; recPump(r); };
+  r.mr.onerror = function(){ recLost(r, 'Recording stopped: the browser’s recorder failed. What was recorded is saved.'); };
+  if (r.worker) { recDraw(r); r.worker.postMessage(Math.round(1000 / REC_FPS)); }
+  r.mr.start(REC_SLICE_MS);
+  return r;
+}
+// Who is in the picture and the sound: me, and everyone who allowed it.
+function recPeople(c){
+  var hasCam = c.stream && c.stream.getVideoTracks().length;
+  var out = [{ key: 'me', name: S.myName || 'You', stream: c.stream, cam: !!(hasCam && c.cam), av: avatarOf(S.me) }];
+  recLegs(c).forEach(function(L){ if (c.rec.yes[L.peer]) out.push({ key: L.peer, name: L.name, stream: L.remote, cam: legVideoOn(L), av: avatarOf(L.peer) }); });
+  return out;
+}
+function recScreen(c){
+  if (c.share == 'me' && c.screen) return c.screen;
+  var s = theirScreen(c);
+  return s && c.rec.yes[c.share] ? s : null;
+}
+function recMix(r){
+  var c = r.c, ctx = S.recCtx, want = {};
+  if (!ctx || !r.dest || r.halted) return;
+  if (ctx.state == 'suspended') ctx.resume();
+  var add = function(t){
+    if (!t || t.readyState != 'live') return;
+    want[t.id] = 1;
+    if (!r.srcs[t.id]) { try { var n = ctx.createMediaStreamSource(new MediaStream([t])); n.connect(r.dest); r.srcs[t.id] = n; } catch (e) {} }
+  };
+  if (c.stream) c.stream.getAudioTracks().forEach(add);
+  recLegs(c).forEach(function(L){ if (c.rec.yes[L.peer] && L.remote) L.remote.getAudioTracks().forEach(add); });
+  for (var id in r.srcs) if (!want[id]) { try { r.srcs[id].disconnect(); } catch (e) {} delete r.srcs[id]; }
+}
+function recVideo(r, s){
+  if (!s || !s.getVideoTracks().length) return null;
+  var v = r.vids[s.id];
+  if (!v) {
+    v = document.createElement('video'); v.muted = true; v.autoplay = true; v.playsInline = true; v.srcObject = s;
+    r.box.appendChild(v); r.vids[s.id] = v;
+    var p = v.play(); if (p && p.catch) p.catch(function(){});
+  }
+  v.used = true;
+  return v.readyState >= 2 && v.videoWidth ? v : null;
+}
+function recBox(g, x, y, w, h, rad){ g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, rad); else g.rect(x, y, w, h); }
+function recFit(g, v, x, y, w, h, cover){
+  var s = cover ? Math.max(w / v.videoWidth, h / v.videoHeight) : Math.min(w / v.videoWidth, h / v.videoHeight);
+  var dw = v.videoWidth * s, dh = v.videoHeight * s;
+  g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+function recTile(r, p, x, y, w, h){
+  var g = r.g, k = r.look, v = p.cam ? recVideo(r, p.stream) : null;
+  g.save(); recBox(g, x, y, w, h, 10); g.fillStyle = k.panel; g.fill(); g.clip();
+  if (v) recFit(g, v, x, y, w, h, true);
+  else {
+    var rad = Math.round(Math.min(w, h) * 0.18);
+    g.fillStyle = k.av[p.av] || k.dim; g.beginPath(); g.arc(x + w / 2, y + h / 2, rad, 0, Math.PI * 2); g.fill();
+    g.fillStyle = k.avt[p.av] || k.text; g.font = '500 '+rad+'px '+k.sans; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(initial(p.name), x + w / 2, y + h / 2);
+  }
+  var fs = h > 240 ? 20 : 14, ch = fs + 12;
+  g.font = '500 '+fs+'px '+k.sans; g.textAlign = 'left'; g.textBaseline = 'middle';
+  var tw = Math.min(g.measureText(p.name).width, w - 32);
+  recBox(g, x + 8, y + h - ch - 8, tw + 16, ch, ch / 2); g.fillStyle = k.ground; g.fill();
+  g.fillStyle = k.text; g.fillText(p.name, x + 16, y + h - 8 - ch / 2, w - 32);
+  g.restore();
+}
+function recDraw(r){
+  var c = r.c, g = r.g, pad = 8;
+  if (!g || r.halted) return;
+  for (var id in r.vids) r.vids[id].used = false;
+  g.fillStyle = r.look.ground; g.fillRect(0, 0, REC_W, REC_H);
+  var ppl = recPeople(c), scr = recScreen(c);
+  if (scr) {
+    // The screen big; the cameras in a strip on the right.
+    var sw = 240, th = Math.round(sw * 9 / 16), sv = recVideo(r, scr);
+    if (sv) recFit(g, sv, pad, pad, REC_W - sw - pad * 3, REC_H - pad * 2, false);
+    ppl.slice(0, Math.floor((REC_H - pad) / (th + pad))).forEach(function(p, i){ recTile(r, p, REC_W - sw - pad, pad + i * (th + pad), sw, th); });
+  } else {
+    var n = ppl.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
+    var tw = Math.min((REC_W - pad * (cols + 1)) / cols, ((REC_H - pad * (rows + 1)) / rows) * 16 / 9), th2 = tw * 9 / 16;
+    var y0 = (REC_H - (th2 * rows + pad * (rows - 1))) / 2;
+    ppl.forEach(function(p, i){
+      var row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), x0 = (REC_W - (tw * inRow + pad * (inRow - 1))) / 2;
+      recTile(r, p, x0 + (i % cols) * (tw + pad), y0 + row * (th2 + pad), tw, th2);
+    });
+  }
+  for (var id2 in r.vids) if (!r.vids[id2].used) { r.vids[id2].srcObject = null; r.vids[id2].remove(); delete r.vids[id2]; }
+  r.frames++;
+  if (r.vt && r.vt.requestFrame) r.vt.requestFrame();
+}
+function recPiece(r, blob){
+  if (!blob || !blob.size || r.closed) return;
+  var at = Date.now();
+  for (var o = 0; o < blob.size; o += REC_PIECE) r.queue.push({ blob: blob.slice(o, o + REC_PIECE), at: at });
+  recPump(r);
+}
+// One piece at a time, in order. A failed upload is sent again (the server lets the same piece through once).
+function recPump(r){
+  if (r.busy) return;
+  if (r.closed) r.queue = [];
+  if (!r.queue.length) { if (r.stopped) recFinish(r); return; }
+  r.busy = true;
+  var p = r.queue[0], fd = new FormData();
+  fd.append('file', r.file); fd.append('seq', String(r.seq)); fd.append('at', String(p.at)); fd.append('data', p.blob, 'piece');
+  fetch('../calls/rec_chunk', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function(x){ return x.json(); }).then(function(j){
+    r.busy = false;
+    if (!ok(j)) { recLost(r, 'Recording stopped: '+((j && j.msg) || 'Calls refused a piece')+'. What was recorded is saved.'); return; }
+    r.queue.shift(); r.seq++; r.tries = 0;
+    if (j.data && j.data.bytes) r.bytes = j.data.bytes;
+    if (j.data && j.data.stopped == 'disk') { recLost(r, 'Recording stopped: this device’s disk is almost full. What was recorded is saved.'); return; }
+    recPump(r);
+  }).catch(function(){
+    r.busy = false;
+    if (++r.tries > 5) { recLost(r, 'Recording stopped: this device’s Newbound didn’t answer. What was recorded is saved.'); return; }
+    setTimeout(function(){ recPump(r); }, 1000 * r.tries);
+  });
+}
+// Stop the recorder. The pieces still queued go up, then rec_stop closes the file.
+function recHalt(r){
+  if (r.halted) return;
+  r.halted = true; r.secs = Math.round((Date.now() - r.t0) / 1000);
+  if (r.worker) { r.worker.terminate(); r.worker = null; }
+  clearInterval(r.mixTimer);
+  try { if (r.mr && r.mr.state != 'inactive') { r.mr.stop(); return; } } catch (e) {}
+  r.stopped = true; recPump(r);
+}
+// Something went wrong while recording (the disk, the server, the recorder): stop, keep what's saved.
+function recLost(r, why){
+  r.closed = true;
+  if (S.call === r.c && r.c.recorder === r && recMine(r.c)) recOff(r.c, why);
+  else recHalt(r);
+}
+function recFinish(r){
+  if (r.finished) return;
+  r.finished = true;
+  for (var id in r.srcs) { try { r.srcs[id].disconnect(); } catch (e) {} }
+  for (var v in r.vids) r.vids[v].srcObject = null;
+  r.srcs = {}; r.vids = {};
+  if (r.box) r.box.remove();
+  if (r.vt) r.vt.stop();
+  if (r.url) URL.revokeObjectURL(r.url);
+  send_rec_stop(r.file, function(x){
+    var c = r.c, s = c.recSaved;
+    var w = c.recWait || []; c.recWait = null;
+    w.forEach(function(f){ f(); });
+    if (s && s.file == r.file) { s.saving = false; s.bytes = ok(x) && x.data ? x.data.bytes : r.bytes; }
+    if (S.call === c && c.phase == 'ended') renderCall();
+    if (S.sel) loadHistory();
+  });
+}
+function recEnd(c){
+  var r = c.recorder;
+  c.recorder = null;
+  if (!r) { if (c.rec.file) send_rec_stop(c.rec.file, function(){ if (S.sel) loadHistory(); }); return; }
+  if (!r.finished) c.recWait = c.recWait || [];
+  recHalt(r);
+  c.recSaved = { file: r.file, mode: r.mode, secs: r.secs, bytes: r.bytes, saving: true };
+}
+// The end card's row: the recording made in this call.
+function recEndRow(c){
+  var s = c.recSaved;
+  if (!s) return '';
+  return '<div class="cl-endi">'+ic('rec')+'<span class="t"><b>'+(s.saving ? 'Saving the recording…' : 'Recording saved')+'</b><span>'+esc(recModeLabel(s.mode))+' · '+durWords(s.secs || 0)+(s.saving ? '' : ' · '+fmtBytes(s.bytes))+' · on this device</span></span>'
+    + (s.saving ? '' : '<a class="cl-btn" href="'+recHref(s.file)+'" download>'+ic('file')+'Open</a>')+'</div>';
+}
+// A call's recordings in its history: Open (a download) and Delete, with a confirm in the row.
+function recHistRows(x){
+  return (Array.isArray(x.recordings) ? x.recordings : []).map(function(r){
+    var f = String(r.file || '');
+    if (S.recDel == f) return '<div class="cl-hrec del">'+ic('rec')+'<span class="cl-hrec-what">Delete this recording? It can’t be undone.</span>'
+      + '<span class="cl-hrec-acts"><button class="cl-btn quiet" data-act="recdelno">Cancel</button><button class="cl-btn danger" data-act="recdelyes" data-file="'+esc(f)+'">Delete</button></span></div>';
+    return '<div class="cl-hrec">'+ic('rec')+'<span class="cl-hrec-what">Recording · '+esc(recModeLabel(r.mode))+' · '+durWords(r.dur || 0)+' · '+fmtBytes(r.bytes)+'</span>'
+      + '<span class="cl-hrec-acts"><a class="cl-btn" href="'+recHref(f)+'" download>'+ic('file')+'Open</a><button class="cl-btn quiet" data-act="recdel" data-file="'+esc(f)+'" aria-label="Delete this recording">Delete</button></span></div>';
+  }).join('');
+}
+function recPill(c){
+  var r = c.rec;
+  if (recAsking(c) && recMine(c)) return '<span class="cl-pill cl-pill-wait cl-pill-recwait">Asking to record · '+Object.keys(r.yes).length+' of '+(Object.keys(r.yes).length + Object.keys(r.wait).length)+' allowed</span>';
+  if (!recOn(c)) return '';
+  if (recMine(c)) return '<button class="cl-pill cl-pill-rec" data-act="recstop" title="Stop recording">REC <span class="cl-rectime">'+dur((Date.now() - r.t0) / 1000)+'</span></button>';
+  return '<span class="cl-pill cl-pill-rec" title="'+esc(recByName(c))+' is recording this call">'+esc(recByName(c))+' is recording</span>';
+}
+function recButton(c){
+  var r = c.rec, mine = recMine(c), theirs = r.st != 'off' && !mine, on = mine && recOn(c), live = c.phase == 'live' && recLegs(c).length > 0, old = recOld(c);
+  var title = theirs ? recByName(c)+' is already recording' : mine && !on ? 'Asking everyone' : on ? 'Stop recording'
+    : old ? old.name+'’s Calls is older. Ask them to update.' : !live ? 'Record this call (once the call is connected)' : 'Record this call';
+  var pressed = on || S.modal == 'rec';
+  return '<div class="cl-rbw"><button class="cl-rb'+(on ? ' recon' : S.modal == 'rec' ? ' on' : '')+'" data-act="rec" aria-pressed="'+pressed+'" title="'+esc(title)+'"'+(theirs || !live || (mine && !on) ? ' disabled' : '')+'>'+ic('rec')+'</button>'+(on ? 'Stop rec' : 'Record')+'</div>';
 }
 
 // ---- share screen (Calls 6): one sharer at a time
@@ -966,6 +1371,8 @@ function dropPerson(c, L){
   if (!c.legs[L.peer]) return;
   if (c.notes.by == L.peer && c.notes.st != 'off') { c.notes = notesBlank(); if (S.notesAsk && S.notesAsk.peer == L.peer) { S.notesAsk = null; renderModal(); } showNote(c, L.name+' left, so the notes stopped.'); }
   if (notesMine(c)) { delete c.notes.wait[L.peer]; delete c.notes.yes[L.peer]; }
+  if (c.rec.by == L.peer && c.rec.st != 'off') { var recWas = recOn(c); c.rec = recBlank(); if (S.recAsk && S.recAsk.peer == L.peer) { S.recAsk = null; renderModal(); } if (recWas) showNote(c, L.name+' left, so the recording stopped. It’s saved on their device.'); }
+  if (recMine(c)) { delete c.rec.wait[L.peer]; delete c.rec.yes[L.peer]; if (legList(c).length > 2) recMaybeStart(c); }
   delete c.roster[L.peer];
   if (legList(c).length <= 1) {
     if (c.room) send_leave(c.room, 'hangup', function(){});
@@ -1250,6 +1657,7 @@ function renderSheet(){
     + (S.me ? row('people', 'people', 'People', peopleIn(c)+' in the call · add someone') : '')
     + row('chat', 'chat', 'Chat', c.unread ? 'New message' : '')
     + (canShare() ? row('share', c.share == 'me' ? 'stopshare' : 'present', c.share == 'me' ? 'Stop sharing' : 'Share screen', theirs ? sharerName(c)+' is sharing' : '', theirs || c.phase != 'live' || c.peerV == null) : '')
+    + row('rec', 'rec', recMine(c) && recOn(c) ? 'Stop recording' : 'Record', c.rec.st != 'off' && !recMine(c) ? recByName(c)+' is recording' : recMine(c) && !recOn(c) ? 'Asking everyone' : 'Saved on this device', (c.rec.st != 'off' && !recMine(c)) || (recMine(c) && !recOn(c)) || c.phase != 'live')
     + (S.notesCap ? row('notes', 'spark', 'Notes', notesMine(c) && notesRunning(c) ? (c.notes.st == 'paused' ? 'Paused' : 'On') : c.notes.st != 'off' ? notesByName(c)+' is taking notes' : 'Summary after the call', c.notes.st != 'off' && !notesMine(c) || c.phase != 'live') : '')
     + row('settings', 'gear', 'Devices', 'Microphone, camera, speaker')
     + '</div>';
@@ -1417,7 +1825,9 @@ function hangup(){
   endLocal(c, c.phase == 'calling' ? 'cancelled_by_me' : 'ended');
 }
 // Who is in this group call, as the page says to the server (`room`).
-function roomMembers(c){ return legList(c).map(function(L){ return { id: L.peer, name: L.name, v: L.peerV || 0 }; }); }
+// Someone being added isn't in the room until Newbound has rung them (their leg has an id): the 3 s heartbeat
+// must not list them before the invite, or the server refuses the invite as "Already in this call."
+function roomMembers(c){ return legList(c).filter(function(L){ return !(L.invitee && !L.id); }).map(function(L){ return { id: L.peer, name: L.name, v: L.peerV || 0 }; }); }
 // The main leg's person left a group call: another leg becomes the main one.
 function promoteMain(c, L){
   var next = legList(c).filter(function(x){ return x !== L; })[0];
@@ -1435,6 +1845,11 @@ function endLocal(c, reason, detail){
   if (c.phase == 'ended') return;
   if (S.notesAsk) { S.notesAsk = null; renderModal(); }
   clearTimeout(c.timers.notesAsk);
+  if (S.recAsk) { S.recAsk = null; renderModal(); }
+  clearTimeout(c.timers.recAsk);
+  if (recMine(c) && recOn(c)) recEnd(c);
+  else if (c.recorder) { recHalt(c.recorder); c.recorder = null; }
+  c.rec = recBlank();
   c.secs = c.start ? Math.round((Date.now() - c.start) / 1000) : 0;
   c.phase = 'ended'; c.reason = reason; c.detail = detail || '';
   clearTimers(c);
@@ -1579,6 +1994,7 @@ function renderCall(){
   renderGrid(c);
   renderSheet();
   notesCheckLegs(c);
+  recCheckLegs(c);
 }
 
 function renderTop(){
@@ -1590,6 +2006,7 @@ function renderTop(){
   top.innerHTML = '<span class="cl-cname">'+esc(grp ? groupTitle(c) : c.name)+(grp ? ' <span class="cl-cn">· '+peopleIn(c)+' people</span>' : '')+'</span>'
     + (!grp && c.remoteMic === false && c.phase != 'calling' ? '<span class="cl-rmute" title="'+esc(c.name)+' is muted" aria-label="'+esc(c.name)+' is muted">'+ic('micoff')+'</span>' : '')
     + '<span class="cl-ctime">'+t+'</span>'
+    + recPill(c)
     + notesPill(c)
     + (c.share == 'me' ? '<button class="cl-pill" data-act="share" title="Stop sharing your screen">'+ic('present')+'You’re sharing · Stop</button>'
       : c.share && c.share != 'me' && theirScreen(c) ? '<span class="cl-pill">'+ic('present')+esc(sharerName(c))+' is sharing</span>' : '')
@@ -1598,6 +2015,7 @@ function renderTop(){
     + (c.start ? '<span class="cl-bars q'+c.quality+'" title="Connection: '+(['poor','poor','fair','good'][c.quality])+'"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span>' : '');
   if (c.start && !c.timers.clock) c.timers.clock = setInterval(function(){
     var el = q('.cl-ctime'); if (el && S.call === c && c.phase != 'ended') el.textContent = dur((Date.now() - c.start) / 1000);
+    var rt = q('.cl-rectime'); if (rt && S.call === c && c.rec.t0) rt.textContent = dur((Date.now() - c.rec.t0) / 1000);
   }, 1000);
 }
 
@@ -1625,6 +2043,7 @@ function renderControls(){
   }
   ctl.innerHTML = mic + cam
     + (canShare() ? shareButton(c) : '')
+    + recButton(c)
     + (S.me ? '<div class="cl-rbw"><button class="cl-rb'+(c.peopleOpen ? ' on' : '')+'" data-act="people" aria-pressed="'+c.peopleOpen+'" title="People: who is in the call, and add someone">'+ic('people')+'<span class="n">'+peopleIn(c)+'</span></button>People</div>' : '')
     + '<div class="cl-rbw"><button class="cl-rb'+(c.chatOpen ? ' on' : '')+'" data-act="chat" aria-pressed="'+c.chatOpen+'" title="Chat">'+ic('chat')+dot+'</button>Chat</div>'
     + notesButton(c)
@@ -1676,6 +2095,7 @@ function endCard(c){
     default: title = 'The call didn’t go through'; text = esc(c.detail || 'Something went wrong.');
   }
   return '<div class="cl-endcard"><div class="cl-ava" style="'+avStyle(c.peer)+'" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
+    + recEndRow(c)
     + '<div class="cl-actions"><button class="cl-btn" data-act="closecall">Close</button>'
     + (again ? '<button class="cl-btn primary" data-act="again">'+ic(c.kind == 'video' ? 'video' : 'phone')+'Call again</button>' : '') + '</div></div>';
 }
@@ -1707,7 +2127,8 @@ function placePop(){
   top = Math.max(box.top + gap, Math.min(top, box.bottom - h - gap));
   pop.style.left = (left - box.left)+'px'; pop.style.top = (top - box.top)+'px';
 }
-var NOTES_POPS = ['notes', 'notesinfo', 'notesold'];
+// The popovers that open on a call button (AI notes, Calls 7; recording, Calls 8).
+var NOTES_POPS = ['notes', 'notesinfo', 'notesold', 'rec', 'recold'];
 function renderModal(){
   var root = q('.cl-modalroot'), h = '';
   if (S.incoming) {
@@ -1732,6 +2153,21 @@ function renderModal(){
       + '<label class="cl-check"><input type="checkbox" data-notes-always>Always allow '+nn+'</label>'
       + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="'+(na.late ? 'notesleave' : 'notesdeny')+'">'+(na.late ? 'Leave call' : 'Don’t allow')+'</button><button class="cl-btn primary" data-act="notesallow">Allow</button></div></div></div></div>';
   }
+  else if (S.recAsk) {
+    var ra = S.recAsk, rn = esc(ra.name);
+    h = '<div class="cl-backdrop"><div class="cl-modal cl-askbox" role="alertdialog" aria-modal="true" aria-label="'+rn+(ra.late ? ' is recording this call' : ' wants to record this call')+'">'
+      + '<div class="cl-dh"><span class="cl-ava" style="'+avStyle(ra.peer)+'" aria-hidden="true"><span>'+esc(initial(ra.name))+'</span></span><h2>'+(ra.late ? rn+' is recording this call' : rn+' wants to record this call')+'</h2></div>'
+      + '<div class="cl-db"><p class="cl-text"><b>'+recModeWords(ra.mode)+'.</b> The recording is saved on '+rn+'’s device only.</p>'
+      + '<p class="cl-text">You’ll see a red REC label for as long as it runs. '+(ra.late ? 'To join without being recorded, leave the call.' : 'You can leave the call at any time.')+'</p>'
+      + '<label class="cl-check"><input type="checkbox" data-rec-always>Always allow '+rn+'</label>'
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="'+(ra.late ? 'recleave' : 'recdeny')+'">'+(ra.late ? 'Leave call' : 'Don’t allow')+'</button><button class="cl-btn primary" data-act="recallow">Allow</button></div></div></div></div>';
+  }
+  else if (S.modal == 'rec') h = popover('Record this call', '<div class="cl-ropts" role="radiogroup" aria-label="What to record">'
+      + REC_MODES.map(function(m){ return '<label class="cl-ropt"><input type="radio" name="recmode-'+me.UUID+'" data-recmode value="'+m[0]+'"'+(recModeOK(S.recMode) == m[0] ? ' checked' : '')+'><span><span class="t">'+m[1]+'</span><span class="s">'+m[2]+'</span></span></label>'; }).join('')
+      + '</div><p class="cl-text">Saved on this device only, in Calls’ history. Everyone in the call is asked first; it starts when they all allow.</p>'
+      + '<div class="cl-actions cl-end"><button class="cl-btn quiet" data-act="closemodal">Cancel</button><button class="cl-btn primary" data-act="recask">Ask everyone</button></div>');
+  else if (S.modal == 'recold' && S.call) h = popover('Recording isn’t possible in this call', '<p class="cl-text">'+esc((recOld(S.call) || { name: 'Someone' }).name)+'’s Calls is older and can’t show that the call is being recorded. Ask them to update Calls.</p>'
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">OK</button></div>');
   else if (S.modal == 'notes') h = popover('Take notes with AI', '<p class="cl-text">Writes a summary, decisions, next steps and details, with who said what. You read them first, then choose who gets them.</p>'
       + notesWhere(S.notesCap && S.notesCap.model, 'this device')
       + '<p class="cl-text">Everyone in the call is asked first. Notes start when all say yes, and anyone can stop them.</p>'
@@ -1759,6 +2195,8 @@ function renderModal(){
   if (S.modal == 'devices' || S.modal == 'about' || NOTES_POPS.indexOf(S.modal) >= 0) placePop();
   if (S.clearing && S.modal == 'settings') { var ci = q('.cl-confirm input'); if (ci) { ci.value = S.clearing.typed || ''; ci.focus(); } return; }
   if (S.notesAsk) { var nb = root.querySelector('.cl-askbox [data-act="notesallow"]'); if (nb) nb.focus(); return; }
+  if (S.recAsk) { var rb = root.querySelector('.cl-askbox [data-act="recallow"]'); if (rb) rb.focus(); return; }
+  if (S.modal == 'rec') { var ro = root.querySelector('.cl-pop input[data-recmode]:checked'); if (ro) { ro.focus(); return; } }
   var f = root.querySelector('.cl-modal button.primary, .cl-drawer [data-act="closemodal"], .cl-pop [data-act="closemodal"], .cl-modal button');
   if (f) f.focus();
 }
@@ -1773,7 +2211,7 @@ function devFields(){
 function devicesHtml(){ return devFields(); }
 function settingsHtml(){
   var clearing = S.clearing
-    ? '<div class="cl-confirm" role="group" aria-label="Clear call history"><p class="cl-text">This deletes every call and saved chat on this device, for every peer. It can’t be undone. Type <b>clear</b> to confirm.</p>'
+    ? '<div class="cl-confirm" role="group" aria-label="Clear call history"><p class="cl-text">This deletes every call and saved chat on this device, for every peer. Calls with a recording stay until you delete the recording. It can’t be undone. Type <b>clear</b> to confirm.</p>'
       + '<input class="cl-input" aria-label="Type clear to confirm" autocomplete="off" spellcheck="false">'
       + '<div class="cl-confirm-b"><button class="cl-btn quiet" data-act="clearno">Cancel</button><button class="cl-btn danger" data-act="clearyes" disabled>Clear call history</button></div></div>'
     : '<button class="cl-btn danger" data-act="clear">Clear call history</button>';
@@ -2077,7 +2515,7 @@ function busyNow(){ return !!(S.incoming || (S.call && S.call.phase != 'ended'))
 // ---------------------------------------------------------------- input
 $(ME).on('click', function(e){
   // A click outside an open popover closes it (and still does what it was for).
-  if ((S.modal == 'about' || S.modal == 'devices' || NOTES_POPS.indexOf(S.modal) >= 0) && !e.target.closest('.cl-pop') && !e.target.closest('[data-act="settings"],[data-act="about"],[data-act="more"],[data-act="notes"],[data-act="notesinfo"]')) { S.modal = null; stopPreview(); renderModal(); if (S.call) renderControls(); }
+  if ((S.modal == 'about' || S.modal == 'devices' || NOTES_POPS.indexOf(S.modal) >= 0) && !e.target.closest('.cl-pop') && !e.target.closest('[data-act="settings"],[data-act="about"],[data-act="more"],[data-act="notes"],[data-act="notesinfo"],[data-act="rec"]')) { S.modal = null; stopPreview(); renderModal(); if (S.call) renderControls(); }
   var t = e.target.closest('[data-sel],[data-call],[data-act],[data-chat]');
   if (!t || !ME.contains(t)) return;
   var d = t.dataset;
@@ -2139,6 +2577,21 @@ $(ME).on('click', function(e){
       else S.modal = S.modal == 'notes' ? null : 'notes';
       S.modalFrom = q('.cl-ctl [data-act="notes"]') || q('.cl-ctl [data-act="more"]'); renderModal(); renderControls(); break;
     case 'notesask': S.modal = null; renderModal(); if (S.call) notesAsk(S.call); break;
+    case 'rec':
+      if (!S.call) break;
+      var rc = S.call; if (rc.sheet) { rc.sheet = false; renderSheet(); }
+      if (recMine(rc) && recOn(rc)) { recStop(rc); break; }
+      if (rc.rec.st != 'off') break;
+      if (recOld(rc)) S.modal = S.modal == 'recold' ? null : 'recold';
+      else S.modal = S.modal == 'rec' ? null : 'rec';
+      S.modalFrom = q('.cl-ctl [data-act="rec"]') || q('.cl-ctl [data-act="more"]'); renderModal(); renderControls(); break;
+    case 'recask': S.modal = null; renderModal(); if (S.call) recAsk(S.call); break;
+    case 'recstop': if (S.call && recMine(S.call) && recOn(S.call)) recStop(S.call); break;
+    case 'recallow': recAnswer(true); break;
+    case 'recdeny': case 'recleave': recAnswer(false); break;
+    case 'recdel': S.recDel = d.file; renderMain(); var dy = q('[data-act="recdelyes"]'); if (dy) dy.focus(); break;
+    case 'recdelno': var back = S.recDel; S.recDel = null; renderMain(); var db = back && Array.from(ME.querySelectorAll('[data-act="recdel"]')).filter(function(b){ return b.dataset.file == back; })[0]; if (db) db.focus(); break;
+    case 'recdelyes': send_rec_delete(d.file, function(){ S.recDel = null; loadHistory(); }); break;
     case 'notespanel': if (S.call && notesMine(S.call)) { S.call.notesOpen = !S.call.notesOpen; if (S.call.notesOpen) { S.call.chatOpen = false; S.call.peopleOpen = false; } renderCall(); } break;
     case 'notesinfo': if (S.call) { S.modal = S.modal == 'notesinfo' ? null : 'notesinfo'; S.modalFrom = t; renderModal(); } break;
     case 'notespause': if (S.call) notesPause(S.call); break;
@@ -2158,6 +2611,15 @@ function set(key){
   send_set_setting(key, v, function(r){ if (ok(r) && r.data) S.settings = r.data; renderModal(); if (S.call) renderChat(); });
 }
 $(ME).on('change', 'select[data-dev]', function(){ switchDevice(this.dataset.dev, this.value); });
+// A request box (recording, AI notes) is modal: Tab and Shift+Tab stay inside it until it's answered.
+$(ME).on('keydown', '.cl-askbox', function(e){
+  if (e.key != 'Tab') return;
+  var f = Array.from(this.querySelectorAll('button, input')).filter(function(x){ return !x.disabled; });
+  var i = f.indexOf(document.activeElement);
+  if (f.length && (e.shiftKey ? i <= 0 : i == f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+});
+// The Record popover's choice (audio + video, audio only, video only) is kept for next time.
+$(ME).on('change', 'input[data-recmode]', function(){ S.recMode = recModeOK(this.value); store('rec_mode', S.recMode); });
 // Clear call history: the button wakes up once the field says "clear".
 $(ME).on('input', '.cl-confirm input', function(){
   if (!S.clearing) return;
@@ -2182,8 +2644,12 @@ $(ME).on('keydown', function(e){
   if (e.key == 'Enter' && e.target.matches && e.target.matches('.cl-row')) { e.preventDefault(); e.target.click(); }
   if (e.key == 'Escape' && S.modal) {
     var from = S.modal == 'settings' || S.modal == 'about' ? q('.cl-bar [data-act="'+S.modal+'"]') : null;
-    S.modal = null; S.clearing = null; stopPreview(); renderModal(); if (from) from.focus();
+    var recPop = S.call && (S.modal == 'rec' || S.modal == 'recold');
+    S.modal = null; S.clearing = null; stopPreview(); renderModal();
+    if (recPop) { renderControls(); from = q('.cl-ctl [data-act="rec"]') || q('.cl-ctl [data-act="more"]'); }
+    if (from) from.focus();
   }
+  else if (e.key == 'Escape' && S.recDel) { var no = q('[data-act="recdelno"]'); if (no) no.click(); }
   else if (e.key == 'Escape' && S.call && S.call.phase != 'ended') {
     // Esc closes what's open over the call (More, then People, then Chat), and the keyboard goes back to its button.
     var c = S.call, back = null;
@@ -2237,6 +2703,7 @@ me.ready = function(){
   renderMain();
   loadSettings();
   notesProbe();
+  send_about(function(r){ if (ok(r) && r.data && r.data.name) S.myName = r.data.name; });
   if ('Notification' in window && Notification.permission == 'granted') registerWorker();
   loadPeers(function(){ deepLink(); checkHandoff(); poll(); });
   // This device's own id: group calls name everyone by id.
