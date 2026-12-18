@@ -1825,7 +1825,9 @@ function hangup(){
   endLocal(c, c.phase == 'calling' ? 'cancelled_by_me' : 'ended');
 }
 // Who is in this group call, as the page says to the server (`room`).
-function roomMembers(c){ return legList(c).map(function(L){ return { id: L.peer, name: L.name, v: L.peerV || 0 }; }); }
+// Someone being added isn't in the room until Newbound has rung them (their leg has an id): the 3 s heartbeat
+// must not list them before the invite, or the server refuses the invite as "Already in this call."
+function roomMembers(c){ return legList(c).filter(function(L){ return !(L.invitee && !L.id); }).map(function(L){ return { id: L.peer, name: L.name, v: L.peerV || 0 }; }); }
 // The main leg's person left a group call: another leg becomes the main one.
 function promoteMain(c, L){
   var next = legList(c).filter(function(x){ return x !== L; })[0];
