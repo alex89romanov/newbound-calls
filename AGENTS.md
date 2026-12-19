@@ -6,6 +6,7 @@ Calls is a Newbound app. These rules hold for every change, whichever tool makes
 
 - Never hand-edit files under `data/`. It's a content-addressed store. Change controls through Newbound (the Dev app, or `tools/nb.py upsert`) and commit what it writes.
 - Turn on the pre-push hook once per clone: `git config core.hooksPath .githooks`.
+- `calls/src/api.rs` holds only Calls plus the libraries in the `uses` list in `data/calls/meta.json` (app, dev, peer, security). To call another library through `crate::api`, add it there first (`dev.libsettings.scan_uses` with `write: true` finds and writes it), then run `newbound rebuild`. A library that isn't listed doesn't compile.
 
 ## Docs
 
