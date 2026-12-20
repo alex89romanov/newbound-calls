@@ -17,7 +17,7 @@ Calls is a Newbound app. These rules hold for every change, whichever tool makes
 
 ## Design
 
-- The UI follows `docs/DESIGN.md` (Newbound's design standard, pinned from mraiser/newbound), with `docs/bench.md` Part V under it and `docs/icons.md` for icons. Read it before you change UI under `data/`.
+- The UI follows Newbound's design standard, `docs/design/DESIGN.md` in mraiser/newbound (https://github.com/mraiser/newbound/blob/master/docs/design/DESIGN.md), with `bench.md` Part V under it and `icons.md` for icons. Read it before you change UI under `data/`.
 - Colours only from `app.tokens` tokens; fonts only `--sans`, `--mono`, `--disp`; font sizes 11, 13, 14, 16, 20, 26 px; spacing 4, 8, 12, 16, 24, 32 px; corners 8 or 10 px or fully round; only the three shadows in §X.14. Icons are flat and use the icons.md grid.
 - New and changed lines must follow it. Older lines are counted, not failed (`docs/design-audit.md`). Don't restyle lines you didn't need to touch.
 - A line that breaks a rule on purpose gets a comment `design-ok: <reason>`, and the pull request says why.
@@ -28,7 +28,7 @@ Calls is a Newbound app. These rules hold for every change, whichever tool makes
 ```bash
 python3 tools/check.py                    # docs and design, what CI and the hook run
 python3 tools/voice_check.py docs/guide.md # the anti-slop check on one page
-python3 tools/design_check.py --all       # full design audit
+NEWBOUND_CORE=<newbound checkout> python3 tools/check.py --all   # full design audit too
 ```
 
-CI runs the same command on every pull request (`.github/workflows/docs.yml`). The hook runs it on every push, `main` included.
+CI runs the same command on every pull request (`.github/workflows/docs.yml`), and the design check from mraiser/newbound (`.github/workflows/design.yml`). The hook runs it on every push, `main` included.
