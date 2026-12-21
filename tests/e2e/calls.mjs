@@ -550,7 +550,7 @@ async function main() {
   });
 
   // ---- Newbound's Alerts (mraiser/newbound#76): only on a Newbound that has them
-  await test('E26 Settings → Alerts lists Calls; "Incoming calls" off: no banner on other pages, Calls still rings', async () => {
+  await test('E26 Alert settings lists Calls; "Incoming calls" off: no banner on other pages, Calls still rings', async () => {
     try { await until('Alerts on the page', () => tr.eval('!!window.NBAlerts && window.NBAlerts.kinds().length > 0'), 10000); }
     catch (e) { console.log('     note: this Newbound has no Alerts; nothing to check'); return; }
     const kinds = await tr.eval(`NBAlerts.kinds().filter(k => k.app == 'calls').map(k => k.kind + '=' + k.what + (k.rings ? ' (rings)' : '')).join(', ')`);

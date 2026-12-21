@@ -195,7 +195,7 @@ Ringing on other pages
 - `CALLS-12` ✕ on the banner stops the ringing in this browser without telling the caller. The call becomes a missed call with **Call back**.
 - `CALLS-13` Only one tab plays the ringtone. Silencing it on one page silences it on every page.
 - `CALLS-14` When you can't see Newbound (it's minimized or behind other windows), you get a system notification. In Chrome and Edge it has **Answer** and **Decline** buttons.
-- `CALLS-15` Settings → Alerts has two switches for Calls: **Incoming calls** and **Missed calls**. With **Incoming calls** off, other pages don't ring, but Calls itself still does.
+- `CALLS-15` **Alert settings**, under the bell, has two switches for Calls: **Incoming calls** and **Missed calls**. With **Incoming calls** off, other pages don't ring, but Calls itself still does.
 
 During a call
 
@@ -331,7 +331,7 @@ Recording (Calls 8)
 | "hasn't allowed calls from you yet" | Ask them to turn on **Can call me** for you in their Calls. |
 | "doesn't have Calls yet" | Calls has to be installed on both devices. |
 | **Couldn't connect** | Calls between devices on the same network normally connect, so try again. Over the internet, you both need to be in the same Nebula network. |
-| Nothing rings on other pages | Check Settings → Alerts → **Incoming calls**, and that the page has the ⌂ home button. |
+| Nothing rings on other pages | Check **Incoming calls** in **Alert settings**, under the bell, and that the page has the ⌂ home button. |
 | **Couldn't join the call** | Your device couldn't reach one of the others directly. In a group call, every device must be on the same network or in the same Nebula network. |
 | "Older Calls: ask them to update" or "Calls is older. Ask them to update" | Adding people needs Calls 6 or newer on every device in the call. Ask the person named to update Calls. |
 | **The call is full** | A video call fits 4 people and an audio call fits 8. |

@@ -21,9 +21,10 @@ no outside servers at all.
   the ringtone. Muting on one page mutes them all.
 - When Newbound is behind other windows, a system notification with
   **Answer** / **Decline** (allow alerts once; one Allow covers every app).
-- With Newbound's **Alerts** (Newbound with mraiser/newbound#76): Settings →
-  Alerts has **Incoming calls** (off = no banner on other pages; Calls itself
-  still rings) and **Missed calls** (they show in "While you were away"). The
+- With Newbound's **Alerts** (Newbound with mraiser/newbound#76): **Alert
+  settings**, under the bell, has **Incoming calls** (off = no banner on other
+  pages; Calls itself still rings) and **Missed calls** (they show in the
+  bell's list). The
   ring follows the Alerts volume, and when no tab can play sound yet the
   system notification rings instead. Older Newbound: as before.
 - Every open Calls tab rings too; the first to answer gets the call.
