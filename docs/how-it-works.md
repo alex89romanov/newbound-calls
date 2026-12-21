@@ -226,7 +226,7 @@ A history row's `result` is one of `answered`, `missed`, `declined`, `busy`, `no
 
 A group call writes one row on each device, when its room ends. The legs in it write none. The row's `id` is the room id, `members` lists every peer that was ever in the room (never this device), and `result` is `answered` once any leg connected, otherwise `cancelled`. `dir` is `out` on the device that started the call. `peer` is the host, or on the host's own device the first peer in `ever`. A missed or declined ring into a group also carries `members` and `room`, taken from the ring.
 
-A missed call fires `app NOTIFY` with `record_only: true`: it shows in Alerts' "While you were away" without a pop-up, since the banner already showed the call.
+A missed call fires `app NOTIFY` with `record_only: true`: it shows in the bell's list and count (on a page without the bell, in "While you were away") without a pop-up, since the banner already showed the call.
 
 ## Security
 
@@ -308,7 +308,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-12` | Press ✕ on the banner | Ringing stops on B, A's call keeps ringing; then B shows a missed call with **Call back** | E21 |
 | `CALLS-13` | Two Newbound tabs open on B; call B; silence one | One tab plays the ringtone; silencing one silences both | E23 |
 | `CALLS-14` | No Calls tab open on B; B's Newbound behind other windows; call B | System notification; in Chrome, **Answer** opens Calls and connects | E24 |
-| `CALLS-15` | On B, Settings → Alerts → **Incoming calls** off; call B | No banner on other pages; Calls on B still rings; a missed call appears in "While you were away" | E26, P08b |
+| `CALLS-15` | On B, turn off **Incoming calls** in **Alert settings** (under the bell); call B | No banner on other pages; Calls on B still rings; a missed call appears in the bell's list | E26, P08b |
 | `CALLS-16` | During a call, use each button | Mute, camera, devices, chat and hang up each work | E02, E03 |
 | `CALLS-17` | Mute and turn the camera off on A | B shows A muted and camera off | E03 |
 | `CALLS-18` | Hold the mouse over **Direct · encrypted** | Tooltip shows the route | *none* |
