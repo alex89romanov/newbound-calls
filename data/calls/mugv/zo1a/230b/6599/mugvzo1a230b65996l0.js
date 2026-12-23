@@ -719,7 +719,7 @@ function ntUntap(tap){
 // The cutter: 16 kHz samples (each the mean of the input samples it covers), 20 ms frames,
 // a noise floor that follows the quiet, and a piece from the first voiced frame (with
 // 200 ms before it) to 400 ms of quiet.
-function ntSeg(rate){ return { step: rate / NT_RATE, pos: 0, acc: 0, accN: 0, fr: new Float32Array(NT_FRAME), fn: 0, pre: [], cur: null, floor: 0 }; }
+function ntSeg(rate){ return { step: rate / NT_RATE, pos: 0, acc: 0, accN: 0, fr: new Float32Array(NT_FRAME), fn: 0, pre: [], cur: null, floor: null }; }
 function ntFeed(tap, x){
   if (tap.off) return;
   var s = tap.seg;
@@ -735,7 +735,8 @@ function ntFrame(tap, f){
   var s = tap.seg, e = 0;
   for (var i = 0; i < f.length; i++) e += f[i] * f[i];
   var rms = Math.sqrt(e / f.length);
-  s.floor = !s.floor || rms < s.floor ? rms : s.floor + (rms - s.floor) * 0.002;
+  // The floor drops at once to anything quieter and rises slowly (about 10 s), so speech never becomes the floor.
+  s.floor = s.floor == null || rms < s.floor ? rms : s.floor + (rms - s.floor) * 0.002;
   var voiced = rms > Math.max(NT_LEVEL, s.floor * 3);
   if (!s.cur) {
     s.pre.push(f);

@@ -207,11 +207,13 @@ async function main() {
 
   // Calls 9: the note-taker's page cuts each person's sound at pauses. With the stub,
   // the pieces are counted instead of sent (Chrome's fake microphone beeps once a second).
-  const pieces = (t) => t.eval(`(function(){var S=${ROOT}.CALLS, c=S.call; return c&&c.nt ? {me: S.me, sent: c.nt.sent, taps: Object.keys(c.nt.taps).length} : null})()`);
+  const pieces = (t) => t.eval(`(function(){var S=${ROOT}.CALLS, c=S.call; return c&&c.nt ? {me: S.me, sent: c.nt.sent, taps: Object.keys(c.nt.taps).length, ctx: S.ntCtx && S.ntCtx.state, wl: !!S.ntWorklet, notes: c.notes.st} : null})()`);
   await test('A10 each person’s sound is cut at pauses into pieces, none while paused', async () => {
     await callUp({ notes_stub: LOCAL });
     await askAndAllow(false);
-    const p = await until('pieces from both', async () => { const x = await pieces(ta); return x && x.sent.some((s) => s.who == x.me) && x.sent.some((s) => s.who == B.id) ? x : null; }, 20000);
+    let last = null;
+    const p = await until('pieces from both', async () => { const x = last = await pieces(ta); return x && x.sent.some((s) => s.who == x.me) && x.sent.some((s) => s.who == B.id) ? x : null; }, 20000)
+      .catch((e) => { throw new Error(e.message + ': ' + JSON.stringify(last).slice(0, 600)); });
     assert(p.taps == 2, 'one tap per person: ' + p.taps);
     const mine = p.sent.filter((s) => s.who == p.me), theirs = p.sent.filter((s) => s.who == B.id);
     assert(theirs.every((s) => s.name == 'marc-laptop'), 'their pieces carry their name: ' + JSON.stringify(theirs[0]));
