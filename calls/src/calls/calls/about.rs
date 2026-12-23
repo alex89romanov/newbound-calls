@@ -438,7 +438,7 @@ pub fn add_history(row: DataObject) {
   edit_history(|rows| rows.insert(0, row));
 }
 
-// ---- AI notes in the history (Calls 9) ----
+// ---- AI notes in the history (call notes N4; no protocol change) ----
 // The optional callnotes add-on writes a call's notes after it ends and marks the
 // call's history row with `notes` (the id its notes page opens with), through
 // notes_row. A row the server hasn't written yet takes the mark when it is.

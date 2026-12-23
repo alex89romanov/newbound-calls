@@ -102,6 +102,8 @@ Take notes:
 2. **Take notes with AI** says where the work happens: speech becomes text on your device, and the summary is written by the AI model you chose in Agent.
 3. Press **Ask everyone**. Everyone else in the call is asked. The top of your call shows **Asking for notes** and how many have said yes.
 4. When everyone allows it, the top of the call shows **Notes on** and the **Notes** panel opens. In the panel, **Pause** stops the notes for a moment (nothing is saved while paused) and **Stop notes** ends them.
+5. What people say shows in the panel a few seconds later, line by line, with who said it. On a slow device, like a Raspberry Pi, the panel says how many minutes behind it is. It catches up after the call.
+6. Hang up. The end of the call shows **Writing the notes**, then **Notes are ready** with **Read**. **Read** opens them in **Call notes**, where you read them, change them and choose who gets them. The call's line in your history gets **AI notes** with **Read** too.
 
 When someone else asks:
 
@@ -278,6 +280,12 @@ AI notes (optional: Agent and the Call notes add-on on the note-taker's device)
 - `CALLS-74` Someone who joins a call with notes on is asked when they arrive, with **Allow** or **Leave call**.
 - `CALLS-75` On a narrow screen, **Notes** is under **More**, and the Notes panel fills the screen.
 - `CALLS-76` When the note-taker leaves the call, the notes stop for everyone.
+- `CALLS-90` While notes are on, each person's words show in the note-taker's Notes panel a few seconds after they speak, under their own name.
+- `CALLS-91` While notes are paused, nothing anyone says is taken. Paused time isn't in the notes or the transcript.
+- `CALLS-92` When speech becomes text more slowly than people talk, the Notes panel says about how many minutes behind it is.
+- `CALLS-93` After the call, the note-taker's end of the call shows **Writing the notes**, then **Notes are ready** with **Read**, which opens them in Call notes.
+- `CALLS-94` A call with notes has **AI notes** with **Read** in the note-taker's history. Nobody else's history changes.
+- `CALLS-95` If the notes can't be written (no AI model, say), the end of the call says so, and **Open** shows why in Call notes. The transcript is kept there, and you can try again.
 
 Recording (Calls 8)
 

@@ -604,7 +604,7 @@ function renderNotes(){
   var ls = q('.cl-nlines'); if (ls) ls.scrollTop = ls.scrollHeight;
 }
 
-// ---- AI notes: each person's speech, cut at pauses, to this device's Call notes (Calls 9)
+// ---- AI notes: each person's speech, cut at pauses, to this device's Call notes (N3; no protocol change)
 // The note-taker's page taps each person's sound: my microphone, and the sound of
 // everyone who allowed notes (each leg brings one person, so every line has the
 // right name with no guessing). A piece ends after 400 ms of quiet, or at 15 s, and
