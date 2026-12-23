@@ -104,7 +104,8 @@ says so when it isn't.
 - `runtime/calls/history.json`: up to 500 calls (and their chat, if saved).
   A group call is one row, listing everyone who was in it.
 - `runtime/calls/settings.json`: `save_chat` (false), `ring_sound` (true), and the
-  **Always allow** lists `notes_always` and `rec_always` (empty).
+  **Always allow** lists `notes_always` and `rec_always` (empty). Settings → **Always
+  allowed** shows them, one line each, with **Remove**.
 - `runtime/calls/recordings/<id>-<n>.webm` (or `.mp4` from Safari): recordings, on the
   recorder's device only, listed on their call's history row (`recordings`). Calls never
   sends them anywhere. **Clear call history** keeps the rows that have a recording until it
@@ -222,13 +223,13 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | Suite | Runs | Command |
 |---|---|---|
 | `calls/tests/smoke.rs` S01–S11 | one instance: settings, permissions, refusals, tile, ring plugin registered once; S10 the recording commands (pieces in order and byte-exact, out of order, too big, a field naming another file, Always allow, delete), S11 no recording under the free-disk floor | `cargo test --release --features=serde_support --test smoke` |
-| `calls/tests/peers.rs` P01–P20 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding; P14–P19 group rooms: invite, ring_group, busy per room, a fake member list refused, an old ring still works, the room outlives a leg, one history row per room; P20 a recording lands on its call's row, stopped before or after the call ends; Clear history keeps that row until the recording is deleted | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
-| `tests/e2e/calls.mjs` E01–E29 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off; E26 Alerts; E27 a change mid-call travels over `ctl`, not the door; E28 a call with an older Calls (no `ctl`) works and Share says why not; E29 share screen: shown big, stop, share again on the same slot, stop from the browser's bar | `tests/e2e/run.sh` |
-| `tests/e2e/notes.mjs` A01–A09 | two instances + two Chromes: AI notes with the test switch `calls.notes_stub` in place of the add-on: no trace without it, the request, allow, pause, stop from the other side, one no, Always allow, an online model named, an older Calls, phone width | `tests/e2e/run-notes.sh` |
+| `calls/tests/peers.rs` P01–P21 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding; P14–P19 group rooms: invite, ring_group, busy per room, a fake member list refused, an old ring still works, the room outlives a leg, one history row per room, listed under every member; P20 a recording lands on its call's row, stopped before or after the call ends; Clear history keeps that row until the recording is deleted; P21 a missed group call counts under every member and is seen once | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
+| `tests/e2e/calls.mjs` E01–E31 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off; E26 Alerts; E27 a change mid-call travels over `ctl`, not the door; E28 a call with an older Calls (no `ctl`) works and Share says why not; E29 share screen: shown big, stop, share again on the same slot, stop from the browser's bar; E30 Settings → Always allowed and Remove; E31 the call banner at phone width: one line with its button, a long note wraps whole | `tests/e2e/run.sh` |
+| `tests/e2e/notes.mjs` A01–A12 | three instances + three Chromes: AI notes with the test switch `calls.notes_stub` in place of the add-on: no trace without it, the request, allow, pause, stop from the other side, one no, Always allow, an online model named, an older Calls, phone width; A10 a newcomer asked on arrival, A11 the note-taker leaves, A12 nobody answers for a minute | `tests/e2e/run-notes.sh` |
 | `tests/e2e/rec.mjs` R01–R11 | three instances + three Chromes: recording (`CALLS-77` to `CALLS-89`). R01–R06 the asking: all allow and REC on every page, one no, Always allow, a newcomer asked on arrival, an older Calls, phone width. R07–R11 the file: 10 s of Audio + video has sound and picture and the end card, Audio only, Video only, a hidden tab still records 10 frames a second or more, history Open and Delete. With `ffprobe` on the PATH it also checks the file's streams and frame rate | `tests/e2e/run-rec.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
 | `tests/e2e/groups.mjs` G01–G10 | five instances + five Chromes: adding a third person, two people added at once (all six connections), chat and share to everyone, a 6 s network drop, leaving, someone who can't reach another person (test switch `calls.unreach`), a full 4-way video call (caps measured), a 5-way audio call, packet loss and the struggling hint, a group call's saved chat on every device with who said what, a late answer about someone who left | `tests/e2e/run-groups.sh` |
-| `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit, plus a keyboard walk of the call screen | see the file header |
+| `tests/e2e/qa.mjs` | 20 screens at 4 widths and 200% zoom with a layout audit (Settings with **Always allowed** on it), plus keyboard walks of the call screen; exits 1 on any finding | `tests/e2e/run-qa.sh` |
 | `tests/e2e/qa-groups.mjs` | 12 group screens at 4 widths and 200% zoom, keyboard walks and Esc | `tests/e2e/run-qa-groups.sh` |
 | `tests/e2e/qa-rec.mjs` | the recording screens at 4 widths and 200% zoom, the layout audit, keyboard walks, Esc and reduced motion | `tests/e2e/run-qa-rec.sh` |
 | `tools/check.py` | runs the checks below and their self-tests; CI and the pre-push hook run it too | `python3 tools/check.py` |
@@ -299,10 +300,9 @@ CI never sees.
   calls aren't capped, and a shared screen never is.
 - No public connection helpers yet (Phase 3).
 - AI notes need Calls 7 on every device in the call, and the Call notes add-on on the
-  note-taker's device. There's no button yet to undo **Always allow <name>**.
-- Recording needs Calls 8 on every device in the call. There's no button yet to undo
-  **Always allow <name>** for recording. **Open** downloads the file; it doesn't play it in
-  the page. Recordings need 1 GB free to start, and stop under 500 MB.
+  note-taker's device.
+- Recording needs Calls 8 on every device in the call. **Open** downloads the file; it
+  doesn't play it in the page. Recordings need 1 GB free to start, and stop under 500 MB.
 - Recording was tested in Chrome only. Safari (`video/mp4`) and Firefox are not tested, nor
   the disk checks on Windows, macOS and the Pi.
 - Share screen needs Calls 6 on both sides and a desktop browser: phone

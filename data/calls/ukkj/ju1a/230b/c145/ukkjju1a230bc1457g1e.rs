@@ -14,7 +14,8 @@ for p in peer_list() {
   let mut missed = 0;
   let mut last: Option<DataObject> = None;
   for r in rows.iter() {
-    if r.try_get_string("peer").unwrap_or_default() != id { continue; }
+    // A group call counts under everyone who was in it, as history(peer) lists it.
+    if !row_has(r, &id) { continue; }
     if last.is_none() { last = Some(brief(r)); }
     if r.try_get_string("result").unwrap_or_default() == "missed" && !r.try_get_boolean("seen").unwrap_or(true) { missed += 1; }
   }

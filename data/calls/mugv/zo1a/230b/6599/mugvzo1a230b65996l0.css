@@ -132,8 +132,13 @@
 .cl-talk::before { border-color: var(--good); animation-duration: 1.2s; }
 @keyframes cl-pulse { from { opacity: .9; transform: scale(.96); } to { opacity: 0; transform: scale(1.18); } }
 /* a banner (§X.14): 32 px, 12 px sides, fully round */
-.cl-banner { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 4px 12px; border-radius: 999px; box-sizing: border-box; background: var(--panel-2); border: 1px solid var(--accent-dim); color: var(--text); font-size: 13px; white-space: normal; max-width: min(560px, calc(100% - 32px)); text-align: center; }
-.cl-banner button.cl-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
+/* Centred between left and right, not from left: 50%,
+   which capped it at half the call's width and wrapped it on a phone. One line whenever the text
+   fits the call's width (22 px line + 4 px + 4 px + border = 32 px); only a text longer than the
+   screen wraps, rather than lose words. Its button never wraps or shrinks. */
+.cl-banner { /* design-ok: a short note over the call's video, not a page banner (docs/design-audit.md: the call banner floats over the call) */ position: absolute; top: 56px; left: 16px; right: 16px; width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 0 auto; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 4px 12px; line-height: 22px; border-radius: 999px; box-sizing: border-box; background: var(--panel-2); border: 1px solid var(--accent-dim); color: var(--text); font-size: 13px; text-align: center; }
+.cl-banner-t { min-width: 0; }
+.cl-banner button.cl-link { flex: none; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
 /* groups (Calls 6): the People count (§X.14: 18 px, 4 px sides, 11/500) */
 .cl-rb .n { position: absolute; top: -2px; right: -4px; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-size: 11px; font-weight: 500; box-sizing: border-box; }
 /* the group screen (Calls 6, C5): one tile per person */
