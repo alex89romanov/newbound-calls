@@ -3,7 +3,7 @@
 // The callnotes add-on isn't needed: the test switch calls.notes_stub plays a ready one.
 //   CALLS_TEST_HOST=/path/to/newbound-host tests/e2e/run-notes.sh [name filter]
 import { Browser, until, sleep } from './cdp.mjs';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { api, instance, know, link, ROOT, page, st, selectPeer, workIn, AUDIT } from './lib.mjs';
@@ -29,6 +29,15 @@ const notes = (t) => t.eval(`(function(){var S=${ROOT}.CALLS, c=S.call; return {
   panel: !!document.querySelector('.cl-notes:not([hidden])'), banner: (document.querySelector('.cl-banner:not([hidden])')||{}).textContent||'',
   any: /notes/i.test(document.querySelector('.cl-call') ? document.querySelector('.cl-call').innerText : '')}})()`);
 const audit = async (t, what) => { const r = await t.eval(AUDIT); assert(!r || !r.length, what + ': layout audit ' + JSON.stringify(r).slice(0, 400)); };
+
+// 20 s of a 440 Hz tone, 1 s on and 0.8 s off: WAV, 16 kHz mono.
+function bursts() {
+  const rate = 16000, n = rate * 20, b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) { const t = i / rate, on = (t % 1.8) < 1; b.writeInt16LE(on ? Math.round(Math.sin(2 * Math.PI * 440 * t) * 8000) : 0, 44 + i * 2); }
+  return b;
+}
 
 let A, B, ba, bb, ta, tb;
 // A live video call from A to B, with each page's test switches set first.
@@ -65,8 +74,12 @@ async function main() {
   B = await instance('marc-laptop', 34452);
   await know(A, B, ['calls']); await know(B, A, ['calls']);
   await link(A, B);
-  ba = await Browser.launch({ name: 'a', extra: ['--no-sandbox'] });
-  bb = await Browser.launch({ name: 'b', extra: ['--no-sandbox'] });
+  // The microphones play a tone, 1 s on and 0.8 s off (A10 cuts it at the pauses).
+  const wav = join(WORK, 'bursts.wav');
+  writeFileSync(wav, bursts());
+  const mic = '--use-file-for-fake-audio-capture=' + wav;
+  ba = await Browser.launch({ name: 'a', extra: ['--no-sandbox', mic] });
+  bb = await Browser.launch({ name: 'b', extra: ['--no-sandbox', mic] });
   ta = await page(ba, A); tb = await page(bb, B);
 
   await test('A01 no AI installed: no trace of notes', async () => {
@@ -190,6 +203,29 @@ async function main() {
     await sleep(300); await shot(ta, 'A09-a-label');
     await hangUp();
     await ta.size(1280, 800);
+  });
+
+  // Calls 9: the note-taker's page cuts each person's sound at pauses. With the stub,
+  // the pieces are counted instead of sent (Chrome's fake microphone beeps once a second).
+  const pieces = (t) => t.eval(`(function(){var S=${ROOT}.CALLS, c=S.call; return c&&c.nt ? {me: S.me, sent: c.nt.sent, taps: Object.keys(c.nt.taps).length} : null})()`);
+  await test('A10 each person’s sound is cut at pauses into pieces, none while paused', async () => {
+    await callUp({ notes_stub: LOCAL });
+    await askAndAllow(false);
+    const p = await until('pieces from both', async () => { const x = await pieces(ta); return x && x.sent.some((s) => s.who == x.me) && x.sent.some((s) => s.who == B.id) ? x : null; }, 20000);
+    assert(p.taps == 2, 'one tap per person: ' + p.taps);
+    const mine = p.sent.filter((s) => s.who == p.me), theirs = p.sent.filter((s) => s.who == B.id);
+    assert(theirs.every((s) => s.name == 'marc-laptop'), 'their pieces carry their name: ' + JSON.stringify(theirs[0]));
+    assert(p.sent.every((s) => s.dur > 0 && s.dur <= 15000 && s.bytes == 44 + s.dur * 32), 'WAV, 16 kHz mono, at most 15 s: ' + JSON.stringify(p.sent.slice(0, 2)));
+    assert(p.sent.some((s) => s.dur < 5000), 'cut at pauses, not only at 15 s: ' + JSON.stringify(p.sent.map((s) => s.dur)));
+    assert(mine.length && theirs.length, 'both');
+    await ta.click('.cl-notes [data-act="notespause"]');
+    await until('paused, no taps', async () => (await pieces(ta)).taps == 0, 5000);
+    const n = (await pieces(ta)).sent.length;
+    await sleep(4000);
+    assert((await pieces(ta)).sent.length == n, 'nothing while paused');
+    await ta.click('.cl-notes [data-act="notespause"]');
+    await until('tapping again', async () => (await pieces(ta)).taps == 2, 5000);
+    await hangUp();
   });
 }
 
