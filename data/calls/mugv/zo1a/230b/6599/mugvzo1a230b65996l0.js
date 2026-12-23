@@ -221,7 +221,7 @@ function renderMain(){
     h += '<div class="cl-h'+(x.result == 'missed' ? ' missed' : '')+'">'+ic(x.dir == 'out' ? 'out' : 'in')
       + '<span class="cl-h-what">'+esc(histLine(x))+'</span><span class="cl-h-when">'+esc(day(x.start)+' '+clock(x.start))+'</span>'
       + (x.chat && x.chat.length ? '<button class="cl-h-chat" data-chat="'+i+'">View chat ('+x.chat.length+')</button>' : '')
-      + '</div>' + recHistRows(x);
+      + '</div>' + recHistRows(x) + ntHistRow(x);
   });
   h += '</div></div></div></div>';
   main.innerHTML = h;
@@ -443,6 +443,8 @@ function notesProbe(){
   // Ask callnotes only when it is installed: an unknown library answers 404.
   fetch('../app/libs', { credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(r){
     var has = r && Array.isArray(r.data) && r.data.some(function(l){ return l && l.id == 'callnotes'; });
+    // The history's Read links need the add-on, ready or not.
+    if (!!has != !!S.notesLib) { S.notesLib = !!has; if (S.sel && S.hist.length) renderMain(); }
     return has ? fetch('../callnotes/status', { credentials: 'same-origin' }).then(function(x){ return x.json(); }) : null;
   }).then(function(r){
     S.notesCap = r && ok(r) && r.data && r.data.ready ? { ready: true, model: cleanModel(r.data.model) } : null;
@@ -462,6 +464,7 @@ function notesAsk(c){
   var ls = notesLegs(c);
   if (!S.notesCap || !ls.length || c.notes.st != 'off') return;
   if (notesOld(c)) { S.modal = 'notesold'; renderModal(); return; }
+  ntWarm();
   c.notes = notesBlank(); c.notes.st = 'asking'; c.notes.by = 'me'; c.notes.model = S.notesCap.model;
   ls.forEach(function(L){ c.notes.wait[L.peer] = 1; ctlSend(L, { t: 'notes', ask: true, model: c.notes.model }); });
   clearTimeout(c.timers.notesAsk);
@@ -508,6 +511,7 @@ function onNotesMsg(c, L, m){
     else return; // a late joiner who doesn't allow notes leaves the call
     if (c.notes.st == 'asking' && !Object.keys(c.notes.wait).length) {
       clearTimeout(c.timers.notesAsk); c.notes.st = 'on'; c.notesOpen = true; c.chatOpen = false; c.peopleOpen = false;
+      ntBegin(c);
       notesSendAll(c, notesState(c)); showNote(c, 'Everyone allowed it. Taking notes.'); return;
     }
     if (notesRunning(c)) ctlSend(L, notesState(c));
@@ -584,18 +588,250 @@ function renderNotes(){
   var n = c.notes, show = c.notesOpen && notesMine(c) && notesRunning(c) && c.phase != 'ended';
   box.hidden = !show;
   if (!show) return;
-  var paused = n.st == 'paused', m = n.model || cleanModel(null);
+  var paused = n.st == 'paused', m = n.model || cleanModel(null), nt = c.nt, lines = nt ? nt.lines : n.lines;
   var h = '<header class="cl-bar"><span class="cl-title">Notes</span><button class="cl-iconbtn" data-act="notespanel" title="Close the notes panel" aria-label="Close the notes panel">'+ic('close')+'</button></header>'
     + '<div class="cl-nstat'+(paused ? ' paused' : '')+'"><span class="st">'+(paused ? 'Paused. Nothing is saved.' : 'Taking notes')+'</span>'
-    + '<dl class="cl-nwhere"><dt>Text</dt><dd>Whisper, on this device</dd><dt>Notes</dt><dd'+(m.online ? ' class="warn"' : '')+'>'+esc(m.name)+(m.online ? ', online' : ', on this device')+'</dd></dl></div>'
-    + '<div class="cl-nlines" aria-live="polite">';
-  if (!n.lines.length) h += '<div class="cl-note">Lines appear here a few seconds after people speak.</div>';
-  n.lines.forEach(function(l){ h += '<div class="cl-nl" style="'+avStyle(l.from)+'"><div class="w"><b>'+esc(l.name)+'</b><span>'+clock(l.at)+'</span></div><div class="t">'+esc(l.t)+'</div></div>'; });
+    + '<dl class="cl-nwhere"><dt>Text</dt><dd>Whisper, on this device</dd><dt>Notes</dt><dd'+(m.online ? ' class="warn"' : '')+'>'+esc(m.name)+(m.online ? ', online' : ', on this device')+'</dd></dl>'
+    + (nt && nt.err ? '<span class="cl-nbehind warn">'+esc(nt.err)+'</span>'
+      : nt && !paused && nt.behind >= 60 ? '<span class="cl-nbehind">About '+Math.round(nt.behind / 60)+' min behind. This device is slow; it catches up after the call.</span>' : '')
+    + '</div><div class="cl-nlines" aria-live="polite">';
+  if (!lines.length) h += '<div class="cl-note">Lines appear here a few seconds after people speak.</div>';
+  lines.forEach(function(l){ h += '<div class="cl-nl" style="'+avStyle(l.from)+'"><div class="w"><b>'+esc(l.name)+'</b><span>'+clock(l.at)+'</span></div><div class="t">'+esc(l.t)+'</div></div>'; });
   h += '</div><div class="cl-nfoot"><div class="cl-nrow"><button class="cl-btn" data-act="notespause">'+ic(paused ? 'play' : 'pause')+(paused ? 'Resume' : 'Pause')+'</button>'
     + '<button class="cl-btn" data-act="notesstop">'+ic('stop')+'Stop notes</button></div>'
     + '<p class="cl-text">Everyone sees “'+(paused ? 'Notes paused' : 'Notes on')+'” at the top of their call. The notes are written when the call ends.</p></div>';
   box.innerHTML = h;
   var ls = q('.cl-nlines'); if (ls) ls.scrollTop = ls.scrollHeight;
+}
+
+// ---- AI notes: each person's speech, cut at pauses, to this device's Call notes (N3; no protocol change)
+// The note-taker's page taps each person's sound: my microphone, and the sound of
+// everyone who allowed notes (each leg brings one person, so every line has the
+// right name with no guessing). A piece ends after 400 ms of quiet, or at 15 s, and
+// one with less than 250 ms of speech is dropped. Each piece goes to this device's
+// own Newbound as WAV, 16 kHz mono (callnotes.piece), which turns it into text with
+// Whisper and hands the lines back (callnotes.lines, every 2 s). Paused time isn't
+// tapped at all. Nothing goes to anyone else. When the call ends, the last pieces
+// go up and callnotes.finish has the notes written.
+// Test switch: with calls.notes_stub set, pieces are counted in c.nt.sent instead of sent.
+var NT_RATE = 16000, NT_FRAME = 320, NT_FRAME_MS = 20, NT_QUIET_MS = 400, NT_MAX_MS = 15000, NT_MIN_VOICE_MS = 250, NT_PRE_MS = 200, NT_LEVEL = 0.01, NT_QUEUE = 100;
+var NT_WORKLET = "class T extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0;}process(i){var c=i[0]&&i[0][0];if(c){this.b.push(c.slice(0));this.n+=c.length;if(this.n>=2048){var o=new Float32Array(this.n),k=0;for(var j=0;j<this.b.length;j++){o.set(this.b[j],k);k+=this.b[j].length;}this.port.postMessage(o,[o.buffer]);this.b=[];this.n=0;}}return true;}}registerProcessor('cl-notes-tap',T);";
+function ntStub(){ return !!store('notes_stub'); }
+function ntPost(cmd, fields, cb){
+  var fd = new FormData();
+  for (var k in fields) { if (fields[k] instanceof Blob) fd.append(k, fields[k], 'piece.wav'); else fd.append(k, fields[k]); }
+  fetch('../callnotes/'+cmd, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function(x){ return x.json(); })
+    .then(function(j){ if (cb) cb(j); }).catch(function(){ if (cb) cb(null); });
+}
+// The AudioContext (and its tap module) start on the click, when the browser lets sound start.
+function ntWarm(){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!S.ntCtx && AC) {
+      S.ntCtx = new AC();
+      if (S.ntCtx.audioWorklet && window.AudioWorkletNode) {
+        var url = URL.createObjectURL(new Blob([NT_WORKLET], { type: 'text/javascript' }));
+        S.ntCtx.audioWorklet.addModule(url).then(function(){ S.ntWorklet = true; }).catch(function(){});
+      }
+    }
+    if (S.ntCtx && S.ntCtx.state == 'suspended') S.ntCtx.resume();
+  } catch (e) {}
+}
+// Everyone whose speech is noted: me, and everyone who allowed it.
+function ntPeople(c){
+  var p = [{ id: S.me || 'me', name: S.myName || 'You' }];
+  notesLegs(c).forEach(function(L){ if (c.notes.yes[L.peer]) p.push({ id: L.peer, name: L.name }); });
+  return p;
+}
+// Notes are on, mine: tell Call notes who is in the call, then tap and send.
+function ntBegin(c){
+  if (!c.nt) c.nt = { room: c.room || c.id, taps: {}, up: [], busy: false, tries: 0, n: 0, lines: [], behind: 0, err: '', people: '', tick: 0, sent: [], stub: ntStub() };
+  c.nt.model = c.notes.model || c.nt.model;
+  ntWarm();
+  ntStart(c);
+  clearInterval(c.timers.nt);
+  c.timers.nt = setInterval(function(){ ntTick(c); }, 1000);
+}
+function ntStart(c){
+  var nt = c.nt, p = JSON.stringify(ntPeople(c));
+  if (p == nt.people) return;
+  nt.people = p;
+  if (nt.stub) return;
+  ntPost('start', { room: nt.room, people: p, tz: String(-new Date().getTimezoneOffset()) }, function(j){
+    if (S.call !== c || c.nt !== nt || ok(j)) return;
+    nt.people = '';
+    if (notesMine(c) && notesRunning(c)) notesOff(c, 'Notes stopped: '+((j && j.msg) || 'Call notes on this device didn’t answer.'));
+  });
+}
+function ntTick(c){
+  var nt = c.nt;
+  if (S.call !== c || !nt) return;
+  ntTaps(c, notesMine(c) && c.notes.st == 'on' && c.phase == 'live');
+  if (notesMine(c) && notesRunning(c)) ntStart(c);
+  if (!nt.stub && ++nt.tick % 2 == 0) ntPoll(c);
+}
+// The lines so far, and how far Whisper is behind. Asking also tells Call notes the page is still here.
+function ntPoll(c){
+  var nt = c.nt;
+  if (nt.polling) return;
+  nt.polling = true;
+  ntPost('lines', { room: nt.room, since: String(nt.n) }, function(j){
+    nt.polling = false;
+    if (!j || !ok(j) || !j.data) return;
+    var d = j.data, add = Array.isArray(d.lines) ? d.lines : [], was = nt.behind + '|' + nt.err;
+    add.forEach(function(l){ if (l && typeof l.t == 'string') nt.lines.push({ from: String(l.from || ''), name: String(l.name || ''), at: +l.at || 0, t: l.t }); });
+    nt.n += add.length;
+    if (nt.lines.length > 300) nt.lines.splice(0, nt.lines.length - 300);
+    nt.behind = +d.behind || 0; nt.err = String(d.error || '');
+    if (S.call === c && (add.length || was != nt.behind + '|' + nt.err)) renderNotes();
+  });
+}
+// One tap per voice: add the ones that are new, drop the ones that went (or all, when paused or off).
+function ntTaps(c, on){
+  var nt = c.nt, want = {};
+  if (on) {
+    var add = function(t, who, name){ if (t && t.readyState == 'live') want[t.id] = { t: t, who: who, name: name }; };
+    if (c.stream) c.stream.getAudioTracks().forEach(function(t){ add(t, S.me || 'me', S.myName || 'You'); });
+    notesLegs(c).forEach(function(L){ if (c.notes.yes[L.peer] && L.remote) L.remote.getAudioTracks().forEach(function(t){ add(t, L.peer, L.name); }); });
+  }
+  for (var id in nt.taps) if (!want[id]) { ntUntap(nt.taps[id]); delete nt.taps[id]; }
+  for (var k in want) if (!nt.taps[k]) nt.taps[k] = ntTap(c, want[k]);
+}
+function ntTap(c, w){
+  var ctx = S.ntCtx, tap = { c: c, who: w.who, name: w.name, seg: ntSeg(ctx ? ctx.sampleRate : 48000) };
+  if (!ctx) return tap;
+  if (ctx.state == 'suspended') ctx.resume();
+  try {
+    tap.src = ctx.createMediaStreamSource(new MediaStream([w.t]));
+    if (S.ntWorklet) { tap.node = new AudioWorkletNode(ctx, 'cl-notes-tap'); tap.node.port.onmessage = function(e){ ntFeed(tap, e.data); }; }
+    else { tap.node = ctx.createScriptProcessor(4096, 1, 1); tap.node.onaudioprocess = function(e){ ntFeed(tap, e.inputBuffer.getChannelData(0)); }; }
+    // A node only runs when it reaches the output: through a silent gain.
+    tap.mute = ctx.createGain(); tap.mute.gain.value = 0;
+    tap.src.connect(tap.node); tap.node.connect(tap.mute); tap.mute.connect(ctx.destination);
+  } catch (e) { ntUntap(tap); }
+  return tap;
+}
+// Stopping a tap drops the piece it was cutting: paused or stopped speech isn't kept.
+function ntUntap(tap){
+  tap.off = true;
+  ['src', 'node', 'mute'].forEach(function(k){ try { if (tap[k]) tap[k].disconnect(); } catch (e) {} tap[k] = null; });
+}
+// The cutter: 16 kHz samples (each the mean of the input samples it covers), 20 ms frames,
+// a noise floor that follows the quiet, and a piece from the first voiced frame (with
+// 200 ms before it) to 400 ms of quiet.
+function ntSeg(rate){ return { step: rate / NT_RATE, pos: 0, acc: 0, accN: 0, fr: new Float32Array(NT_FRAME), fn: 0, pre: [], cur: null, floor: null }; }
+function ntFeed(tap, x){
+  if (tap.off) return;
+  var s = tap.seg;
+  for (var i = 0; i < x.length; i++) {
+    s.acc += x[i]; s.accN++; s.pos += 1;
+    if (s.pos < s.step) continue;
+    s.pos -= s.step;
+    s.fr[s.fn++] = s.acc / s.accN; s.acc = 0; s.accN = 0;
+    if (s.fn == NT_FRAME) { ntFrame(tap, s.fr); s.fr = new Float32Array(NT_FRAME); s.fn = 0; }
+  }
+}
+function ntFrame(tap, f){
+  var s = tap.seg, e = 0;
+  for (var i = 0; i < f.length; i++) e += f[i] * f[i];
+  var rms = Math.sqrt(e / f.length);
+  // The floor drops at once to anything quieter and rises slowly (about 10 s), so speech never becomes the floor.
+  s.floor = s.floor == null || rms < s.floor ? rms : s.floor + (rms - s.floor) * 0.002;
+  var voiced = rms > Math.max(NT_LEVEL, s.floor * 3);
+  if (!s.cur) {
+    s.pre.push(f);
+    if (s.pre.length > NT_PRE_MS / NT_FRAME_MS) s.pre.shift();
+    if (voiced) { s.cur = { at: Date.now() - s.pre.length * NT_FRAME_MS, frames: s.pre, voice: 1, quiet: 0 }; s.pre = []; }
+    return;
+  }
+  var p = s.cur;
+  p.frames.push(f);
+  if (voiced) { p.voice++; p.quiet = 0; } else p.quiet++;
+  if (p.quiet * NT_FRAME_MS >= NT_QUIET_MS) ntCut(tap, p.quiet - NT_PRE_MS / NT_FRAME_MS);
+  else if (p.frames.length * NT_FRAME_MS >= NT_MAX_MS) ntCut(tap, 0);
+}
+function ntCut(tap, drop){
+  var p = tap.seg.cur;
+  tap.seg.cur = null;
+  if (drop > 0) p.frames.length -= drop;
+  if (p.voice * NT_FRAME_MS < NT_MIN_VOICE_MS) return;
+  var c = tap.c, nt = c.nt;
+  if (!nt || S.call !== c) return;
+  if (nt.up.length >= NT_QUEUE) nt.up.shift(); // this device's Newbound isn't keeping up at all: drop the oldest
+  nt.up.push({ who: tap.who, name: tap.name, at: p.at, dur: p.frames.length * NT_FRAME_MS, wav: ntWav(p.frames) });
+  ntPump(c);
+}
+function ntWav(frames){
+  var n = frames.length * NT_FRAME, b = new ArrayBuffer(44 + n * 2), d = new DataView(b), o = 0;
+  var str = function(t){ for (var i = 0; i < t.length; i++) d.setUint8(o++, t.charCodeAt(i)); };
+  var u32 = function(v){ d.setUint32(o, v, true); o += 4; }, u16 = function(v){ d.setUint16(o, v, true); o += 2; };
+  str('RIFF'); u32(36 + n * 2); str('WAVE'); str('fmt '); u32(16); u16(1); u16(1); u32(NT_RATE); u32(NT_RATE * 2); u16(2); u16(16); str('data'); u32(n * 2);
+  frames.forEach(function(f){ for (var i = 0; i < f.length; i++) { var v = Math.max(-1, Math.min(1, f[i])); d.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2; } });
+  return new Blob([b], { type: 'audio/wav' });
+}
+// One piece at a time, in order; a failed upload is tried again a few times.
+function ntPump(c){
+  var nt = c.nt;
+  if (!nt || nt.busy) return;
+  if (!nt.up.length) { if (nt.drained) { var f = nt.drained; nt.drained = null; f(); } return; }
+  var p = nt.up[0];
+  if (nt.stub) { nt.up.shift(); nt.sent.push({ who: p.who, name: p.name, at: p.at, dur: p.dur, bytes: p.wav.size }); return ntPump(c); }
+  nt.busy = true;
+  ntPost('piece', { room: nt.room, who: p.who, name: p.name, at: String(p.at), dur: String(p.dur), data: p.wav }, function(j){
+    nt.busy = false;
+    if (j && ok(j)) { nt.up.shift(); nt.tries = 0; nt.sent.push(p.at); if (nt.sent.length > 50) nt.sent.shift(); }
+    else if (j || ++nt.tries > 3) { nt.up.shift(); nt.tries = 0; nt.err = 'Call notes refused a piece: '+((j && j.msg) || 'no answer')+'.'; if (S.call === c) renderNotes(); }
+    else { setTimeout(function(){ ntPump(c); }, 1000 * nt.tries); return; }
+    ntPump(c);
+  });
+}
+// The call ended: stop tapping, send what's left (20 s at most), then have the notes written.
+function ntEnd(c){
+  var nt = c.nt;
+  if (!nt || nt.ended) return;
+  nt.ended = true;
+  ntTaps(c, false);
+  if (nt.stub) return;
+  var row = c.room || c.id || nt.room, done = false;
+  var go = function(){
+    if (done) return; done = true;
+    nt.state = 'writing';
+    ntPost('finish', { room: nt.room, row: row }, function(j){ if (j && ok(j) && j.data) ntState(c, j.data); });
+    c.ntWatch = setInterval(function(){
+      if (S.call !== c) { clearInterval(c.ntWatch); c.ntWatch = 0; return; }
+      ntPost('lines', { room: nt.room, since: '999999' }, function(j){ if (j && ok(j) && j.data) ntState(c, j.data); });
+    }, 3000);
+  };
+  nt.drained = go;
+  setTimeout(go, 20000);
+  ntPump(c);
+}
+function ntState(c, d){
+  var nt = c.nt, was = nt.state;
+  nt.state = d.state == 'live' ? 'writing' : String(d.state || '');
+  nt.behind = +d.behind || 0;
+  if (nt.state != 'writing' && c.ntWatch) { clearInterval(c.ntWatch); c.ntWatch = 0; }
+  if (was != nt.state && S.call === c && c.phase == 'ended') renderCall();
+}
+// Notes ready to read: Read is the end card's one main button (DESIGN.md §X.10), Call again steps back.
+function ntReady(c){ return !!(c.nt && !c.nt.stub && c.nt.ended && c.nt.state == 'ready'); }
+// The end card: the notes are being written, or ready to read.
+function ntEndRow(c){
+  var nt = c.nt;
+  if (!nt || nt.stub || !nt.ended || !nt.state || nt.state == 'none' || nt.state == 'empty') return '';
+  var href = '../callnotes/index.html#'+encodeURIComponent(nt.room), m = nt.model || {};
+  if (nt.state == 'writing') return '<div class="cl-endi">'+ic('spark')+'<span class="t"><b>Writing the notes</b><span>'
+    + (nt.behind >= 60 ? 'Whisper is still catching up. ' : '')+(m.online ? esc(m.name)+', online. ' : 'On this device. ')+'About a minute.</span></span></div>';
+  if (nt.state == 'failed') return '<div class="cl-endi">'+ic('spark')+'<span class="t"><b>The notes couldn’t be written</b><span>The transcript is kept on this device. You can try again in Call notes.</span></span>'
+    + '<a class="cl-btn" href="'+href+'">Open</a></div>';
+  return '<div class="cl-endi">'+ic('spark')+'<span class="t"><b>Notes are ready</b><span>Read them, then send them to the others if you like.</span></span>'
+    + '<a class="cl-btn primary" href="'+href+'">Read</a></div>';
+}
+// A history row with notes this device wrote: open them in Call notes.
+function ntHistRow(x){
+  if (!x.notes || !S.notesLib) return '';
+  return '<div class="cl-hrec">'+ic('spark')+'<span class="cl-hrec-what">AI notes</span>'
+    + '<span class="cl-hrec-acts"><a class="cl-btn" href="../callnotes/index.html#'+encodeURIComponent(String(x.notes))+'">Read</a></span></div>';
 }
 
 // ---- recording (Calls 8)
@@ -1850,6 +2086,7 @@ function endLocal(c, reason, detail){
   if (recMine(c) && recOn(c)) recEnd(c);
   else if (c.recorder) { recHalt(c.recorder); c.recorder = null; }
   c.rec = recBlank();
+  ntEnd(c);
   c.secs = c.start ? Math.round((Date.now() - c.start) / 1000) : 0;
   c.phase = 'ended'; c.reason = reason; c.detail = detail || '';
   clearTimers(c);
@@ -1878,6 +2115,7 @@ function endLocal(c, reason, detail){
 function closeCall(quiet){
   var c = S.call;
   S.call = null;
+  if (c && c.ntWatch) { clearInterval(c.ntWatch); c.ntWatch = 0; }
   if (c) { clearTimers(c); stopStream(c.stream); stopStream(c.screen); legList(c).forEach(closeLegPC); }
   q('.cl-callroot').innerHTML = '';
   if (CALLRO) { CALLRO.disconnect(); CALLRO = null; }
@@ -2094,9 +2332,9 @@ function endCard(c){
     default: title = 'The call didn’t go through'; text = esc(c.detail || 'Something went wrong.');
   }
   return '<div class="cl-endcard"><div class="cl-ava" style="'+avStyle(c.peer)+'" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
-    + recEndRow(c)
+    + recEndRow(c) + ntEndRow(c)
     + '<div class="cl-actions"><button class="cl-btn" data-act="closecall">Close</button>'
-    + (again ? '<button class="cl-btn primary" data-act="again">'+ic(c.kind == 'video' ? 'video' : 'phone')+'Call again</button>' : '') + '</div></div>';
+    + (again ? '<button class="cl-btn'+(ntReady(c) ? '' : ' primary')+'" data-act="again">'+ic(c.kind == 'video' ? 'video' : 'phone')+'Call again</button>' : '') + '</div></div>';
 }
 
 // ---------------------------------------------------------------- popups

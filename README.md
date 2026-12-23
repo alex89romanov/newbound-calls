@@ -52,7 +52,11 @@ no outside servers at all.
   anyone can **Stop notes**. **Always allow <name>** skips the question next time. The
   request says where the work happens: speech becomes text on the note-taker's device,
   and with an online AI model the text of the call goes to that service. Without the
-  add-on there is no Notes button; the label, the request and Stop still work.
+  add-on there is no Notes button; the label, the request and Stop still work. While
+  notes run, the panel shows who said what a few seconds later; after the call the end
+  card shows **Writing the notes**, then **Read**, and the history row gets **AI notes**
+  (`CALLS-93` to `CALLS-98`). The notes themselves are read, changed and sent in the
+  Call notes add-on.
 - **Record** (Calls 8, `CALLS-77` to `CALLS-89`): **Audio + video**, **Audio only** or
   **Video only**. **Ask everyone** asks everyone in the call first; recording starts only
   when all allow, and one **Don't allow** (or no answer in a minute) stops it. Everyone sees
@@ -123,7 +127,7 @@ One library, `calls`, with two controls:
 
 - **`calls.calls`**: the page and its commands (`peers`, `check`, `call`,
   `answer`, `decline`, `hangup`, `signal`, `state`, `media`, `active`,
-  `history`, `save_chat`, `settings`, `set_setting`, `set_allow`, `notes_always`,
+  `history`, `save_chat`, `settings`, `set_setting`, `set_allow`, `notes_always`, `notes_row`,
   `clear_history`, `init`, `about`, for groups `invite`, `room`, `leave`, and for recording
   `rec_always`, `rec_start`, `rec_chunk`, `rec_stop`, `rec_get`, `rec_delete`), all admin-only,
   plus six **doors** other peers call over the peer network, open to the `calls` group:
@@ -225,7 +229,7 @@ Build a Newbound host (`cargo build --release --features=serde_support` in a
 | `calls/tests/smoke.rs` S01–S11 | one instance: settings, permissions, refusals, tile, ring plugin registered once; S10 the recording commands (pieces in order and byte-exact, out of order, too big, a field naming another file, Always allow, delete), S11 no recording under the free-disk floor | `cargo test --release --features=serde_support --test smoke` |
 | `calls/tests/peers.rs` P01–P21 | three linked peers: ring, answer, busy, decline, cancel, signal, impostors, permissions, saved chat, both calling at once, ring flooding; P14–P19 group rooms: invite, ring_group, busy per room, a fake member list refused, an old ring still works, the room outlives a leg, one history row per room, listed under every member; P20 a recording lands on its call's row, stopped before or after the call ends; Clear history keeps that row until the recording is deleted; P21 a missed group call counts under every member and is seen once | `unshare -rn sh -c 'ip link set lo up && cargo test --offline --release --features=serde_support --test peers -- --ignored'` |
 | `tests/e2e/calls.mjs` E01–E31 | two instances + two headless Chromes: real calls, chat, two tabs, no answer, audio only, reconnect, no route, phone width, the dashboard tile, end card vs new call, a dropped websocket, links from outside, signed out → Log In, the empty-pane hint; E19–E25 the ring banner on other pages: answer, decline, stop ringing + missed call + call back, answered elsewhere, one ringtone + shared mute + phone width, the notification's hand-off, a stale hand-off; E26 Alerts; E27 a change mid-call travels over `ctl`, not the door; E28 a call with an older Calls (no `ctl`) works and Share says why not; E29 share screen: shown big, stop, share again on the same slot, stop from the browser's bar; E30 Settings → Always allowed and Remove; E31 the call banner at phone width: one line with its button, a long note wraps whole | `tests/e2e/run.sh` |
-| `tests/e2e/notes.mjs` A01–A12 | three instances + three Chromes: AI notes with the test switch `calls.notes_stub` in place of the add-on: no trace without it, the request, allow, pause, stop from the other side, one no, Always allow, an online model named, an older Calls, phone width; A10 a newcomer asked on arrival, A11 the note-taker leaves, A12 nobody answers for a minute | `tests/e2e/run-notes.sh` |
+| `tests/e2e/notes.mjs` A01–A13 | three instances + three Chromes: AI notes with the test switch `calls.notes_stub` in place of the add-on: no trace without it, the request, allow, pause, stop from the other side, one no, Always allow, an online model named, an older Calls, phone width; A10 a newcomer asked on arrival, A11 the note-taker leaves, A12 nobody answers for a minute, A13 each person's sound cut at pauses into pieces, none while paused | `tests/e2e/run-notes.sh` |
 | `tests/e2e/rec.mjs` R01–R11 | three instances + three Chromes: recording (`CALLS-77` to `CALLS-89`). R01–R06 the asking: all allow and REC on every page, one no, Always allow, a newcomer asked on arrival, an older Calls, phone width. R07–R11 the file: 10 s of Audio + video has sound and picture and the end card, Audio only, Video only, a hidden tab still records 10 frames a second or more, history Open and Delete. With `ffprobe` on the PATH it also checks the file's streams and frame rate | `tests/e2e/run-rec.sh` |
 | `tests/e2e/nebula.mjs` N01 | a call over a real Nebula network between two separate networks | `tests/e2e/run-nebula.sh` |
 | `tests/e2e/groups.mjs` G01–G10 | five instances + five Chromes: adding a third person, two people added at once (all six connections), chat and share to everyone, a 6 s network drop, leaving, someone who can't reach another person (test switch `calls.unreach`), a full 4-way video call (caps measured), a 5-way audio call, packet loss and the struggling hint, a group call's saved chat on every device with who said what, a late answer about someone who left | `tests/e2e/run-groups.sh` |

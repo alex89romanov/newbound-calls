@@ -31,6 +31,7 @@ The app bundle also includes `sw.js`, a service worker that only handles the not
 | `settings`, `set_setting(key, value)` | `save_chat` and `ring_sound`. `settings` also returns `notes_always` and `rec_always` |
 | `notes_always(peer, on)` | **Always allow <name>** for AI notes (Calls 7): adds the peer to `notes_always`, or removes them. Returns the settings |
 | `rec_always(peer, on)` | **Always allow <name>** for recording (Calls 8), like `notes_always`, in `rec_always` |
+| `notes_row(id, notes)` | Marks history row `id` as having AI notes: `notes` is the id the Call notes page opens them with, empty takes the mark off. Called by the `callnotes` add-on when it has written (or deleted) the notes. A row that isn't written yet takes the mark when it is, for 10 minutes. Returns `{saved, pending}` |
 | `rec_start(id, mode, mime)` | Starts a recording of call or room `id`: a new empty file `runtime/calls/recordings/<id>-<n>.webm` (or `.mp4`). `mode` is `av`, `a` or `v`; `mime` is the MediaRecorder type. Refused under 1 GB free disk. Returns `{file, mode, mime}` |
 | `rec_chunk(file, seq, at, data)` | One piece, as a multipart upload; see [Recording](#recording-calls-8). Returns `{bytes, next}`, and `stopped: "disk"` when it stopped for lack of space |
 | `rec_stop(file)` | Closes the file and puts it on its call's history row. Returns `{file, mode, mime, bytes, dur}` |
@@ -150,6 +151,18 @@ Calls doesn't take notes itself. The note-taker's device does the work through t
 
 The text the pages show about where the work happens comes from the add-on's `model`. When `online` is true, the request names the service and says the text of the call is sent there.
 
+## AI notes from the speech (call notes N3 to N5)
+
+The protocol between pages doesn't change: the other pages show the label as in Calls 7 and do nothing new. Everything below happens on the note-taker's device, between its page and its own `callnotes` add-on, over HTTP to the same Newbound.
+
+1. When notes turn on, the page calls `callnotes/start(room, people, tz)` with the call's history row id (the room's in a group call), everyone in the call and its time zone. Every second it then taps each voice: its own microphone and the incoming sound of each leg whose person allowed notes. Each leg carries one person, so every piece has the right name. A tap is a `MediaStreamSource` into an AudioWorklet (a ScriptProcessor where there is none), into a muted gain. While notes are paused or off there are no taps at all.
+2. The page averages the sound down to 16 kHz and measures it in 20 ms frames, with a noise floor that follows the quiet. A piece starts at the first loud frame (with 200 ms before it) and ends after 400 ms of quiet or at 15 s (`NT_QUIET_MS`, `NT_MAX_MS`). A piece with less than 250 ms of speech is dropped. Each becomes a WAV file, 16 kHz mono 16-bit, and goes up as a multipart `callnotes/piece(room, who, name, at, dur, data)`, one at a time, tried again up to 3 times. At most 100 wait in the page.
+3. Every 2 s the page asks `callnotes/lines(room, since)` for the new lines (`{from, name, at, t}`) and how far behind Whisper is (`behind`, seconds). The panel shows the lines, and "About n min behind" from 60 s on.
+4. When the call ends, the page stops the taps, sends what is still waiting (20 s at most), then calls `callnotes/finish(room, row)`. The end card follows the state every 3 s: **Writing the notes**, **Notes are ready** with **Read**, or **The notes couldn't be written** with **Open**. **Read** opens `../callnotes/index.html#<room>`.
+5. When the add-on has written the notes it calls `notes_row(row, room)`, and the row gets `notes`. The history shows **AI notes** with **Read** when the row has `notes` and the add-on is installed (`/app/libs` lists `callnotes`). Deleting the notes in Call notes takes the mark off again.
+
+Test switch: with `calls.notes_stub` set the page cuts pieces as usual but counts them in `c.nt.sent` instead of sending them (A13).
+
 ## Recording (Calls 8)
 
 The recorder's page makes the file; its own Newbound keeps it. Nothing about a recording goes to the other people in the call except the asking and the REC label, as `{t:'rec', …}` on `ctl`.
@@ -217,7 +230,7 @@ The secure address belongs to Newbound itself: the `app.https` control, with its
 |---|---|
 | Calls in progress | Memory only. Ended calls stay readable for 2 minutes, so a page can show how they ended |
 | Group rooms | Memory only: `{room, host, kind, members, ever, created, media, seen}`, until `leave` or 45 s without a `room` call |
-| History | `runtime/calls/history.json`, newest first, at most 500 rows: `{id, peer, dir, kind, start, dur, result, seen, chat?, members?, room?, recordings?}` |
+| History | `runtime/calls/history.json`, newest first, at most 500 rows: `{id, peer, dir, kind, start, dur, result, seen, chat?, members?, room?, recordings?, notes?}` |
 | Settings | `runtime/calls/settings.json`: `{save_chat: false, ring_sound: true, notes_always: [], rec_always: []}` |
 | Recordings | `runtime/calls/recordings/<id>-<n>.webm` or `.mp4`, on the recorder's device only. Open recordings are in memory until `rec_stop` |
 | Ring plugin registered | `runtime/calls/ring_plugin_added`, so a plugin you remove in Development stays removed |
@@ -295,6 +308,8 @@ Other limits: one call at a time per device (a group call counts as one), every 
 Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address.
 
 Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E), `tests/e2e/groups.mjs` (G), `tests/e2e/notes.mjs` (A) and `tests/e2e/rec.mjs` (R). `tests/e2e/qa.mjs`, `qa-groups.mjs` and `qa-rec.mjs` are the QA passes: four widths, 200 % zoom, the layout audit and keyboard walks. AI notes checks (`CALLS-65` to `CALLS-76`) give A the `calls.notes_stub` test switch in place of the `callnotes` add-on; `CALLS-74` and `CALLS-76` add a third instance, C. No automated test covers the secure address.
+
+The `callnotes` add-on's own repo tests the rest of the notes with real Whisper: the lines, the notes written after the call, the end card, the history row and Send.
 
 | ID | Steps | Expected | Test |
 |---|---|---|---|
@@ -390,3 +405,9 @@ Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), 
 | `CALLS-90` | End a group call of A, B and C; on C, miss a group call from B that A is in | On A, both B's and C's rows show the group call as the last call; on C, B and A each show 1 missed, and opening A clears both | P19, P21 |
 | `CALLS-91` | On B, Always allow A for recording and for notes; open Settings; **Remove** each | **Always allowed** lists A twice, saying what each allows; after **Remove**, B's settings drop A from `rec_always`, then `notes_always`, and the list says **No one.** | E30 |
 | `CALLS-92` | At 390 px wide, in a call: "Your connection is struggling." with the button; a short note; Share with an older Calls | The first two are one 32 px line, the button whole; the long note uses the whole width and wraps, every word shown | E31 |
+| `CALLS-93` | A takes notes; A and B talk | A's panel shows each line a few seconds later, under the right name | A13 (pieces per person; the lines themselves: Call notes' end-to-end test) |
+| `CALLS-94` | Pause for 10 s while both talk; resume | Nothing is tapped or sent while paused; tapping starts again | A13 |
+| `CALLS-95` | Take notes on a slow device (a Raspberry Pi with Whisper small) | The panel says "About n min behind" | *none* |
+| `CALLS-96` | Hang up after a minute of notes | A's end card shows **Writing the notes**, then **Notes are ready**; **Read** opens Call notes at this call | *none* (Call notes' end-to-end test) |
+| `CALLS-97` | Then open B's page in A's Calls | The call has **AI notes** with **Read**; B's history has nothing new | *none* (Call notes' end-to-end test) |
+| `CALLS-98` | Take notes with Agent turned off, hang up | The end card says the notes couldn't be written, with **Open**; Call notes says why and keeps the transcript | *none* |

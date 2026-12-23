@@ -1,5 +1,6 @@
 // This file is auto-generated and managed by the flowlang build script.
 use flowlang::rustcmd::Transform;
+pub mod notes_row;
 pub mod rec_always;
 pub mod rec_delete;
 pub mod rec_get;
@@ -69,4 +70,5 @@ pub fn cmdinit(cmds: &mut Vec<(String, Transform, String)>) {
     cmds.push(("tsqwrt1a2868972d7ve".to_string(), rec_get::execute, "".to_string()));
     cmds.push(("gqrqmj1a28689796ez12".to_string(), rec_delete::execute, "".to_string()));
     cmds.push(("viwvnt1a286898014l16".to_string(), rec_always::execute, "".to_string()));
+    cmds.push(("mzomiz1a2a3ffb7f7n1f".to_string(), notes_row::execute, "".to_string()));
 }
