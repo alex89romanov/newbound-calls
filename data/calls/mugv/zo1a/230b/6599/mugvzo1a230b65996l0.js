@@ -812,6 +812,8 @@ function ntState(c, d){
   if (nt.state != 'writing' && c.ntWatch) { clearInterval(c.ntWatch); c.ntWatch = 0; }
   if (was != nt.state && S.call === c && c.phase == 'ended') renderCall();
 }
+// Notes ready to read: Read is the end card's one main button (DESIGN.md §X.10), Call again steps back.
+function ntReady(c){ return !!(c.nt && !c.nt.stub && c.nt.ended && c.nt.state == 'ready'); }
 // The end card: the notes are being written, or ready to read.
 function ntEndRow(c){
   var nt = c.nt;
@@ -2332,7 +2334,7 @@ function endCard(c){
   return '<div class="cl-endcard"><div class="cl-ava" style="'+avStyle(c.peer)+'" aria-hidden="true"><span>'+esc(initial(c.name))+'</span></div><h2>'+title+'</h2>'+(text ? '<p>'+text+'</p>' : '')
     + recEndRow(c) + ntEndRow(c)
     + '<div class="cl-actions"><button class="cl-btn" data-act="closecall">Close</button>'
-    + (again ? '<button class="cl-btn primary" data-act="again">'+ic(c.kind == 'video' ? 'video' : 'phone')+'Call again</button>' : '') + '</div></div>';
+    + (again ? '<button class="cl-btn'+(ntReady(c) ? '' : ' primary')+'" data-act="again">'+ic(c.kind == 'video' ? 'video' : 'phone')+'Call again</button>' : '') + '</div></div>';
 }
 
 // ---------------------------------------------------------------- popups
