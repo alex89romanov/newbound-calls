@@ -657,7 +657,7 @@ function ntStart(c){
   if (p == nt.people) return;
   nt.people = p;
   if (nt.stub) return;
-  ntPost('start', { room: nt.room, people: p }, function(j){
+  ntPost('start', { room: nt.room, people: p, tz: String(-new Date().getTimezoneOffset()) }, function(j){
     if (S.call !== c || c.nt !== nt || ok(j)) return;
     nt.people = '';
     if (notesMine(c) && notesRunning(c)) notesOff(c, 'Notes stopped: '+((j && j.msg) || 'Call notes on this device didn’t answer.'));
