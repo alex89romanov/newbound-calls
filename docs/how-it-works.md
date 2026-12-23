@@ -16,7 +16,7 @@ The app bundle also includes `sw.js`, a service worker that only handles the not
 
 | Command | Does |
 |---|---|
-| `peers` | Every known peer: `{id, name, connected, allow, admin, last, missed}` |
+| `peers` | Every known peer: `{id, name, connected, allow, admin, last, missed}`. `last` and `missed` count a row when the peer is its `peer` or one of its `members`, as `history(peer)` does, so a group call shows under everyone who was in it |
 | `check(peer)` | Asks the peer's `hello` door: `ok`, `offline`, `not_allowed`, `not_installed` or `busy` |
 | `call(peer, kind, offer, tab)` | Starts an outgoing call and rings the peer |
 | `answer(id, sdp, tab)` | Answers an incoming call. If several tabs answer, the first one gets the call |
@@ -26,7 +26,7 @@ The app bundle also includes `sw.js`, a service worker that only handles the not
 | `state(id)` | One call, including its SDP, and for a leg of a group call its `room` and `group` (`{room, host, members}`). The page polls it every 3 s during a call |
 | `media(id)` | The page reports that the browsers connected. From here the call counts as answered |
 | `active` | Calls in progress on this device, so a newly opened tab can show a ringing call |
-| `history(peer)` | History, newest first; all peers when `peer` is empty. A row matches when `peer` is its `peer` or one of its `members`. Marks missed calls as seen |
+| `history(peer)` | History, newest first; all peers when `peer` is empty. A row matches when `peer` is its `peer` or one of its `members`. Marks the matching missed calls as seen, so a missed group call is seen once for everyone in it |
 | `save_chat(id, chat)` | Stores the call's chat in its history row, only when the setting is on |
 | `settings`, `set_setting(key, value)` | `save_chat` and `ring_sound`. `settings` also returns `notes_always` and `rec_always` |
 | `notes_always(peer, on)` | **Always allow <name>** for AI notes (Calls 7): adds the peer to `notes_always`, or removes them. Returns the settings |
@@ -189,7 +189,9 @@ The recorder's page makes the file; its own Newbound keeps it. Nothing about a r
 
 ## The page (design standard)
 
-Calls follows Newbound's design standard, [`docs/design/DESIGN.md`](https://github.com/mraiser/newbound/blob/master/docs/design/DESIGN.md) in mraiser/newbound, and the design check that lives there checks the UI files against it on every pull request. Calls was built to v1.1. Under v1.8 the check finds 23 issues. 13 focus styles show the hover look with no amber ring, and 3 dialogs have no phone sheet. The call banner floats over the call. The app page has no doctype, no `lang`, and blocks zoom. 3 breakpoints aren't 760 px. `docs/design-audit.md` lists them; they get fixed in Calls' own redesign PR. 7 lines are marked `design-ok`, 3 of them the avatar colors, which can move to the `--avatar-N` tokens now that mraiser/newbound#95 has shipped.
+Calls follows Newbound's design standard, [`docs/design/DESIGN.md`](https://github.com/mraiser/newbound/blob/master/docs/design/DESIGN.md) in mraiser/newbound, and the design check that lives there checks the UI files against it on every pull request. Calls was built to v1.1.
+
+Under v1.11 the check finds 22 issues. 13 focus styles show the hover look with no amber ring, and 3 dialogs have no phone sheet. The app page has no doctype, no `lang`, and blocks zoom. 3 breakpoints aren't 760 px. `docs/design-audit.md` lists them; they get fixed in Calls' own redesign PR. 8 lines are marked `design-ok`. 3 of them are the avatar colors, which can move to the `--avatar-N` tokens now that mraiser/newbound#95 has shipped. One is the call banner: a short note over the call's video, so it floats on purpose.
 
 - One header over the list and the page: ⌂, **Calls**, then the open peer (`Calls ▸ marc-laptop`, with **Calls** the way back), and ⚙ and **?** on the right. Calls draws it itself until the shared `app:header` exists.
 - The list is 280 px of 40 px rows; under 760 px it is the first page and a peer opens full screen.
@@ -290,7 +292,9 @@ Other limits: one call at a time per device (a group call counts as one), every 
 
 ## Feature checks
 
-Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address. Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E), `tests/e2e/groups.mjs` (G), `tests/e2e/notes.mjs` (A) and `tests/e2e/rec.mjs` (R). `tests/e2e/qa-rec.mjs` is the recording screens' QA pass: four widths, 200 % zoom, the layout audit, keyboard walks and reduced motion. AI notes checks (`CALLS-65` to `CALLS-76`) give A the `calls.notes_stub` test switch in place of the `callnotes` add-on. No automated test covers the secure address.
+Setup for every check unless it says otherwise: two Newbound instances, A and B, linked as peers, both with Calls, A allowed to call B (**Can call me** on in B's Calls), both pages opened as `localhost`. Group checks (`CALLS-32` to `CALLS-49`) use up to five instances, A to E, all linked and all allowed to call each other, with A calling B first. Secure-address checks (`CALLS-50` to `CALLS-54`) open B's Calls from another machine at B's plain `http://` network address.
+
+Automated tests live in `calls/tests/smoke.rs` (S), `calls/tests/peers.rs` (P), `tests/e2e/calls.mjs` (E), `tests/e2e/groups.mjs` (G), `tests/e2e/notes.mjs` (A) and `tests/e2e/rec.mjs` (R). `tests/e2e/qa.mjs`, `qa-groups.mjs` and `qa-rec.mjs` are the QA passes: four widths, 200 % zoom, the layout audit and keyboard walks. AI notes checks (`CALLS-65` to `CALLS-76`) give A the `calls.notes_stub` test switch in place of the `callnotes` add-on; `CALLS-74` and `CALLS-76` add a third instance, C. No automated test covers the secure address.
 
 | ID | Steps | Expected | Test |
 |---|---|---|---|
@@ -362,14 +366,14 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-66` | On A, during a call, press **Notes** | **Take notes with AI** says speech becomes text on this device and names the model; **Ask everyone** | A02 |
 | `CALLS-67` | Press **Ask everyone**; then do it again with an online model | B sees "<A's name> wants AI notes for this call" with **Always allow**; with the online model it says the text of the call is sent there | A02, A07 |
 | `CALLS-68` | On B press **Allow** | A shows **Notes on** and the Notes panel; B shows **Notes on · <A's name>** | A02 |
-| `CALLS-69` | Ask again; on B press **Don't allow**; then ask and let it wait 60 s | A says B said no; after 60 s, A says B didn't answer; no notes | A05 (the 60 s: *none*) |
+| `CALLS-69` | Ask again; on B press **Don't allow**; then ask and let it wait 60 s | A says B said no; after 60 s, A says B didn't answer; no notes | A05, A12 |
 | `CALLS-70` | On A press **Pause**, then **Resume** | B shows **Notes paused**, then **Notes on** | A03 |
 | `CALLS-71` | On B click **Notes on · …** → **Stop notes** | Notes end on both; A says B stopped them | A04 |
 | `CALLS-72` | On B tick **Always allow**, **Allow**; stop; ask again | The second time B isn't asked; B's settings list A in `notes_always` | A06, S02 |
 | `CALLS-73` | Give B `calls.no_ctl`; on A press **Notes** | **Notes aren't possible in this call**, naming B; nothing reaches B | A08 |
-| `CALLS-74` | Notes on in a call of A and B; A adds C | C is asked on arrival with **Allow** or **Leave call** | *none* |
+| `CALLS-74` | Notes on in a call of A and B; A adds C | C is asked on arrival with **Allow** or **Leave call** | A10 |
 | `CALLS-75` | Make A's window 390 px wide; **More** → **Notes**; allow on B | **Notes** is in the More sheet; the Notes panel fills the screen | A09 |
-| `CALLS-76` | Notes on in a call of A, B and C; A hangs up | B and C drop the label and say A left, so the notes stopped | *none* |
+| `CALLS-76` | Notes on in a call of A, B and C; A hangs up | B and C drop the label and say A left, so the notes stopped | A11 |
 | `CALLS-77` | On A, during a call, press **Record** | **Record this call** with the three choices and **Ask everyone**; `about` says 8 | R01, S01 |
 | `CALLS-78` | Press **Ask everyone**; then ask for **Audio only** | B sees "<A's name> wants to record this call", with **Audio and video.**, then **Audio only.**, and **Always allow** | R01, R02 |
 | `CALLS-79` | On B press **Allow** | A shows **REC** with the time and **Stop rec**; B shows **<A's name> is recording**; the file is on A only | R01 |
@@ -383,3 +387,6 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `CALLS-87` | Hang up while recording | A's end of the call shows **Recording saved** with the mode, the time, the size and **Open** | R07 |
 | `CALLS-88` | On A open B's page; **Open** a recording; **Delete** one | **Open** downloads the file; **Delete** asks, then the line and the file are gone | R11, S10 |
 | `CALLS-89` | Record, then Settings → **Clear call history** | The call with the recording stays until its recording is deleted; B's history has no recording | P20, R07 |
+| `CALLS-90` | End a group call of A, B and C; on C, miss a group call from B that A is in | On A, both B's and C's rows show the group call as the last call; on C, B and A each show 1 missed, and opening A clears both | P19, P21 |
+| `CALLS-91` | On B, Always allow A for recording and for notes; open Settings; **Remove** each | **Always allowed** lists A twice, saying what each allows; after **Remove**, B's settings drop A from `rec_always`, then `notes_always`, and the list says **No one.** | E30 |
+| `CALLS-92` | At 390 px wide, in a call: "Your connection is struggling." with the button; a short note; Share with an older Calls | The first two are one 32 px line, the button whole; the long note uses the whole width and wraps, every word shown | E31 |

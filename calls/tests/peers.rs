@@ -1,4 +1,4 @@
-//! Calls between real peers: P01-P20 (P14-P19: group calls, Calls 6; P20: recordings, Calls 8).
+//! Calls between real peers: P01-P21 (P14-P19, P21: group calls, Calls 6; P20: recordings, Calls 8).
 //!
 //! These instances run the Peers app, whose LAN discovery broadcasts to
 //! UDP 255.255.255.255:5770 and talks to whatever holds 5770 on this
@@ -547,6 +547,11 @@ fn p14_to_p19_group_calls() {
     want.sort();
     assert_eq!(ids, want, "everyone who was in it");
     assert!(a.history(&cid).iter().any(|x| x.get_string("id") == room), "the group call shows under each member");
+    // ... and the list's last call says so under each of them, not only under one.
+    for (who, id) in [("b", &bid), ("c", &cid)] {
+        let row = a.peer_row(id);
+        assert_eq!(row.get_object("last").get_string("id"), room, "{}'s list row shows the group call: {}", who, row.to_string());
+    }
     data(&c.c.call("calls", "leave", &[("room", &room), ("reason", "hangup")]));
     let hc = rows_with_id(&mut c, &room);
     assert_eq!(hc.len(), 1);
@@ -621,4 +626,34 @@ fn p20_a_recording_goes_on_its_call_row() {
     ok(&a.c.call("calls", "clear_history", &[]));
     assert!(rows_with_id(&mut a, &id).is_empty(), "and now it can go");
     assert_eq!(rows_with_id(&mut a, &id2).len(), 1);
+}
+
+#[test]
+#[ignore = "starts instances with LAN discovery; run in an isolated network namespace (see the file header)"]
+fn p21_a_missed_group_call_counts_under_every_member() {
+    require_isolation();
+    let (a, mut b, mut c) = three_on(40281);
+    let (aid, bid) = (a.id.clone(), b.id.clone());
+
+    // b rings c into a group call with a; nobody answers and b gives up.
+    let t = door(&mut b, &c, "ring_group", &format!(
+        r#"{{"id":"grp21","kind":"video","offer":"x","room":{{"room":"room21","host":"{}","members":[{{"id":"{}","name":"peer-b","v":6}},{{"id":"{}","name":"peer-a","v":6}}]}}}}"#,
+        bid, bid, aid));
+    assert!(t.contains("RINGING"), "{}", t);
+    c.wait_state("grp21", "ringing");
+    door(&mut b, &c, "remote_hangup", r#"{"id":"grp21","reason":"cancelled"}"#);
+    c.wait_state("grp21", "ended");
+
+    // c's list: the missed call shows under b, who rang, and under a, who was in it.
+    for (who, id) in [("b", &bid), ("a", &aid)] {
+        let row = c.peer_row(id);
+        assert_eq!(row.get_object("last").get_string("id"), "grp21", "last call under {}: {}", who, row.to_string());
+        assert_eq!(row.get_object("last").get_string("result"), "missed");
+        assert_eq!(row.get_int("missed"), 1, "missed count under {}: {}", who, row.to_string());
+    }
+
+    // Opening a's history marks it seen: it's one call, so b's count clears too.
+    assert!(c.history(&aid).iter().any(|r| r.get_string("id") == "grp21"));
+    assert_eq!(c.peer_row(&aid).get_int("missed"), 0);
+    assert_eq!(c.peer_row(&bid).get_int("missed"), 0, "the same call, seen once");
 }

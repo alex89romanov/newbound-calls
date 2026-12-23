@@ -89,7 +89,7 @@ export const AUDIT = `(function(){
   scope.forEach(function(e){
     var r = e.getBoundingClientRect();
     if (r.right > vw + 1 || r.left < -1 || r.bottom > vh + 1) {
-      var sc = e.closest('.cl-list,.cl-body,.cl-msgs,.cl-modal-b');
+      var sc = e.closest('.cl-list,.cl-body,.cl-msgs,.cl-modal-b,.cl-db'); // these scroll
       if (!sc) out.push('off-screen: ' + name(e) + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
     }
     if ((e.tagName == 'BUTTON' || e.tagName == 'A') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow != 'visible') out.push('text cut: ' + name(e));
