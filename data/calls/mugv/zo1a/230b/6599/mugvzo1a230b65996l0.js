@@ -135,7 +135,7 @@ function checkPeer(p){
     if (S.sel == p) renderMain();
   });
 }
-function loadSettings(){ send_settings(function(r){ if (ok(r) && r.data) S.settings = r.data; }); }
+function loadSettings(){ send_settings(function(r){ if (ok(r) && r.data) { S.settings = r.data; renderAllowed(); } }); }
 
 // ---------------------------------------------------------------- the list
 function renderList(){
@@ -2222,9 +2222,8 @@ function renderCall(){
   var camOn = !!(hasCam && c.cam);
   var struggling = c.struggling && c.phase == 'live';
   banner.hidden = c.phase != 'reconnecting' && !(c.note && c.phase != 'ended') && !struggling;
-  if (c.phase == 'reconnecting') banner.textContent = 'Connection dropped. Reconnecting…';
-  else if (c.note) banner.textContent = c.note;
-  else if (struggling) banner.innerHTML = 'Your connection is struggling.' + (camOn ? ' <button class="cl-link" data-act="cam">Turn off your camera?</button>' : '');
+  var btext = c.phase == 'reconnecting' ? 'Connection dropped. Reconnecting…' : c.note ? c.note : struggling ? 'Your connection is struggling.' : '';
+  banner.innerHTML = btext ? '<span class="cl-banner-t">'+esc(btext)+'</span>' + (!c.note && c.phase != 'reconnecting' && struggling && camOn ? '<button class="cl-link" data-act="cam">Turn off your camera?</button>' : '') : '';
   renderControls();
   renderChat();
   renderPeople();
@@ -2457,8 +2456,24 @@ function settingsHtml(){
     + '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Ring sound</div><div class="cl-opt-sub">Play a sound for incoming calls.</div></div><button class="cl-sw" role="switch" aria-checked="'+!!S.settings.ring_sound+'" data-act="ringsound" aria-label="Ring sound"></button></div>'
     + devFields()
     + '<div class="cl-sect"><span class="lbl">Who can call me</span><div class="cl-text">Peers in your <b>Calls</b> group. Change it per peer with “Can call me”, or in <a class="cl-link" href="../security/index.html">Security</a>.</div></div>'
+    + '<div class="cl-sect"><span class="lbl" id="cl-alw-'+me.UUID+'">Always allowed</span><div class="cl-always" role="list" aria-labelledby="cl-alw-'+me.UUID+'">'+allowedHtml()+'</div></div>'
     + '<div class="cl-sect"><span class="lbl">Call history</span>'+clearing+'</div>';
 }
+// "Always allow <name>" on a recording or AI notes request, one row each, with Remove.
+var ALLOW_KINDS = [['rec', 'rec_always', 'Records calls without asking you'], ['notes', 'notes_always', 'Takes AI notes without asking you']];
+function allowedHtml(){
+  var rows = [];
+  ALLOW_KINDS.forEach(function(k){
+    (S.settings[k[1]] || []).forEach(function(id){ var p = peerById(id); rows.push({ kind: k[0], id: id, name: p ? p.name : id.slice(0, 8), what: k[2] }); });
+  });
+  if (!rows.length) return '<div class="cl-text">No one. When someone asks to record a call or take AI notes, “Always allow” on their request adds them here.</div>';
+  rows.sort(function(a, b){ return String(a.name).localeCompare(String(b.name)) || a.kind.localeCompare(b.kind); });
+  return rows.map(function(r){
+    return '<div class="cl-opt cl-alw" role="listitem"><div class="cl-opt-text"><div class="cl-opt-title">'+esc(r.name)+'</div><div class="cl-opt-sub">'+r.what+'</div></div>'
+      + '<button class="cl-btn" data-act="unallow" data-kind="'+r.kind+'" data-peer="'+esc(r.id)+'" aria-label="Remove: '+esc(r.name)+' '+r.what.charAt(0).toLowerCase()+r.what.slice(1)+'">Remove</button></div>';
+  }).join('');
+}
+function renderAllowed(){ var el = q('.cl-always'); if (el) el.innerHTML = allowedHtml(); }
 
 // ---- devices: names, choice (per browser), mic level, live switch in a call
 var PREVIEW = null;
@@ -2782,6 +2797,16 @@ $(ME).on('click', function(e){
       var p = peerById(S.sel); if (!p || p.admin) break;
       var want = !p.allow; p.allow = want; renderMain();
       send_set_allow(p.id, want, function(r){ if (!ok(r)) p.allow = !want; else p.allow = r.data.allow; renderMain(); });
+      break;
+    case 'unallow':
+      // Removed here at once; the reply is the truth. Focus goes to the next Remove, or the list.
+      var ak = ALLOW_KINDS.filter(function(k){ return k[0] == d.kind; })[0]; if (!ak || !d.peer) break;
+      var btns = [].slice.call(ME.querySelectorAll('[data-act="unallow"]')), at = btns.indexOf(t);
+      S.settings[ak[1]] = (S.settings[ak[1]] || []).filter(function(x){ return x != d.peer; });
+      renderAllowed();
+      var left = ME.querySelectorAll('[data-act="unallow"]'), nx = left[Math.min(at, left.length - 1)];
+      if (nx) nx.focus(); else { var cl = q('.cl-drawer [data-act="clear"]'); if (cl) cl.focus(); }
+      (ak[0] == 'notes' ? send_notes_always : send_rec_always)(d.peer, false, function(r){ if (ok(r) && r.data) S.settings = r.data; else loadSettings(); renderAllowed(); });
       break;
     case 'savechat': set('save_chat'); break;
     case 'ringsound': set('ring_sound'); break;

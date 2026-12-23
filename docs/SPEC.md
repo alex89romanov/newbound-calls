@@ -240,8 +240,8 @@ The notes themselves (Whisper, the summary, the notes page) come in the `callnot
 | Finding the add-on | `/app/libs`, then `/callnotes/status` only when listed (`{ready, model: {name, online}}`). Test switch `calls.notes_stub`. |
 | Protocol | `{t:'notes', ask, model, late?}`, `{answer: yes/no/busy/leave}`, `{on, paused, model}`, `{stop}` on `ctl`. All must say yes; one no or 60 s without all answers ends it. A late joiner with 7 is asked (Allow or Leave call); a late joiner below 7 stops the notes. The note-taker leaving ends them for everyone. |
 | Page | **Notes** button (under More when narrow), the **Take notes with AI** popover, the centred request with **Always allow**, the label (**Notes on**, **Notes on · <name>**, **Notes paused**, **Asking for notes · n of m**), the Notes panel (status, where each step runs, Pause or Resume, Stop notes; lines come in N3), **Notes aren't possible in this call**. |
-| Tests | smoke S01/S02 (version, `notes_always`), peers P01 (version 7), notes.mjs A01 to A09. Not tested: the 60 s timeout, a late joiner, the note-taker leaving (all need three people). |
-| Open | No button to undo **Always allow** (goes with `callnotes` Settings, N2). |
+| Tests | smoke S01/S02 (version, `notes_always`), peers P01 (version 7), notes.mjs A01 to A09. Since 2026-12-23 also A10 (a late joiner), A11 (the note-taker leaving) and A12 (the 60 s timeout), with a third instance. |
+| Open | ~~No button to undo **Always allow**~~: done 2026-12-23, Settings → **Always allowed** with **Remove** (`CALLS-91`). |
 
 ## Calls 8: recording (2026-12-18)
 
@@ -265,7 +265,7 @@ Phases C8, C9, C10 and Q1 of `~/Desktop/newbound-work/specs/calls-next/SPEC.md` 
 | History (D3) | On the recorder's device only. End card: **Recording saved** with mode, length, size and **Open**. History: a line per recording with **Open** (downloads) and **Delete** (confirmed in place, Esc cancels). **Clear call history** keeps the rows that have a recording until the recording is deleted, and its confirm says so. |
 | Tests | smoke S04 (every `rec_*` for an anonymous and a non-admin session), S10, S11; peers P20; rec.mjs R01 to R11; qa-rec.mjs (66 checks). `CALLS-77` to `CALLS-89`. |
 | Not tested | Windows, macOS and Pi disk checks (only Linux `df`); Safari and Firefox; the 500 MB stop mid-recording; a piece over 2 MB split by the page; a crashed tab end to end; a shared screen in a recording; the 60 s no-answer timeout; real cameras and microphones. |
-| Open | No button to undo **Always allow** for recording (notes has none either). **Open** downloads the file rather than playing it. |
+| Open | **Open** downloads the file rather than playing it. (Undoing **Always allow**: Settings → **Always allowed**, 2026-12-23, `CALLS-91`.) |
 
 ## AI notes, part 2: the speech, the lines, the end (2026-12-23)
 
@@ -279,5 +279,5 @@ Phases N3 to N5 of `~/Desktop/newbound-work/specs/calls-notes/PLAN.md`, the Call
 | Lines | `callnotes/lines(room, since)` every 2 s; the panel shows `{name, at, t}` and "About n min behind" from 60 s (N5). |
 | End | `ntEnd` in `endLocal`: taps off, queue sent (20 s at most), `callnotes/finish(room, row)`; the end card polls the state (writing, ready, failed). `start` sends the page's time zone so the notes' date is local. |
 | History | New admin command `notes_row(id, notes)`; rows gain `notes`; a mark for a row not written yet waits 10 min (`NOTES_PENDING_MS`) and is taken by `add_history`. **AI notes** · **Read** in the history when the row has `notes` and `/app/libs` lists `callnotes`. |
-| Tests | notes.mjs A10 (two Chromes whose microphones play a tone, 1 s on, 0.8 s off: pieces per person with names, WAV sizes, cut at pauses, none while paused). Real Whisper, the end card and the history row: Call notes' `tests/e2e/live.mjs` L01 to L05, against this branch. `CALLS-90` to `CALLS-95`. |
+| Tests | notes.mjs A13 (two Chromes whose microphones play a tone, 1 s on, 0.8 s off: pieces per person with names, WAV sizes, cut at pauses, none while paused). Real Whisper, the end card and the history row: Call notes' `tests/e2e/live.mjs` L01 to L05, against this branch. `CALLS-93` to `CALLS-98`. |
 | Not tested | Safari and Firefox (AudioWorklet, WAV sizes); a group call's notes end to end; a slow device's "behind" line in the page (the add-on's tests cover the number). |

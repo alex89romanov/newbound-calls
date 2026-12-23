@@ -1,9 +1,10 @@
 // AI notes in a call (Calls 7): the ask, the "Notes on" label, the Notes panel, Pause and Stop,
-// Always allow, an older Calls, no AI installed, phone width. Two instances, two headless Chromes.
+// Always allow, an older Calls, no AI installed, phone width; with a third person, the ask on
+// arrival and the note-taker leaving. Three instances, three headless Chromes.
 // The callnotes add-on isn't needed: the test switch calls.notes_stub plays a ready one.
 //   CALLS_TEST_HOST=/path/to/newbound-host tests/e2e/run-notes.sh [name filter]
 import { Browser, until, sleep } from './cdp.mjs';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { api, instance, know, link, ROOT, page, st, selectPeer, workIn, AUDIT } from './lib.mjs';
@@ -11,6 +12,7 @@ import { api, instance, know, link, ROOT, page, st, selectPeer, workIn, AUDIT } 
 const OUT = process.env.CALLS_E2E_OUT || mkdtempSync(join(tmpdir(), 'calls-notes-out-'));
 const FILTER = process.argv[2] || '';
 const WORK = mkdtempSync(join(tmpdir(), 'calls-notes-e2e-'));
+mkdirSync(OUT, { recursive: true });
 workIn(WORK);
 const LOCAL = JSON.stringify({ model: { name: 'Llama 3.1 8B (Ollama)', online: false } });
 const ONLINE = JSON.stringify({ model: { name: 'Claude (Anthropic)', online: true } });
@@ -39,7 +41,15 @@ function bursts() {
   return b;
 }
 
-let A, B, ba, bb, ta, tb;
+let A, B, C, ba, bb, bc, ta, tb, tc;
+// A device takes at most 6 rings a minute from one peer (CALLS-31). The suite calls B from A
+// more often than that, so callUp waits when a 7th ring would be refused.
+const RINGS = [];
+async function ringRoom() {
+  const now = Date.now(), recent = RINGS.filter((t) => now - t < 60000);
+  if (recent.length >= 6) await sleep(60000 - (now - recent[recent.length - 6]) + 1000);
+  RINGS.push(Date.now());
+}
 // A live video call from A to B, with each page's test switches set first.
 async function callUp(aStore = {}, bStore = {}) {
   for (const [t, n, s] of [[ta, A, aStore], [tb, B, bStore]]) {
@@ -47,16 +57,36 @@ async function callUp(aStore = {}, bStore = {}) {
     await page(t.browser || null, n, t);
   }
   await selectPeer(ta, B.id);
+  await ringRoom();
   await ta.click('[data-call="video"]');
-  await until('b to ring', async () => (await st(tb)).incoming, 15000);
+  try { await until('b to ring', async () => (await st(tb)).incoming, 15000); }
+  catch (e) {
+    const why = { a: await st(ta), check: await ta.eval(`${ROOT}.CALLS.check[${JSON.stringify(B.id)}]`), b: await st(tb),
+      activeA: (await api(A, '/calls/active')).data, activeB: (await api(B, '/calls/active')).data, banner: (await notes(ta)).banner };
+    throw new Error(e.message + ': ' + JSON.stringify(why).slice(0, 1500) + '\n     a page: ' + ta.logs.slice(-8).join(' || ').slice(0, 1500));
+  }
   await tb.click('[data-act="accept"]');
   await until('both live', async () => (await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 20000);
   await sleep(3500); // both ctl channels have said hi
 }
 async function hangUp() {
-  for (const t of [ta, tb]) await t.eval(`(function(){var r=${ROOT}; var b=r.querySelector('.cl-ctl [data-act="hangup"]'); if(b) b.click(); })()`);
-  await until('no call left', async () => (await api(A, '/calls/active')).data.length == 0 && (await api(B, '/calls/active')).data.length == 0, 70000);
-  for (const t of [ta, tb]) await t.eval(`(function(){var c=${ROOT}.querySelector('[data-act="closecall"]'); if(c) c.click(); })()`);
+  for (const t of [ta, tb, tc]) await t.eval(`(function(){var r=${ROOT}; var b=r.querySelector('.cl-ctl [data-act="hangup"]'); if(b) b.click(); })()`);
+  await until('no call left', async () => { for (const n of [A, B, C]) if ((await api(n, '/calls/active')).data.length) return false; return true; }, 70000);
+  for (const t of [ta, tb, tc]) await t.eval(`(function(){var c=${ROOT}.querySelector('[data-act="closecall"]'); if(c) c.click(); })()`);
+}
+// A adds `who` to the call from the People panel.
+async function add(t, who) {
+  await until('the People button', () => t.eval(`!!${ROOT}.querySelector('[data-act="people"]')`), 10000);
+  if (!(await t.eval(`!${ROOT}.querySelector('.cl-people').hidden`))) await t.click('[data-act="people"]');
+  await until('the Add button', () => t.eval(`!!${ROOT}.querySelector('[data-act="add"][data-peer="${who.id}"]:not([disabled])')`), 10000);
+  await t.click(`[data-act="add"][data-peer="${who.id}"]`);
+}
+// A adds C; C answers and is asked about the notes already on.
+async function addC() {
+  await add(ta, C);
+  await until('c rings', async () => (await st(tc)).incoming, 20000);
+  await tc.click('[data-act="accept"]');
+  await until('c is asked, as a late joiner', async () => (await notes(tc)).ask, 30000);
 }
 async function askAndAllow(always) {
   await ta.click('.cl-ctl [data-act="notes"]');
@@ -72,15 +102,17 @@ async function main() {
   console.log('work ' + WORK + '\nout  ' + OUT);
   A = await instance('alex-desktop', 34451);
   B = await instance('marc-laptop', 34452);
-  await know(A, B, ['calls']); await know(B, A, ['calls']);
-  await link(A, B);
-  // The microphones play a tone, 1 s on and 0.8 s off (A10 cuts it at the pauses).
+  C = await instance('eyevea', 34453);
+  for (const [x, y] of [[A, B], [A, C], [B, C]]) { await know(x, y, ['calls']); await know(y, x, ['calls']); }
+  await link(A, B); await link(A, C); await link(B, C);
+  // The microphones play a tone, 1 s on and 0.8 s off (A13 cuts it at the pauses).
   const wav = join(WORK, 'bursts.wav');
   writeFileSync(wav, bursts());
   const mic = '--use-file-for-fake-audio-capture=' + wav;
   ba = await Browser.launch({ name: 'a', extra: ['--no-sandbox', mic] });
   bb = await Browser.launch({ name: 'b', extra: ['--no-sandbox', mic] });
-  ta = await page(ba, A); tb = await page(bb, B);
+  bc = await Browser.launch({ name: 'c', extra: ['--no-sandbox', mic] });
+  ta = await page(ba, A); tb = await page(bb, B); tc = await page(bc, C);
 
   await test('A01 no AI installed: no trace of notes', async () => {
     await callUp();
@@ -205,10 +237,54 @@ async function main() {
     await ta.size(1280, 800);
   });
 
-  // Calls 9: the note-taker's page cuts each person's sound at pauses. With the stub,
+  await test('A10 a newcomer is asked on arrival, with Allow or Leave call (CALLS-74)', async () => {
+    await callUp({ notes_stub: LOCAL });
+    await page(null, C, tc);
+    await askAndAllow(false);
+    await addC();
+    const box = await tc.eval("document.querySelector('.cl-askbox').innerText");
+    assert(/alex-desktop is taking AI notes in this call/.test(box), 'c is told notes are on: ' + box);
+    assert(await tc.eval("!!document.querySelector('.cl-askbox [data-act=\"notesleave\"]') && !!document.querySelector('.cl-askbox [data-act=\"notesallow\"]')"), 'c gets Leave call and Allow: ' + box);
+    assert(!(await tc.eval("!!document.querySelector('.cl-askbox [data-act=\"notesdeny\"]')")), 'no plain Don’t allow for a late joiner');
+    await shot(tc, 'A10-c-asked'); await audit(tc, 'late ask box');
+    await tc.click('[data-act="notesallow"]');
+    await until('c shows Notes on', async () => /Notes on · alex-desktop/.test((await notes(tc)).pill), 8000);
+    assert((await notes(ta)).st == 'on' && /Notes on · alex-desktop/.test((await notes(tb)).pill), 'still on at a and b');
+    await shot(tc, 'A10-c-on');
+  });
+
+  await test('A11 the note-taker leaves: the notes stop for everyone (CALLS-76)', async () => {
+    if ((await notes(ta)).st != 'on') throw new Error('needs A10');
+    await ta.click('.cl-ctl [data-act="hangup"]');
+    for (const [t, who] of [[tb, 'b'], [tc, 'c']]) {
+      await until(who + ' drops the label', async () => { const x = await notes(t); return x.st == 'off' && !x.pill; }, 15000);
+      try { await until(who + ' is told why', async () => /alex-desktop left, so the notes stopped\./.test((await notes(t)).banner), 5000); }
+      catch (e) { throw new Error(e.message + ': ' + JSON.stringify(await notes(t))); }
+    }
+    assert((await st(tb)).phase == 'live' && (await st(tc)).phase == 'live', 'b and c go on talking');
+    await shot(tb, 'A11-b-stopped');
+    await hangUp();
+  });
+
+  await test('A12 nobody answers the ask for a minute: no notes (CALLS-69)', async () => {
+    await callUp({ notes_stub: LOCAL });
+    await ta.click('.cl-ctl [data-act="notes"]');
+    await until('the Notes popover', () => ta.eval("!!document.querySelector('.cl-pop [data-act=\"notesask\"]')"), 5000);
+    await ta.click('[data-act="notesask"]');
+    await until('b is asked', async () => (await notes(tb)).ask, 8000);
+    await sleep(50000);
+    assert((await notes(ta)).st != 'on', 'still not on after 50 s');
+    await until('a told b didn’t answer', async () => /marc-laptop didn’t answer, so there are no AI notes for this call\./.test((await notes(ta)).banner), 20000);
+    assert((await notes(ta)).st == 'off' && !(await notes(ta)).pill, 'off at a: ' + JSON.stringify(await notes(ta)));
+    await until('b’s ask goes away', async () => !(await notes(tb)).ask && !(await notes(tb)).pill, 5000);
+    await shot(ta, 'A12-a-no-answer');
+    await hangUp();
+  });
+
+  // AI notes N3: the note-taker's page cuts each person's sound at pauses. With the stub,
   // the pieces are counted instead of sent (Chrome's fake microphone beeps once a second).
   const pieces = (t) => t.eval(`(function(){var S=${ROOT}.CALLS, c=S.call; return c&&c.nt ? {me: S.me, sent: c.nt.sent, taps: Object.keys(c.nt.taps).length, ctx: S.ntCtx && S.ntCtx.state, wl: !!S.ntWorklet, notes: c.notes.st} : null})()`);
-  await test('A10 each person’s sound is cut at pauses into pieces, none while paused', async () => {
+  await test('A13 each person’s sound is cut at pauses into pieces, none while paused', async () => {
     await callUp({ notes_stub: LOCAL });
     await askAndAllow(false);
     let last = null;
@@ -234,9 +310,9 @@ async function main() {
 try { await main(); }
 catch (e) { console.log('SETUP FAILED: ' + e.stack); results.push(['setup', 'FAIL', 0, e.message]); }
 finally {
-  for (const t of [ta, tb]) if (t) for (const l of t.logs.filter((l) => /EXCEPTION/.test(l))) console.log('page: ' + l);
-  for (const b of [ba, bb]) if (b) await b.close();
-  for (const n of [A, B]) if (n) { try { n.proc.kill('SIGKILL'); } catch (e) {} }
+  for (const t of [ta, tb, tc]) if (t) for (const l of t.logs.filter((l) => /EXCEPTION/.test(l))) console.log('page: ' + l);
+  for (const b of [ba, bb, bc]) if (b) await b.close();
+  for (const n of [A, B, C]) if (n) { try { n.proc.kill('SIGKILL'); } catch (e) {} }
   await sleep(500);
   if (!process.env.CALLS_E2E_KEEP) rmSync(WORK, { recursive: true, force: true });
 }
