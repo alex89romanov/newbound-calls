@@ -1,9 +1,8 @@
 // QA pass: every Calls screen at four widths, with an automatic layout
 // audit (no sideways scrolling, no clipped button text, no overlapping
 // controls, nothing off-screen). Writes PNGs and qa.json to $CALLS_E2E_OUT.
-// Run like the e2e: tests/e2e/run.sh is for calls.mjs; this one:
-//   unshare -rn sh -c 'ip link set lo up && ip link add d0 type dummy && \
-//     ip addr add 10.77.0.1/24 dev d0 && ip link set d0 up && node tests/e2e/qa.mjs'
+// Exits 1 if the walk stops or any shot or keyboard walk has a finding.
+//   CALLS_TEST_HOST=/path/to/newbound-host tests/e2e/run-qa.sh
 
 import { Browser, until, sleep } from './cdp.mjs';
 import { api, instance, know, link, ROOT, page, st, selectPeer, workIn, AUDIT } from './lib.mjs';
@@ -29,6 +28,7 @@ async function capture(t, name, sizes = SIZES) {
     if (problems.length) console.log(`  ${name} @${w}: ` + problems.join(' | '));
   }
   await t.size(1280, 800);
+  await sleep(350); // the call screen re-lays itself out for the width (a ResizeObserver, next frame)
 }
 
 // 200% browser zoom on a 1440x900 screen = a 720x450 CSS viewport at 2 device pixels per px.
@@ -41,9 +41,13 @@ async function zoom2(t, name) {
   report.push({ screen: name, width: '1440@2x', file, problems });
   if (problems.length) console.log(`  ${name} @1440@2x: ` + problems.join(' | '));
   await t.size(1280, 800);
+  await sleep(350);
 }
 // Tab through the call screen: the order, each stop's spoken name, and a visible focus ring.
 async function keyboard(t, name, stops = 16) {
+  // Park the mouse in a corner first: a button still under it from the last click shows its
+  // hover look whether it has focus or not, which hides the focus look this walk checks.
+  await t.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
   await t.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1');
   const seen = [];
   for (let i = 0; i < stops; i++) {
@@ -157,6 +161,8 @@ try {
   await ta.click('.cl-h-chat'); await sleep(300);
   await capture(ta, '03-saved-chat');
   await ta.key('Escape');
+  // Settings with an Always allow on it (Calls 9): B may record and take notes without asking.
+  for (const k of ['rec_always', 'notes_always']) await api(A, '/calls/' + k, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'peer=' + B.id + '&on=true' });
   await ta.click('[data-act="settings"]'); await sleep(600);
   await capture(ta, '04-settings');
   await ta.click('[data-act="clear"]'); await sleep(300);
@@ -191,6 +197,7 @@ try {
   console.log('captured ' + report.length + ' shots');
 } catch (e) {
   console.log('QA FAILED: ' + e.stack);
+  process.exitCode = 1;
 } finally {
   writeFileSync(join(OUT, 'qa.json'), JSON.stringify(report, null, 1));
   for (const b of [ba, bb]) if (b) await b.close();
@@ -199,4 +206,5 @@ try {
   rmSync(WORK, { recursive: true, force: true });
   const bad = report.filter((r) => r.problems.length);
   console.log(`${report.length - bad.length}/${report.length} shots clean`);
+  if (bad.length) process.exitCode = 1;
 }

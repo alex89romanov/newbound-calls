@@ -434,7 +434,44 @@ pub fn add_history(row: DataObject) {
   if row.try_get_string("result").unwrap_or_default() == "missed" { alert_missed(&row); }
   let mut row = row;
   rec_pending_into(&mut row);
+  notes_pending_into(&mut row);
   edit_history(|rows| rows.insert(0, row));
+}
+
+// ---- AI notes in the history (call notes N4; no protocol change) ----
+// The optional callnotes add-on writes a call's notes after it ends and marks the
+// call's history row with `notes` (the id its notes page opens with), through
+// notes_row. A row the server hasn't written yet takes the mark when it is.
+
+/// (row id, notes id, when): marks waiting for a row that isn't written yet.
+static NOTES_PENDING: Mutex<Vec<(String, String, i64)>> = Mutex::new(Vec::new());
+pub const NOTES_PENDING_MS: i64 = 600_000;
+
+/// Sets (or, with an empty `notes`, removes) the notes mark on row `id`. Returns
+/// (found the row, kept for later).
+pub fn mark_notes(id: &str, notes: &str) -> (bool, bool) {
+  let mut found = false;
+  edit_history(|rows| for r in rows.iter_mut() {
+    if r.try_get_string("id").unwrap_or_default() == id {
+      if notes.is_empty() { r.remove_property("notes"); } else { r.put_string("notes", notes); }
+      found = true;
+      break;
+    }
+  });
+  let now = time();
+  let mut v = NOTES_PENDING.lock().unwrap_or_else(|e| e.into_inner());
+  v.retain(|p| p.0 != id && now - p.2 < NOTES_PENDING_MS);
+  let keep = !found && !notes.is_empty();
+  if keep { v.push((id.to_string(), notes.to_string(), now)); }
+  if found { let mut d = DataObject::new(); d.put_string("id", id); fire_event("calls", "HISTORY", d); }
+  (found, keep)
+}
+
+/// A history row about to be written takes the notes mark waiting for it.
+pub fn notes_pending_into(row: &mut DataObject) {
+  let id = row.try_get_string("id").unwrap_or_default();
+  let mut v = NOTES_PENDING.lock().unwrap_or_else(|e| e.into_inner());
+  if let Some(i) = v.iter().position(|p| p.0 == id) { let p = v.remove(i); row.put_string("notes", &p.1); }
 }
 
 /// A missed call also goes to Newbound's Alerts, for "While you were away"
