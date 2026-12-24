@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E29.
+// camera and microphone, real WebRTC calls between them. E01-E31.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -22,7 +22,7 @@ const WORK = mkdtempSync(join(tmpdir(), 'calls-e2e-'));
 const MEDIA_IF = process.env.CALLS_MEDIA_IF || 'd0';
 mkdirSync(OUT, { recursive: true });
 
-import { nb, api, instance, know, link, ROOT, page, st, media, selectPeer, workIn } from './lib.mjs';
+import { nb, api, instance, know, link, ROOT, page, st, media, selectPeer, workIn, AUDIT } from './lib.mjs';
 workIn(WORK);
 async function shot(t, name) { await t.shot(join(OUT, name + '.png')); }
 
@@ -35,6 +35,7 @@ async function test(name, fn) {
   catch (e) { results.push([name, 'FAIL', Date.now() - t0, e.message]); console.log('FAIL ' + name + '\n     ' + e.stack.split('\n').slice(0, 3).join('\n     ')); }
 }
 function assert(c, msg) { if (!c) throw new Error(msg); }
+const audit = async (t, what) => { const r = await t.eval(AUDIT); assert(!r || !r.length, what + ': layout audit ' + JSON.stringify(r).slice(0, 400)); };
 function ip(cmd) { execSync('ip ' + cmd); }
 
 let A, B, ba, bb, ta, tb;
@@ -663,6 +664,67 @@ async function main() {
     assert((await cv(ta, 'c.share')) === null && !(await ta.eval("!!document.querySelector('.cl-mine')")), 'a is back to the call');
     assert((await st(ta)).phase == 'live' && (await st(tb)).phase == 'live', 'the call stays live');
     await ta.click('[data-act="hangup"]');
+  });
+
+  await test('E30 Settings lists each Always allow, and Remove takes it away', async () => {
+    await reset();
+    const form = { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'peer=' + A.id + '&on=true' };
+    await api(B, '/calls/rec_always', form); await api(B, '/calls/notes_always', form);
+    const allowed = async () => (await api(B, '/calls/settings')).data;
+    await tb.click('.cl-bar [data-act="settings"]');
+    await until('two rows in Always allowed', () => tb.eval(`${ROOT}.querySelectorAll('.cl-always [data-act="unallow"]').length == 2`), 8000);
+    const list = await tb.eval(`${ROOT}.querySelector('.cl-always').innerText`);
+    assert(/alex-desktop/.test(list) && /Records calls without asking you/.test(list) && /Takes AI notes without asking you/.test(list), 'who and what: ' + list);
+    await sleep(300); await shot(tb, 'E30-b-settings'); await audit(tb, 'Settings with Always allowed');
+    await tb.size(390, 800); await sleep(400);
+    await shot(tb, 'E30-b-settings-phone'); await audit(tb, 'Settings at phone width');
+    await tb.size(1280, 800); await sleep(300);
+    // Remove the recording one: the notes one stays, and the keyboard lands on it.
+    await tb.click('.cl-always [data-act="unallow"][data-kind="rec"]');
+    await until('rec_always empty on B', async () => { const d = await allowed(); return d.rec_always.length == 0 && d.notes_always.length == 1; }, 8000);
+    assert(await tb.eval(`document.activeElement && document.activeElement.dataset.act == 'unallow' && document.activeElement.dataset.kind == 'notes'`), 'focus moves to the next Remove');
+    await tb.click('.cl-always [data-act="unallow"][data-kind="notes"]');
+    await until('notes_always empty on B', async () => (await allowed()).notes_always.length == 0, 8000);
+    const empty = await tb.eval(`${ROOT}.querySelector('.cl-always').innerText`);
+    assert(/^No one\./.test(empty), 'the empty list says so: ' + empty);
+    assert(await tb.eval(`document.activeElement && document.activeElement.dataset.act == 'clear'`), 'focus goes to the next button down');
+    await tb.click('.cl-drawer [data-act="closemodal"]');
+  });
+
+  await test('E31 phone width: the call banner is one line when it fits, and keeps its button', async () => {
+    await tb.eval("localStorage.setItem('calls.no_ctl', '1')");
+    const box = (t) => t.eval(`(function(){var b=${ROOT}.querySelector('.cl-banner'); if (!b || b.hidden) return null; var r=b.getBoundingClientRect(), x=b.querySelector('.cl-banner-t'), k=b.querySelector('button'), kr=k&&k.getBoundingClientRect();
+      return {h: Math.round(r.height), w: Math.round(r.width), l: r.left, r: r.right, vw: innerWidth, text: b.textContent, cut: !!x && x.scrollWidth > x.clientWidth + 1, btn: k ? {l: kr.left, r: kr.right, h: Math.round(kr.height), cut: k.scrollWidth > k.clientWidth + 1} : null}})()`);
+    const put = (t, html) => t.eval(`(function(){var b=${ROOT}.querySelector('.cl-banner'); b.hidden=false; b.innerHTML=${JSON.stringify(html)}; return 1})()`);
+    try {
+      await liveVideoCall();
+      await until('a counts b as older', async () => (await cv(ta, 'c.peerV')) === 0, 8000);
+      await ta.size(390, 800); await sleep(500);
+      // A real note, the longest there is with a short name: share with an older Calls (Share is under More here).
+      if (await ta.eval(`!!${ROOT}.querySelector('.cl-ctl [data-act="share"]')`)) await ta.click('.cl-ctl [data-act="share"]');
+      else { await ta.click('.cl-ctl [data-act="more"]'); await until('the More sheet', () => ta.eval(`!!${ROOT}.querySelector('.cl-sheet [data-act="share"]')`), 5000); await ta.click('.cl-sheet [data-act="share"]'); }
+      await until('the note', async () => /older/.test((await box(ta) || {}).text || ''), 5000);
+      let b = await box(ta);
+      await shot(ta, 'E31-a-long-note-phone');
+      assert(b.l >= 0 && b.r <= b.vw && !b.cut, 'inside the screen, every word shown: ' + JSON.stringify(b));
+      assert(b.w >= b.vw - 32 - 1 && b.h <= 55, 'longer than a phone is wide: the whole width, then two lines at most: ' + JSON.stringify(b));
+      // The struggling hint with its button (the page shows it after 10 s of loss; its markup, here).
+      await put(ta, '<span class="cl-banner-t">Your connection is struggling.</span><button class="cl-link" data-act="cam">Turn off your camera?</button>');
+      b = await box(ta);
+      await shot(ta, 'E31-a-struggling-phone');
+      assert(b.h == 32, 'one line, 32 px, with the button: ' + JSON.stringify(b));
+      assert(b.btn && !b.btn.cut && b.btn.h <= 22 && b.btn.l >= b.l && b.btn.r <= b.r, 'the whole button shows, on one line: ' + JSON.stringify(b));
+      for (const text of ['marc-laptop left, so the notes stopped.', 'Everyone allowed it. Taking notes.', 'Connection dropped. Reconnecting…']) {
+        await put(ta, '<span class="cl-banner-t">' + text + '</span>');
+        b = await box(ta);
+        assert(b.h == 32 && b.l >= 0 && b.r <= b.vw, 'one line: ' + JSON.stringify(b));
+      }
+      await ta.size(1280, 800);
+      await ta.click('[data-act="hangup"]');
+    } finally {
+      await tb.eval("localStorage.removeItem('calls.no_ctl')");
+      await ta.size(1280, 800);
+    }
   });
 }
 

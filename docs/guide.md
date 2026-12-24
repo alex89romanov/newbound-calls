@@ -47,6 +47,8 @@ The **Direct · encrypted** badge shows how the call is connected. Hold the mous
 
 If more than a tenth of the sound and picture sent to you is lost for 10 seconds, the call shows "Your connection is struggling." When your camera is on, the message ends with **Turn off your camera?**, which turns your camera off.
 
+Messages like this one show in a strip at the top of the call. On a phone the strip is one line, button included, unless the message is longer than the screen is wide.
+
 ### Share your screen
 
 1. During a call, press **Share**. On a narrow screen, press **More**, then **Share screen**.
@@ -102,6 +104,8 @@ Take notes:
 2. **Take notes with AI** says where the work happens: speech becomes text on your device, and the summary is written by the AI model you chose in Agent.
 3. Press **Ask everyone**. Everyone else in the call is asked. The top of your call shows **Asking for notes** and how many have said yes.
 4. When everyone allows it, the top of the call shows **Notes on** and the **Notes** panel opens. In the panel, **Pause** stops the notes for a moment (nothing is saved while paused) and **Stop notes** ends them.
+5. What people say shows in the panel a few seconds later, line by line, with who said it. On a slow device, like a Raspberry Pi, the panel says how many minutes behind it is. It catches up after the call.
+6. Hang up. The end of the call shows **Writing the notes**, then **Notes are ready** with **Read**. **Read** opens them in **Call notes**, where you read them, change them and choose who gets them. The call's line in your history gets **AI notes** with **Read** too.
 
 When someone else asks:
 
@@ -168,6 +172,7 @@ Open a peer in Calls and use the **Can call me** switch. Turning it on adds them
 - **Save call chat with call history**: off by default.
 - **Ring sound**: on by default.
 - **Microphone**, **Camera** and **Speaker**: which devices this browser uses.
+- **Always allowed**: everyone you gave **Always allow <name>** for recording or for AI notes, one line each. **Remove** takes it back, and that person's next request asks you again.
 - **Clear call history**: deletes every call and saved chat on this device, for every peer. Calls with a recording stay until you delete the recording. You type `clear` to confirm.
 
 In a call, **Devices** opens just the microphone, camera and speaker, next to the button.
@@ -203,6 +208,7 @@ During a call
 - `CALLS-17` The other side sees when you're muted or your camera is off.
 - `CALLS-18` Holding the mouse over **Direct · encrypted** shows the route the call takes.
 - `CALLS-19` If the connection breaks, Calls shows "Connection dropped. Reconnecting…" and keeps trying for 30 seconds before it ends the call as **Connection lost**.
+- `CALLS-92` On a phone, a message in the call ("Your connection is struggling." with **Turn off your camera?**, "<name> didn't answer." and the like) fits on one line. Only a message longer than the screen is wide takes a second line, and no words are cut.
 - `CALLS-20` Chat sent during a call stays with that call. It never appears in Peerchat.
 
 History, settings and permissions
@@ -240,6 +246,7 @@ Group calls
 - `CALLS-45` In any call, "Your connection is struggling." appears when more than a tenth of what is sent to you is lost for 10 seconds. With your camera on, it offers **Turn off your camera?**.
 - `CALLS-46` While you're in a group call, anyone who calls you is told that you're on another call.
 - `CALLS-47` A group call is one row in the call history, and it appears under each person who was in it.
+- `CALLS-90` In the peer list, a group call counts as the last call of each person who was in it, and a missed group call adds to each one's missed count. Opening any of them marks it seen for all.
 - `CALLS-48` Adding people needs Calls 6 or newer on every device in the call and on the device you add. With an older Calls, **People** says so, and one-to-one calls still work.
 - `CALLS-49` On a narrow screen, the call bar has **Mute**, **Camera**, **More** and **Hang up**. **More** has **People**, **Chat**, **Share screen** and **Devices**.
 
@@ -263,6 +270,7 @@ Share screen
 - `CALLS-62` When the computer doesn't allow the browser to record the screen, Calls says so, with the steps for a Mac.
 - `CALLS-63` In a browser that can't share a screen, the **Share** button isn't shown.
 - `CALLS-64` **Clear call history** deletes nothing until you type `clear`.
+- `CALLS-91` Settings → **Always allowed** lists each **Always allow <name>**, for recording and for AI notes. **Remove** takes one back, and that person's next request asks you again.
 
 AI notes (optional: Agent and the Call notes add-on on the note-taker's device)
 
@@ -278,6 +286,12 @@ AI notes (optional: Agent and the Call notes add-on on the note-taker's device)
 - `CALLS-74` Someone who joins a call with notes on is asked when they arrive, with **Allow** or **Leave call**.
 - `CALLS-75` On a narrow screen, **Notes** is under **More**, and the Notes panel fills the screen.
 - `CALLS-76` When the note-taker leaves the call, the notes stop for everyone.
+- `CALLS-93` While notes are on, each person's words show in the note-taker's Notes panel a few seconds after they speak, under their own name.
+- `CALLS-94` While notes are paused, nothing anyone says is taken. Paused time isn't in the notes or the transcript.
+- `CALLS-95` When speech becomes text more slowly than people talk, the Notes panel says about how many minutes behind it is.
+- `CALLS-96` After the call, the note-taker's end of the call shows **Writing the notes**, then **Notes are ready** with **Read**, which opens them in Call notes.
+- `CALLS-97` A call with notes has **AI notes** with **Read** in the note-taker's history. Nobody else's history changes.
+- `CALLS-98` If the notes can't be written (no AI model, say), the end of the call says so, and **Open** shows why in Call notes. The transcript is kept there, and you can try again.
 
 Recording (Calls 8)
 
@@ -309,9 +323,9 @@ Recording (Calls 8)
 
 - One call at a time per device. A group call counts as one call.
 - A group video call fits 4 people and a group audio call fits 8. Every device in the call must be able to reach every other device directly.
-- Recording needs Calls 8 or newer on every device in the call. There's no button yet to undo **Always allow <name>** for recording.
+- Recording needs Calls 8 or newer on every device in the call.
 - Without `ffmpeg` on the computer that keeps the recording, some players don't show how long a recording is and can't skip through it. It still plays from the start.
-- AI notes need the Call notes add-on, which isn't released yet. There's no button yet to undo **Always allow <name>**.
+- AI notes need the Call notes add-on, which isn't released yet.
 - No outside servers to help calls connect across the internet, so calls over the internet need Nebula.
 - Restarting Newbound ends any call in progress.
 - A call only rings if a Newbound page is open: Calls, or another page with the ⌂ home button. With the browser closed, nothing rings.

@@ -696,6 +696,13 @@ pub mod calls {
             ::flowlang::rustcmd::RustCmd::call("viwvnt1a286898014l16", d).get_object("a")
         }
 
+        pub fn notes_row(id: String, notes: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("id", &id);
+            d.put_string("notes", &notes);
+            ::flowlang::rustcmd::RustCmd::call("mzomiz1a2a3ffb7f7n1f", d).get_object("a")
+        }
+
     }
     pub mod tile {
         use ::ndata::dataobject::DataObject;

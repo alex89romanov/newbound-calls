@@ -2,11 +2,11 @@ if !peer.is_empty() && !valid_peer(&peer) { return reply_err("not a peer id"); }
 if !peer.is_empty() {
   let mut changed = false;
   for r in history_rows() {
-    if r.try_get_string("peer").unwrap_or_default() == peer && !r.try_get_boolean("seen").unwrap_or(true) { changed = true; break; }
+    if row_has(&r, &peer) && !r.try_get_boolean("seen").unwrap_or(true) { changed = true; break; }
   }
   if changed {
     edit_history(|rows| for r in rows.iter_mut() {
-      if r.try_get_string("peer").unwrap_or_default() == peer { r.put_boolean("seen", true); }
+      if row_has(r, &peer) { r.put_boolean("seen", true); }
     });
     let mut d = DataObject::new();
     d.put_string("peer", &peer);
