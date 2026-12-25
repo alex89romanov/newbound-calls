@@ -1987,6 +1987,108 @@ pub mod dev {
         }
 
     }
+    pub mod deploy {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn plan(target: String, from: String, to: String, params: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("from", &from);
+            d.put_string("to", &to);
+            d.put_object("params", params);
+            ::flowlang::rustcmd::RustCmd::call("kkyuvm1a2a999361el86", d).get_object("a")
+        }
+
+        pub fn start(target: String, from: String, to: String, params: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("from", &from);
+            d.put_string("to", &to);
+            d.put_object("params", params);
+            ::flowlang::rustcmd::RustCmd::call("nzysoq1a2a99a7cc4o8b", d).get_object("a")
+        }
+
+        pub fn save_target(target: DataObject) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_object("target", target);
+            ::flowlang::rustcmd::RustCmd::call("ixgrlq1a2a99a9d78m8f", d).get_object("a")
+        }
+
+        pub fn status(job: String, offset: i64, limit: i64) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("job", &job);
+            d.put_int("offset", offset);
+            d.put_int("limit", limit);
+            ::flowlang::rustcmd::RustCmd::call("nlqpwj1a2a99b1b01k93", d).get_object("a")
+        }
+
+        pub fn cancel(job: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("job", &job);
+            ::flowlang::rustcmd::RustCmd::call("ihprkq1a2a99b3870h96", d).get_object("a")
+        }
+
+        pub fn list_targets() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("zzsulg1a2a99b56c8l99", d).get_object("a")
+        }
+
+        pub fn list_jobs(target: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            ::flowlang::rustcmd::RustCmd::call("itxkzs1a2a99b74cdz9d", d).get_object("a")
+        }
+
+        pub fn preflight(target: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            ::flowlang::rustcmd::RustCmd::call("igooiy1a2a99ccd50ia2", d).get_object("a")
+        }
+
+        pub fn delete_target(name: String, jobs: bool, build: bool) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("name", &name);
+            d.put_boolean("jobs", jobs);
+            d.put_boolean("build", build);
+            ::flowlang::rustcmd::RustCmd::call("ihrqvk1a2aab99744s4d", d).get_object("a")
+        }
+
+        pub fn import_path(target: String, into: String, from: String, to: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("into", &into);
+            d.put_string("from", &from);
+            d.put_string("to", &to);
+            ::flowlang::rustcmd::RustCmd::call("tyzmqq1a2ad3b7340i5e0", d).get_object("a")
+        }
+
+        pub fn patch_file(target: String, into: String, path: String, old_snippet: String, new_snippet: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            d.put_string("into", &into);
+            d.put_string("path", &path);
+            d.put_string("old_snippet", &old_snippet);
+            d.put_string("new_snippet", &new_snippet);
+            ::flowlang::rustcmd::RustCmd::call("mxosgx1a2ad3b9110v5e4", d).get_object("a")
+        }
+
+        pub fn drift(target: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("target", &target);
+            ::flowlang::rustcmd::RustCmd::call("olzptk1a2adee20aci775", d).get_object("a")
+        }
+
+    }
+    pub mod signature {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
 }
 
 pub mod peer {
@@ -2069,6 +2171,11 @@ pub mod peer {
             d.put_string("uuid", &uuid);
             d.set_property("targets", targets);
             ::flowlang::rustcmd::RustCmd::call("rtwygl1a280045792z1", d).get_object("a")
+        }
+
+        pub fn tiles() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("rnrlzm1a2aacc38ads29", d).get_object("a")
         }
 
     }
