@@ -170,6 +170,11 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("yjjxqk18303e75f8atb5a", d).get_object("a")
         }
 
+        pub fn alerts_moon() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("tjqsjk1a2b31582b7p1", d).get_object("a")
+        }
+
     }
     pub mod appcard {
         use ::ndata::dataobject::DataObject;
@@ -2319,6 +2324,24 @@ pub mod peer {
         use ::ndata::dataarray::DataArray;
         use ::ndata::databytes::DataBytes;
         use ::ndata::data::Data;
+
+    }
+    pub mod moons {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+        pub fn kinds() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("wzotkj1a2b3143df9j1", d).get_object("a")
+        }
+
+        pub fn ask(uuid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("uuid", &uuid);
+            ::flowlang::rustcmd::RustCmd::call("ktzxik1a2b3146627j1", d).get_object("a")
+        }
 
     }
 }
