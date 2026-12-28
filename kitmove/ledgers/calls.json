@@ -1,0 +1,2829 @@
+{
+ "app": "calls",
+ "root": "calls.calls",
+ "follow": [
+  "calls.ring",
+  "calls.tile"
+ ],
+ "sources": {
+  "guide": "docs/guide.md",
+  "how": "docs/how-it-works.md",
+  "parity": null
+ },
+ "features": [
+  {
+   "id": "CALLS-01",
+   "text": "The peer list shows each peer with their last call and how many calls you missed from them.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E07 (by hand)",
+     "browser: calls.mjs › empty",
+     "browser: calls.mjs › peer-page"
+    ],
+    "note": "E07"
+   },
+   "code": [
+    "calls.calls command calls.history(dynamic)",
+    "calls.calls command calls.peers()",
+    "calls.calls element a “Peers”",
+    "calls.calls link ../peer/index.html",
+    "calls.calls shortcut Enter",
+    "calls.calls timer setInterval 20000 in wait"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-02",
+   "text": "Picking a peer and pressing **Audio call** or **Video call** makes their Calls ring.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E01 (by hand)",
+     "browser: calls.mjs › peer-page",
+     "browser: calls.mjs › ring-decline"
+    ],
+    "note": "E01"
+   },
+   "code": [
+    "calls.calls command calls.call(dynamic)",
+    "calls.calls command calls.media(dynamic)",
+    "calls.calls command calls.state(dynamic)",
+    "calls.calls handler icegatheringstatechange (pc)",
+    "calls.calls timer setInterval 3000 in wait",
+    "calls.calls timer setTimeout ICE_WAIT_MS in chk"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-03",
+   "text": "Before you call, a peer's page says if they're offline, on another call, don't have Calls, or haven't allowed calls from you.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p11_offline_and_not_installed",
+     "tests/e2e/calls.mjs › E08 (by hand)",
+     "browser: calls.mjs › peer-page"
+    ],
+    "note": "P11, E08"
+   },
+   "code": [
+    "calls.calls command calls.check(dynamic)",
+    "calls.calls timer setInterval 20000 in wait"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-04",
+   "text": "Every open Calls tab on the called device rings. The first tab to answer gets the call.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E06 (by hand)",
+     "browser: calls.mjs › ring-decline"
+    ],
+    "note": "E06"
+   },
+   "code": [
+    "calls.calls command calls.active()",
+    "calls.calls command calls.answer(dynamic)",
+    "calls.calls command calls.state(dynamic)",
+    "calls.calls handler storage (window)",
+    "calls.calls storage_event storage event calls.taken.",
+    "calls.calls timer setInterval 3000 in wait",
+    "calls.calls timer setInterval 5000 in wait",
+    "calls.calls timer setTimeout 500 in subscribe"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-05",
+   "text": "A video call can be answered with **Audio only**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E09 (by hand)",
+     "browser: calls.mjs › answer-hangup"
+    ],
+    "note": "E09"
+   },
+   "code": [
+    "calls.calls command calls.answer(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-06",
+   "text": "**Decline** ends the call, and the caller is told.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E05 (by hand)",
+     "browser: calls.mjs › ring-decline"
+    ],
+    "note": "E05"
+   },
+   "code": [
+    "calls.calls command calls.decline(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-07",
+   "text": "A call nobody answers stops ringing after 45 seconds. The caller sees **No answer**, and the person who was called gets a missed call.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E07 (by hand)"
+    ],
+    "note": "E07"
+   },
+   "code": [
+    "calls.calls command calls.hangup()",
+    "calls.calls command calls.hangup(dynamic)",
+    "calls.calls timer setTimeout RING_MS in addPerson",
+    "calls.calls timer setTimeout RING_MS in startCall"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-08",
+   "text": "If you both call each other at the same moment, only one of the two calls rings. Neither of you is told the other is busy.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p12_both_call_each_other_at_once"
+    ],
+    "note": "P12"
+   },
+   "code": [
+    "calls.calls command calls.call(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-09",
+   "text": "If there's no direct path between the devices, the call ends with **Couldn't connect** and the reason.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E11 (by hand)"
+    ],
+    "note": "E11"
+   },
+   "code": [
+    "calls.calls command calls.hangup()",
+    "calls.calls command calls.hangup(dynamic)",
+    "calls.calls handler icegatheringstatechange (pc)",
+    "calls.calls timer setTimeout CONNECT_MS in accept",
+    "calls.calls timer setTimeout CONNECT_MS in legEvent",
+    "calls.calls timer setTimeout CONNECT_MS in onMyCall"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-10",
+   "text": "An incoming call rings on any open Newbound page with the ⌂ home button, not only in Calls.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E19 (by hand)",
+     "browser: calls.mjs › ring-other-page"
+    ],
+    "note": "E19"
+   },
+   "code": [
+    "calls.calls command calls.active()",
+    "calls.ring dynamic_call invokeCommand('calls', 'calls', name)",
+    "calls.ring timer setInterval 1000 in flashTitle",
+    "calls.ring timer setTimeout 500 in subscribe",
+    "calls.ring timer setTimeout CUR ? BUSY_MS : IDLE_MS in schedule"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-11",
+   "text": "**Answer** on the banner opens Calls with the call connected.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E19 (by hand)"
+    ],
+    "note": "E19"
+   },
+   "code": [
+    "calls.calls dynamic_call json(); }).then(function(x){ takeHandoff(h || x); });\n    });\n  }).catch(function(){ takeHandoff(h); });\n}\nif (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ...)",
+    "calls.calls handler message (navigator.serviceWorker)",
+    "calls.calls storage localStorage calls.handoff",
+    "calls.calls storage_event storage event calls.taken.",
+    "calls.ring dynamic_call invokeCommand('calls', 'calls', name)",
+    "calls.ring link ../calls/index.html",
+    "calls.ring storage_event storage event calls.taken."
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-12",
+   "text": "✕ on the banner stops the ringing in this browser without telling the caller. The call becomes a missed call with **Call back**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E21 (by hand)",
+     "browser: calls.mjs › ring-other-page"
+    ],
+    "note": "E21"
+   },
+   "code": [
+    "calls.calls storage_event storage event calls.ignore.",
+    "calls.ring dynamic_call invokeCommand('calls', 'calls', name)",
+    "calls.ring link ../calls/index.html",
+    "calls.ring storage localStorage calls.",
+    "calls.ring storage_event storage event calls.ignore.",
+    "calls.ring storage_event storage event calls.seen.",
+    "calls.ring timer setTimeout 2500 in say"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-13",
+   "text": "Only one tab plays the ringtone. Silencing it on one page silences it on every page.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E23 (by hand)"
+    ],
+    "note": "E23"
+   },
+   "code": [
+    "calls.calls handler storage (window)",
+    "calls.calls storage localStorage calls.",
+    "calls.calls storage_event storage event calls.mute.",
+    "calls.calls timer setInterval 2600 in ringPlay",
+    "calls.ring handler keydown (document)",
+    "calls.ring handler pointerdown (document)",
+    "calls.ring handler storage (window)",
+    "calls.ring storage localStorage calls.",
+    "calls.ring storage_event storage event calls.mute.",
+    "calls.ring timer setInterval 2600 in play"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-14",
+   "text": "When you can't see Newbound (it's minimized or behind other windows), you get a system notification. In Chrome and Edge it has **Answer** and **Decline** buttons.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E24 (by hand)"
+    ],
+    "note": "E24"
+   },
+   "code": [
+    "calls.calls dynamic_call json(); }).then(function(x){ takeHandoff(h || x); });\n    });\n  }).catch(function(){ takeHandoff(h); });\n}\nif (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ...)",
+    "calls.calls handler click (.onclick)",
+    "calls.calls handler message (navigator.serviceWorker)",
+    "calls.calls handler statechange (w)",
+    "calls.calls link ../app/asset/calls/calls.svg",
+    "calls.ring handler click (.onclick)",
+    "calls.ring handler statechange (w)",
+    "calls.ring handler visibilitychange (document)",
+    "calls.ring link ../app/asset/calls/calls.svg",
+    "calls.ring link ../calls/sw.js"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-15",
+   "text": "**Alert settings**, under the bell, has two switches for Calls: **Incoming calls** and **Missed calls**. With **Incoming calls** off, other pages don't ring, but Calls itself still does.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E26 (by hand)",
+     "P08b (by hand)"
+    ],
+    "note": "E26, P08b"
+   },
+   "code": [
+    "calls.ring server_event window.NBAlerts"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-16",
+   "text": "You can mute, turn your camera off and on, change microphone, camera or speaker, chat and hang up.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E02 (by hand)",
+     "tests/e2e/calls.mjs › E03 (by hand)",
+     "browser: calls.mjs › settings",
+     "browser: calls.mjs › answer-hangup"
+    ],
+    "note": "E02, E03"
+   },
+   "code": [
+    "calls.calls command calls.hangup()",
+    "calls.calls command calls.hangup(dynamic)",
+    "calls.calls handler pagehide (window)",
+    "calls.calls shortcut Escape",
+    "calls.calls storage localStorage calls.",
+    "calls.calls timer requestAnimationFrame  in tick",
+    "calls.calls timer setInterval 1000 in renderTop"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-17",
+   "text": "The other side sees when you're muted or your camera is off.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E03 (by hand)"
+    ],
+    "note": "E03"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-18",
+   "text": "Holding the mouse over **Direct · encrypted** shows the route the call takes.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-19",
+   "text": "If the connection breaks, Calls shows \"Connection dropped. Reconnecting…\" and keeps trying for 30 seconds before it ends the call as **Connection lost**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E10 (by hand)"
+    ],
+    "note": "E10"
+   },
+   "code": [
+    "calls.calls command calls.signal(dynamic)",
+    "calls.calls timer setInterval 8000 in reconnect",
+    "calls.calls timer setTimeout 3000 in onIce",
+    "calls.calls timer setTimeout RECONNECT_MS in reconnect"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-92",
+   "text": "On a phone, a message in the call (\"Your connection is struggling.\" with **Turn off your camera?**, \"<name> didn't answer.\" and the like) fits on one line. Only a message longer than the screen is wide takes a second line, and no words are cut.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E31 (by hand)"
+    ],
+    "note": "E31"
+   },
+   "code": [
+    "calls.calls timer setTimeout 6000 in showNote"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-20",
+   "text": "Chat sent during a call stays with that call. It never appears in Peerchat.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls command calls.save_chat(dynamic)",
+    "calls.calls timer setTimeout 600 in endLocal"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-21",
+   "text": "Call history is kept on this device, up to the last 500 calls.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: calls.mjs › ring-decline"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls command calls.history(dynamic)",
+    "calls.calls command calls.media(dynamic)",
+    "calls.calls timer setTimeout 300 in endLocal"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-22",
+   "text": "**Save call chat with call history** is off by default. When it's on, a call's chat is saved with it and opens from **View chat**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s08_clear_history_and_save_chat_without_a_call",
+     "calls/tests/peers.rs::p01_to_p10_calls_between_peers",
+     "tests/e2e/groups.mjs › G09 (by hand)",
+     "browser: calls.mjs › settings"
+    ],
+    "note": "S08, P01–P10, G09"
+   },
+   "code": [
+    "calls.calls command calls.save_chat(dynamic)",
+    "calls.calls command calls.set_setting(dynamic)",
+    "calls.calls command calls.settings()",
+    "calls.calls element button.cl-iconbtn “Settings”",
+    "calls.calls timer setTimeout 600 in endLocal"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-23",
+   "text": "**Ring sound** turns the ringtone on or off. It's on by default.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s02_settings_default_and_change",
+     "browser: calls.mjs › settings"
+    ],
+    "note": "S02"
+   },
+   "code": [
+    "calls.calls command calls.set_setting(dynamic)",
+    "calls.calls command calls.settings()",
+    "calls.calls element button.cl-iconbtn “Settings”",
+    "calls.calls handler keydown (document)",
+    "calls.calls handler pointerdown (document)",
+    "calls.calls timer setInterval 2600 in ringPlay",
+    "calls.ring timer setInterval 2600 in play"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-24",
+   "text": "**Clear call history** empties the history.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s08_clear_history_and_save_chat_without_a_call",
+     "browser: calls.mjs › clear-history"
+    ],
+    "note": "S08"
+   },
+   "code": [
+    "calls.calls command calls.clear_history()",
+    "calls.calls element button.cl-iconbtn “Settings”"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-25",
+   "text": "When **Can call me** is off for a peer, their calls never ring, and they see that you haven't allowed calls from them yet.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E08 (by hand)",
+     "browser: calls.mjs › peer-page"
+    ],
+    "note": "E08"
+   },
+   "code": [
+    "calls.calls command calls.check(dynamic)",
+    "calls.calls command calls.set_allow(dynamic)",
+    "calls.calls link ../security/index.html"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-26",
+   "text": "The Peers dashboard can show a **Call** tile with **Audio** and **Video** buttons (⋮ → Add Control → Call).",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E13 (by hand)"
+    ],
+    "note": "E13"
+   },
+   "code": [
+    "calls.calls route #hash",
+    "calls.tile command calls.check(peer)",
+    "calls.tile command calls.peers()",
+    "calls.tile element button.clt-btn “Audio call”",
+    "calls.tile element button.clt-btn “Video call”"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-27",
+   "text": "On a narrow screen, like a phone, Calls shows one pane at a time.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E12 (by hand)",
+     "browser: calls.mjs › empty",
+     "browser: calls.mjs › phone"
+    ],
+    "note": "E12"
+   },
+   "code": [
+    "calls.calls handler resize (window)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-28",
+   "text": "A link from outside Newbound can open a peer in Calls, but it never starts a call by itself.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E16 (by hand)",
+     "browser: calls.mjs › deep-link"
+    ],
+    "note": "E16"
+   },
+   "code": [
+    "calls.calls route #hash",
+    "calls.calls timer setTimeout 100 in wait"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-29",
+   "text": "On a page that isn't `localhost` or HTTPS, Calls says clearly that it can't use the camera or microphone.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: calls.mjs › insecure"
+    ],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-30",
+   "text": "If you're signed out, Calls takes you to the **Log In** page.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E17 (by hand)",
+     "browser: calls.mjs › signed-out"
+    ],
+    "note": "E17"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-31",
+   "text": "A peer can ring your device at most 6 times a minute.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p13_a_peer_cannot_flood_rings"
+    ],
+    "note": "P13"
+   },
+   "code": [
+    "calls.calls command calls.call(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-32",
+   "text": "During a call, **People** shows who is in the call and an **Add someone** list. **Add** rings that person into the call.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p14_to_p19_group_calls",
+     "tests/e2e/groups.mjs › G01 (by hand)"
+    ],
+    "note": "G01, P14"
+   },
+   "code": [
+    "calls.calls command app.deviceid()",
+    "calls.calls command calls.invite(dynamic)",
+    "calls.calls dynamic_call json(); })\n    .then(function(j){ if (j && PEER_ID.test(j.msg || '')) { S.me = j.msg; if (S.call) renderCall(); } }).catch(function(){});\n  subscribe();\n  setInterval(function(){ if (!busyNow()) loadPeers(); }, ...)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-33",
+   "text": "When the added person answers, their device connects directly to everyone in the call, also when two people are added at the same moment.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G01 (by hand)",
+     "tests/e2e/groups.mjs › G02 (by hand)"
+    ],
+    "note": "G01, G02"
+   },
+   "code": [
+    "calls.calls command calls.room(dynamic)",
+    "calls.calls timer setInterval RELAY_RETRY_MS in relayOffer"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-34",
+   "text": "The person who is added sees who calls and who else is in the call, for example \"Video call with Laptop and Office PC\".",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G01 (by hand)"
+    ],
+    "note": "G01"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-35",
+   "text": "The **Add someone** list says why a person can't be added: **Offline**, **Hasn't let you call**, **No Calls app**, **On another call**, **Older Calls: ask them to update** or **The call is full**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G06 (by hand)"
+    ],
+    "note": "G06"
+   },
+   "code": [
+    "calls.calls command calls.invite(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-36",
+   "text": "While an added person is still ringing, **Cancel** next to their name in **People** stops the ringing.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls timer setTimeout RING_MS in addPerson"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-37",
+   "text": "The grid shows one tile for each person, you included, and a green outline marks the person who is talking.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G01 (by hand)",
+     "tests/e2e/groups.mjs › G06 (by hand)"
+    ],
+    "note": "G01, G06"
+   },
+   "code": [
+    "calls.calls command app.deviceid()",
+    "calls.calls dynamic_call json(); })\n    .then(function(j){ if (j && PEER_ID.test(j.msg || '')) { S.me = j.msg; if (S.call) renderCall(); } }).catch(function(){});\n  subscribe();\n  setInterval(function(){ if (!busyNow()) loadPeers(); }, ...)",
+    "calls.calls timer setInterval 400 in watchSpeaking"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-38",
+   "text": "Chat in a group call goes to everyone, and each message shows the name of the person who sent it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G03 (by hand)"
+    ],
+    "note": "G03"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-39",
+   "text": "When someone shares their screen in a group call, everyone sees the screen large, with the people in a strip beside it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G03 (by hand)"
+    ],
+    "note": "G03"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-40",
+   "text": "**Hang up** in a group call makes you leave it, and the others stay in it. When only one person is left, their call ends.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p14_to_p19_group_calls",
+     "tests/e2e/groups.mjs › G04 (by hand)"
+    ],
+    "note": "G04, P18, P19"
+   },
+   "code": [
+    "calls.calls command calls.leave()",
+    "calls.calls command calls.leave(dynamic)",
+    "calls.calls command calls.room(dynamic)",
+    "calls.calls handler pagehide (window)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-41",
+   "text": "A video call fits 4 people. An audio call fits 8.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G06 (by hand)",
+     "tests/e2e/groups.mjs › G07 (by hand)"
+    ],
+    "note": "G06, G07"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-42",
+   "text": "In a group call, each camera sends at most 600 kbit/s, about 360 pixels high, to each person. One-to-one calls and a shared screen have no such limit.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G06 (by hand)"
+    ],
+    "note": "G06"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-43",
+   "text": "If a new person can't reach one of the others within 20 seconds, the new person leaves and sees **Couldn't join the call**. The others see why, and **People** shows **Try again** for that person.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G05 (by hand)"
+    ],
+    "note": "G05"
+   },
+   "code": [
+    "calls.calls command calls.leave()",
+    "calls.calls command calls.leave(dynamic)",
+    "calls.calls timer setTimeout CONNECT_MS in legEvent",
+    "calls.calls timer setTimeout JOIN_MS in onRelay",
+    "calls.calls timer setTimeout JOIN_MS in relayOffer"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-44",
+   "text": "After a short network drop, every connection in a group call reconnects by itself.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G03 (by hand)"
+    ],
+    "note": "G03"
+   },
+   "code": [
+    "calls.calls command calls.signal(dynamic)",
+    "calls.calls timer setInterval 8000 in reconnect"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-45",
+   "text": "In any call, \"Your connection is struggling.\" appears when more than a tenth of what is sent to you is lost for 10 seconds. With your camera on, it offers **Turn off your camera?**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/groups.mjs › G08 (by hand)"
+    ],
+    "note": "G08"
+   },
+   "code": [
+    "calls.calls timer setInterval 3000 in watchQuality"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-46",
+   "text": "While you're in a group call, anyone who calls you is told that you're on another call.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p14_to_p19_group_calls"
+    ],
+    "note": "P15, P17"
+   },
+   "code": [
+    "calls.calls timer setInterval 5000 in wait"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-47",
+   "text": "A group call is one row in the call history, and it appears under each person who was in it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p14_to_p19_group_calls",
+     "tests/e2e/groups.mjs › G01 (by hand)"
+    ],
+    "note": "P19, G01"
+   },
+   "code": [
+    "calls.calls command calls.history(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-90",
+   "text": "In the peer list, a group call counts as the last call of each person who was in it, and a missed group call adds to each one's missed count. Opening any of them marks it seen for all.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p14_to_p19_group_calls",
+     "calls/tests/peers.rs::p21_a_missed_group_call_counts_under_every_member"
+    ],
+    "note": "P19, P21"
+   },
+   "code": [
+    "calls.calls command calls.peers()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-48",
+   "text": "Adding people needs Calls 6 or newer on every device in the call and on the device you add. With an older Calls, **People** says so, and one-to-one calls still work.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls timer setTimeout HI_WAIT_MS in makePC"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-49",
+   "text": "On a narrow screen, the call bar has **Mute**, **Camera**, **More** and **Hang up**. **More** has **People**, **Chat**, **Share screen** and **Devices**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: calls.mjs › answer-hangup"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls handler resize (window)",
+    "calls.calls shortcut Escape"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-50",
+   "text": "On a plain `http://` page opened from another device, Calls offers this Newbound's secure address when the page opens, with the card **Use the secure address for calls**, **Not now** and **Open securely**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls server_event window.NBSecure",
+    "calls.calls timer setTimeout 300 in wait"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-51",
+   "text": "After **Not now**, the card doesn't appear by itself again in that browser. **Use the secure address** in each \"can't use a camera or microphone\" message opens it again.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls server_event window.NBSecure",
+    "calls.calls storage localStorage calls."
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-52",
+   "text": "When the secure address isn't turned on, the card says **Calls needs a secure address here** and that the owner can turn it on in Settings.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls server_event window.NBSecure"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-53",
+   "text": "**Open securely** first checks that the network can reach the secure address. If it can't, a help page shows how to allow it in common routers.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls server_event window.NBSecure"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-54",
+   "text": "With an older Newbound that has no secure address, Calls shows its messages without the card or the button.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: calls.mjs › insecure"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls server_event window.NBSecure"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-55",
+   "text": "**Share**, or **More** then **Share screen** on a narrow screen, shares your whole screen, a window or a tab.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E29 (by hand)"
+    ],
+    "note": "E29"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-56",
+   "text": "The other person sees the shared screen large, with the cameras small beside it, and the top of the call says who is sharing.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E29 (by hand)"
+    ],
+    "note": "E29"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-57",
+   "text": "While you share, your own call shows \"You're showing your screen to\" and the person's name, instead of your screen.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E29 (by hand)"
+    ],
+    "note": "E29"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-58",
+   "text": "**Stop sharing**, **Stop share**, **You're sharing · Stop** and the stop button of the browser all stop the sharing. Sharing again in the same call works.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E29 (by hand)"
+    ],
+    "note": "E29"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-59",
+   "text": "One screen at a time: while someone shares, **Share** is turned off for the others. If two people start at the same moment, one of them sees \"is already sharing\".",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E29 (by hand)"
+    ],
+    "note": "E29"
+   },
+   "code": [
+    "calls.calls timer setTimeout 6000 in showNote"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-60",
+   "text": "With an older Calls on the other device, **Share** says \"Calls is older. Ask them to update to share your screen.\" and shares nothing.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/calls.mjs › E28 (by hand)"
+    ],
+    "note": "E28"
+   },
+   "code": [
+    "calls.calls timer setTimeout HI_WAIT_MS in makePC"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-61",
+   "text": "Calls shares the picture of the screen, never the sound of the computer.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-62",
+   "text": "When the computer doesn't allow the browser to record the screen, Calls says so, with the steps for a Mac.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-63",
+   "text": "In a browser that can't share a screen, the **Share** button isn't shown.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-64",
+   "text": "**Clear call history** deletes nothing until you type `clear`.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: calls.mjs › clear-history"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls command calls.clear_history()",
+    "calls.calls shortcut Enter"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-91",
+   "text": "Settings → **Always allowed** lists each **Always allow <name>**, for recording and for AI notes. **Remove** takes one back, and that person's next request asks you again.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "tests/e2e/calls.mjs › E30 (by hand)",
+     "browser: calls.mjs › settings"
+    ],
+    "note": "E30"
+   },
+   "code": [
+    "calls.calls command calls.notes_always(dynamic)",
+    "calls.calls command calls.rec_always(dynamic)",
+    "calls.calls command calls.settings()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-65",
+   "text": "Without the Call notes add-on, a call has no **Notes** button and shows nothing about notes.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s01_loads_and_answers",
+     "tests/e2e/notes.mjs › A01 (by hand)"
+    ],
+    "note": "A01, S01"
+   },
+   "code": [
+    "calls.calls command app.libs()",
+    "calls.calls command callnotes.status()",
+    "calls.calls dynamic_call json(); }) : null;\n  }).then(function(r){\n    S.notesCap = r && ok(r) && r.data && r.data.ready ? { ready: true, ...)",
+    "calls.calls dynamic_call json(); }).then(function(r){\n    var has = r && Array.isArray(r.data) && r.data.some(function(l){ return l && l.id == 'callnotes'; });\n                                                              \n    if (!!has != !!S.notesLib) { S.notesLib = !!has; if (S.sel && S.hist.length) renderMain(); }\n    return has ? fetch('../callnotes/status', ...)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-66",
+   "text": "**Notes** opens **Take notes with AI**, which says where speech becomes text and where the summary is written. **Ask everyone** asks everyone in the call.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A02 (by hand)"
+    ],
+    "note": "A02"
+   },
+   "code": [
+    "calls.calls command callnotes.status()",
+    "calls.calls dynamic_call json(); }) : null;\n  }).then(function(r){\n    S.notesCap = r && ok(r) && r.data && r.data.ready ? { ready: true, ...)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-67",
+   "text": "Everyone else sees \"<name> wants AI notes for this call\", with **Allow**, **Don't allow** and **Always allow <name>**. When the summary is written by an online service, the request names it and says the text of the call is sent there.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A02 (by hand)",
+     "tests/e2e/notes.mjs › A07 (by hand)"
+    ],
+    "note": "A02, A07"
+   },
+   "code": [
+    "calls.calls shortcut shift+Tab"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-68",
+   "text": "Notes start only when everyone allows them. The note-taker sees **Notes on** and the **Notes** panel; the others see **Notes on · <name>**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A02 (by hand)"
+    ],
+    "note": "A02"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-69",
+   "text": "One **Don't allow**, or no answer within a minute, and there are no notes. The note-taker is told who.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A05 (by hand)",
+     "tests/e2e/notes.mjs › A12 (by hand)"
+    ],
+    "note": "A05, A12"
+   },
+   "code": [
+    "calls.calls timer setTimeout NOTES_ASK_MS in notesAsk"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-70",
+   "text": "**Pause** and **Resume** in the Notes panel. Everyone sees **Notes paused** while paused.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A03 (by hand)"
+    ],
+    "note": "A03"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-71",
+   "text": "Anyone in the call can stop the notes from **Notes on · <name>** → **Stop notes**. The note-taker is told who stopped them.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A04 (by hand)"
+    ],
+    "note": "A04"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-72",
+   "text": "**Always allow <name>** answers that person's next requests by itself.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s02_settings_default_and_change",
+     "tests/e2e/notes.mjs › A06 (by hand)"
+    ],
+    "note": "A06, S02"
+   },
+   "code": [
+    "calls.calls command calls.notes_always(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-73",
+   "text": "With a Calls older than 7 in the call, notes can't start, and Calls says whose Calls needs updating. Someone with an older Calls joining stops notes that are running.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A08 (by hand)"
+    ],
+    "note": "A08"
+   },
+   "code": [
+    "calls.calls timer setTimeout HI_WAIT_MS in makePC"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-74",
+   "text": "Someone who joins a call with notes on is asked when they arrive, with **Allow** or **Leave call**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A10 (by hand)"
+    ],
+    "note": "A10"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-75",
+   "text": "On a narrow screen, **Notes** is under **More**, and the Notes panel fills the screen.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A09 (by hand)"
+    ],
+    "note": "A09"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-76",
+   "text": "When the note-taker leaves the call, the notes stop for everyone.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A11 (by hand)"
+    ],
+    "note": "A11"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-93",
+   "text": "While notes are on, each person's words show in the note-taker's Notes panel a few seconds after they speak, under their own name.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "A13 (pieces per person; the lines themselves: Call notes' end-to-end test) (by hand)"
+    ],
+    "note": "A13 (pieces per person; the lines themselves: Call notes' end-to-end test)"
+   },
+   "code": [
+    "calls.calls dynamic_call json(); })\n    .then(function(j){ if (cb) cb(j); }).catch(function(){ if (cb) cb(null); });\n}\n                                                                                               \nfunction ntWarm(){\n  try {\n    var AC = window.AudioContext || window.webkitAudioContext;\n    if (!S.ntCtx && AC) {\n      S.ntCtx = new AC();\n      if (S.ntCtx.audioWorklet && window.AudioWorkletNode) {\n        var url = URL.createObjectURL(new Blob([NT_WORKLET], ...)",
+    "calls.calls timer setInterval 1000 in ntBegin",
+    "calls.calls timer setTimeout 1000 * nt.tries in ntPump"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-94",
+   "text": "While notes are paused, nothing anyone says is taken. Paused time isn't in the notes or the transcript.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/notes.mjs › A13 (by hand)"
+    ],
+    "note": "A13"
+   },
+   "code": [
+    "calls.calls dynamic_call json(); })\n    .then(function(j){ if (cb) cb(j); }).catch(function(){ if (cb) cb(null); });\n}\n                                                                                               \nfunction ntWarm(){\n  try {\n    var AC = window.AudioContext || window.webkitAudioContext;\n    if (!S.ntCtx && AC) {\n      S.ntCtx = new AC();\n      if (S.ntCtx.audioWorklet && window.AudioWorkletNode) {\n        var url = URL.createObjectURL(new Blob([NT_WORKLET], ...)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-95",
+   "text": "When speech becomes text more slowly than people talk, the Notes panel says about how many minutes behind it is.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls timer setInterval 1000 in ntBegin"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-96",
+   "text": "After the call, the note-taker's end of the call shows **Writing the notes**, then **Notes are ready** with **Read**, which opens them in Call notes.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "none* (Call notes' end-to-end test) (by hand)"
+    ],
+    "note": "*none* (Call notes' end-to-end test)"
+   },
+   "code": [
+    "calls.calls dynamic_call json(); })\n    .then(function(j){ if (cb) cb(j); }).catch(function(){ if (cb) cb(null); });\n}\n                                                                                               \nfunction ntWarm(){\n  try {\n    var AC = window.AudioContext || window.webkitAudioContext;\n    if (!S.ntCtx && AC) {\n      S.ntCtx = new AC();\n      if (S.ntCtx.audioWorklet && window.AudioWorkletNode) {\n        var url = URL.createObjectURL(new Blob([NT_WORKLET], ...)",
+    "calls.calls timer setInterval 3000 in ntEnd",
+    "calls.calls timer setTimeout 20000 in ntEnd"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-97",
+   "text": "A call with notes has **AI notes** with **Read** in the note-taker's history. Nobody else's history changes.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "none* (Call notes' end-to-end test) (by hand)"
+    ],
+    "note": "*none* (Call notes' end-to-end test)"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-98",
+   "text": "If the notes can't be written (no AI model, say), the end of the call says so, and **Open** shows why in Call notes. The transcript is kept there, and you can try again.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "calls.calls timer setInterval 3000 in ntEnd",
+    "calls.calls timer setTimeout 20000 in ntEnd"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-77",
+   "text": "**Record** opens **Record this call** with **Audio + video**, **Audio only** and **Video only**, and **Ask everyone**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s01_loads_and_answers",
+     "tests/e2e/rec.mjs › R01 (by hand)"
+    ],
+    "note": "R01, S01"
+   },
+   "code": [
+    "calls.calls storage localStorage calls."
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-78",
+   "text": "Everyone else sees \"<name> wants to record this call\", with what is recorded, **Allow**, **Don't allow** and **Always allow <name>**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/rec.mjs › R01 (by hand)",
+     "tests/e2e/rec.mjs › R02 (by hand)"
+    ],
+    "note": "R01, R02"
+   },
+   "code": [
+    "calls.calls shortcut shift+Tab"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-79",
+   "text": "Recording starts only when everyone allows it. The person recording sees **REC** with the time and **Stop rec**; the others see **<name> is recording**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/rec.mjs › R01 (by hand)"
+    ],
+    "note": "R01"
+   },
+   "code": [
+    "calls.calls command calls.rec_chunk()",
+    "calls.calls command calls.rec_start(dynamic)",
+    "calls.calls command calls.rec_stop(dynamic)",
+    "calls.calls dynamic_call json(); }).then(function(j){\n    r.busy = false;\n    if (!ok(j)) { recLost(r, ...)",
+    "calls.calls handler error (.onerror)",
+    "calls.calls timer setInterval 1000 in recMake",
+    "calls.calls timer setInterval 1000 in renderTop",
+    "calls.calls timer setTimeout 1000 * r.tries in recPump"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-80",
+   "text": "One **Don't allow**, or no answer within a minute, and nothing is recorded. The person who asked is told who.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "R02 (the 60 s: *none*) (by hand)"
+    ],
+    "note": "R02 (the 60 s: *none*)"
+   },
+   "code": [
+    "calls.calls timer setTimeout REC_ASK_MS in recAsk"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-81",
+   "text": "**Always allow <name>** answers that person's next recording requests by itself.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s10_recordings_backend",
+     "tests/e2e/rec.mjs › R03 (by hand)"
+    ],
+    "note": "R03, S10"
+   },
+   "code": [
+    "calls.calls command calls.rec_always(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-82",
+   "text": "Someone who joins a call being recorded is asked when they arrive, with **Allow** or **Leave call**, and isn't in the recording until they allow it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/rec.mjs › R04 (by hand)"
+    ],
+    "note": "R04"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-83",
+   "text": "With a Calls older than 8 in the call, recording can't start, and Calls says whose Calls needs updating. Someone with an older Calls joining stops a recording that is running.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/rec.mjs › R05 (by hand)"
+    ],
+    "note": "R05"
+   },
+   "code": [
+    "calls.calls timer setTimeout HI_WAIT_MS in makePC"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-84",
+   "text": "On a narrow screen, **Record** is under **More**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/rec.mjs › R06 (by hand)"
+    ],
+    "note": "R06"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "CALLS-85",
+   "text": "**Audio + video** records the picture (the shared screen big when someone shares, otherwise everyone in a grid, with names) and everyone's sound. **Audio only** has no picture; **Video only** has no sound.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/rec.mjs › R07 (by hand)",
+     "tests/e2e/rec.mjs › R08 (by hand)",
+     "tests/e2e/rec.mjs › R09 (by hand)"
+    ],
+    "note": "R07, R08, R09"
+   },
+   "code": [
+    "calls.calls command calls.rec_chunk()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-86",
+   "text": "A recording keeps going at 10 frames a second or more with the Calls tab in the background.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/rec.mjs › R10 (by hand)"
+    ],
+    "note": "R10"
+   },
+   "code": [
+    "calls.calls command calls.rec_chunk()",
+    "calls.calls dynamic_call json(); }).then(function(j){\n    r.busy = false;\n    if (!ok(j)) { recLost(r, ...)",
+    "calls.calls timer setInterval e.data in recMake"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-87",
+   "text": "Hanging up while recording shows **Recording saved** at the end of the call, with what was recorded, how long, how big, and **Open**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [
+     "tests/e2e/rec.mjs › R07 (by hand)"
+    ],
+    "note": "R07"
+   },
+   "code": [
+    "calls.calls command calls.rec_get()",
+    "calls.calls command calls.rec_stop(dynamic)",
+    "calls.calls handler error (.onerror)",
+    "calls.calls timer setTimeout 20000 in recAfter"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-88",
+   "text": "A peer's call history shows each recording with **Open**, which downloads it, and **Delete**, which asks first and then deletes the file.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s10_recordings_backend",
+     "tests/e2e/rec.mjs › R11 (by hand)"
+    ],
+    "note": "R11, S10"
+   },
+   "code": [
+    "calls.calls command calls.history(dynamic)",
+    "calls.calls command calls.rec_delete(dynamic)",
+    "calls.calls command calls.rec_get()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "CALLS-89",
+   "text": "Recordings are on the recording person's device only. **Clear call history** keeps the calls that have a recording, until the recording is deleted.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/peers.rs::p20_a_recording_goes_on_its_call_row",
+     "tests/e2e/rec.mjs › R07 (by hand)"
+    ],
+    "note": "P20, R07"
+   },
+   "code": [
+    "calls.calls command calls.clear_history()"
+   ],
+   "parity": []
+  }
+ ],
+ "parity_rows": [],
+ "parity_notes": [],
+ "code_review": {
+  "calls.calls dynamic_call json(); }).then(function(r){\n    var has = r && Array.isArray(r.data) && r.data.some(function(l){ return l && l.id == 'callnotes'; });\n                                                              \n    if (!!has != !!S.notesLib) { S.notesLib = !!has; if (S.sel && S.hist.length) renderMain(); }\n    return has ? fetch('../callnotes/status', ...)": [
+   "CALLS-65"
+  ],
+  "calls.calls dynamic_call json(); }) : null;\n  }).then(function(r){\n    S.notesCap = r && ok(r) && r.data && r.data.ready ? { ready: true, ...)": [
+   "CALLS-65",
+   "CALLS-66"
+  ],
+  "calls.calls dynamic_call json(); })\n    .then(function(j){ if (cb) cb(j); }).catch(function(){ if (cb) cb(null); });\n}\n                                                                                               \nfunction ntWarm(){\n  try {\n    var AC = window.AudioContext || window.webkitAudioContext;\n    if (!S.ntCtx && AC) {\n      S.ntCtx = new AC();\n      if (S.ntCtx.audioWorklet && window.AudioWorkletNode) {\n        var url = URL.createObjectURL(new Blob([NT_WORKLET], ...)": [
+   "CALLS-93",
+   "CALLS-94",
+   "CALLS-96"
+  ],
+  "calls.calls dynamic_call json(); }).then(function(j){\n    r.busy = false;\n    if (!ok(j)) { recLost(r, ...)": [
+   "CALLS-79",
+   "CALLS-86"
+  ],
+  "calls.calls dynamic_call json(); }).then(function(x){ takeHandoff(h || x); });\n    });\n  }).catch(function(){ takeHandoff(h); });\n}\nif (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ...)": [
+   "CALLS-11",
+   "CALLS-14"
+  ],
+  "calls.calls dynamic_call json(); })\n    .then(function(j){ if (j && PEER_ID.test(j.msg || '')) { S.me = j.msg; if (S.call) renderCall(); } }).catch(function(){});\n  subscribe();\n  setInterval(function(){ if (!busyNow()) loadPeers(); }, ...)": [
+   "CALLS-32",
+   "CALLS-37"
+  ],
+  "calls.calls link ../security/index.html": [
+   "CALLS-25"
+  ],
+  "calls.calls link ../app/asset/calls/calls.svg": [
+   "CALLS-14"
+  ],
+  "calls.calls link ../app/index.html": "kit: ⌂ (All apps), the shared header's on the kit (app:header mounts app:home)",
+  "calls.calls link ../peer/index.html": [
+   "CALLS-01"
+  ],
+  "calls.calls server_event window.NBSecure": [
+   "CALLS-50",
+   "CALLS-51",
+   "CALLS-52",
+   "CALLS-53",
+   "CALLS-54"
+  ],
+  "calls.calls handler pagehide (window)": [
+   "CALLS-16",
+   "CALLS-40"
+  ],
+  "calls.calls handler icegatheringstatechange (pc)": [
+   "CALLS-02",
+   "CALLS-09"
+  ],
+  "calls.calls handler pointerdown (document)": [
+   "CALLS-23"
+  ],
+  "calls.calls handler keydown (document)": [
+   "CALLS-23"
+  ],
+  "calls.calls handler statechange (w)": [
+   "CALLS-14"
+  ],
+  "calls.calls handler message (navigator.serviceWorker)": [
+   "CALLS-11",
+   "CALLS-14"
+  ],
+  "calls.calls handler storage (window)": [
+   "CALLS-04",
+   "CALLS-13"
+  ],
+  "calls.calls handler resize (window)": [
+   "CALLS-27",
+   "CALLS-49"
+  ],
+  "calls.calls handler error (.onerror)": [
+   "CALLS-79",
+   "CALLS-87"
+  ],
+  "calls.calls handler click (.onclick)": [
+   "CALLS-14"
+  ],
+  "calls.calls shortcut me": "internal: not a key; the scanner read `me` in renderGrid's tile ids as a shortcut",
+  "calls.calls storage_event storage event calls.taken.": [
+   "CALLS-04",
+   "CALLS-11"
+  ],
+  "calls.calls storage_event storage event calls.mute.": [
+   "CALLS-13"
+  ],
+  "calls.calls storage_event storage event calls.ignore.": [
+   "CALLS-12"
+  ],
+  "calls.calls shortcut shift+Tab": [
+   "CALLS-67",
+   "CALLS-78"
+  ],
+  "calls.calls shortcut Enter": [
+   "CALLS-01",
+   "CALLS-64"
+  ],
+  "calls.calls shortcut Escape": [
+   "CALLS-16",
+   "CALLS-49"
+  ],
+  "calls.calls timer setTimeout ICE_WAIT_MS in chk": [
+   "CALLS-02"
+  ],
+  "calls.calls timer setTimeout HI_WAIT_MS in makePC": [
+   "CALLS-48",
+   "CALLS-60",
+   "CALLS-73",
+   "CALLS-83"
+  ],
+  "calls.calls timer setTimeout NOTES_ASK_MS in notesAsk": [
+   "CALLS-69"
+  ],
+  "calls.calls timer setInterval 1000 in ntBegin": [
+   "CALLS-93",
+   "CALLS-95"
+  ],
+  "calls.calls timer setTimeout 1000 * nt.tries in ntPump": [
+   "CALLS-93"
+  ],
+  "calls.calls timer setInterval 3000 in ntEnd": [
+   "CALLS-96",
+   "CALLS-98"
+  ],
+  "calls.calls timer setTimeout 20000 in ntEnd": [
+   "CALLS-96",
+   "CALLS-98"
+  ],
+  "calls.calls timer setTimeout REC_ASK_MS in recAsk": [
+   "CALLS-80"
+  ],
+  "calls.calls timer setTimeout 20000 in recAfter": [
+   "CALLS-87"
+  ],
+  "calls.calls timer setInterval e.data in recMake": [
+   "CALLS-86"
+  ],
+  "calls.calls timer setInterval 1000 in recMake": [
+   "CALLS-79"
+  ],
+  "calls.calls timer setTimeout 1000 * r.tries in recPump": [
+   "CALLS-79"
+  ],
+  "calls.calls timer setTimeout 6000 in showNote": [
+   "CALLS-59",
+   "CALLS-92"
+  ],
+  "calls.calls timer setTimeout 3000 in onIce": [
+   "CALLS-19"
+  ],
+  "calls.calls timer setTimeout RECONNECT_MS in reconnect": [
+   "CALLS-19"
+  ],
+  "calls.calls timer setInterval 8000 in reconnect": [
+   "CALLS-19",
+   "CALLS-44"
+  ],
+  "calls.calls timer setInterval 3000 in watchQuality": [
+   "CALLS-45"
+  ],
+  "calls.calls timer setInterval 400 in watchSpeaking": [
+   "CALLS-37"
+  ],
+  "calls.calls timer setInterval RELAY_RETRY_MS in relayOffer": [
+   "CALLS-33"
+  ],
+  "calls.calls timer setTimeout JOIN_MS in relayOffer": [
+   "CALLS-43"
+  ],
+  "calls.calls timer setTimeout ms in late": "internal: test hook (localStorage calls.late_state) that delays poll answers, for G10",
+  "calls.calls timer setTimeout JOIN_MS in onRelay": [
+   "CALLS-43"
+  ],
+  "calls.calls timer setTimeout RING_MS in addPerson": [
+   "CALLS-07",
+   "CALLS-36"
+  ],
+  "calls.calls timer setTimeout CONNECT_MS in legEvent": [
+   "CALLS-09",
+   "CALLS-43"
+  ],
+  "calls.calls timer setTimeout RING_MS in startCall": [
+   "CALLS-07"
+  ],
+  "calls.calls timer setTimeout CONNECT_MS in onMyCall": [
+   "CALLS-09"
+  ],
+  "calls.calls timer setTimeout CONNECT_MS in accept": [
+   "CALLS-09"
+  ],
+  "calls.calls timer setTimeout 600 in endLocal": [
+   "CALLS-20",
+   "CALLS-22"
+  ],
+  "calls.calls timer setTimeout 300 in endLocal": [
+   "CALLS-21"
+  ],
+  "calls.calls timer setInterval 1000 in renderTop": [
+   "CALLS-16",
+   "CALLS-79"
+  ],
+  "calls.calls timer requestAnimationFrame  in tick": [
+   "CALLS-16"
+  ],
+  "calls.calls timer setInterval 2600 in ringPlay": [
+   "CALLS-23",
+   "CALLS-13"
+  ],
+  "calls.calls timer setTimeout 500 in subscribe": [
+   "CALLS-04"
+  ],
+  "calls.calls timer setTimeout 100 in wait": [
+   "CALLS-28"
+  ],
+  "calls.calls timer setTimeout 300 in wait": [
+   "CALLS-50"
+  ],
+  "calls.calls timer setInterval 20000 in wait": [
+   "CALLS-01",
+   "CALLS-03"
+  ],
+  "calls.calls timer setInterval 3000 in wait": [
+   "CALLS-02",
+   "CALLS-04"
+  ],
+  "calls.calls timer setInterval 5000 in wait": [
+   "CALLS-04",
+   "CALLS-46"
+  ],
+  "calls.calls storage localStorage calls.ring_ms": "internal: test hook that shortens the 45 s ring (E07)",
+  "calls.calls storage localStorage calls.": [
+   "CALLS-13",
+   "CALLS-16",
+   "CALLS-51",
+   "CALLS-77"
+  ],
+  "calls.calls storage localStorage calls.handoff": [
+   "CALLS-11"
+  ],
+  "calls.calls route #hash": [
+   "CALLS-26",
+   "CALLS-28"
+  ],
+  "calls.calls element a.cl-iconbtn “All apps”": "kit: ⌂ (All apps), the shared header's on the kit (app:header mounts app:home)",
+  "calls.calls element button.cl-iconbtn “Settings”": [
+   "CALLS-22",
+   "CALLS-23",
+   "CALLS-24"
+  ],
+  "calls.calls element button.cl-iconbtn “About Calls”": "internal: ? opens About Calls (the audit's carry-along: until the guide ships inside Newbound); task about",
+  "calls.calls element a “Peers”": [
+   "CALLS-01"
+  ],
+  "calls.ring dynamic_call invokeCommand('calls', 'calls', name)": [
+   "CALLS-10",
+   "CALLS-11",
+   "CALLS-12"
+  ],
+  "calls.ring link ../calls/sw.js": [
+   "CALLS-14"
+  ],
+  "calls.ring link ../app/asset/calls/calls.svg": [
+   "CALLS-14"
+  ],
+  "calls.ring link ../calls/index.html": [
+   "CALLS-11",
+   "CALLS-12"
+  ],
+  "calls.ring server_event window.NBAlerts": [
+   "CALLS-15"
+  ],
+  "calls.ring server_event window.NB_CALLS_RING": "internal: one ring listener per page, however many times ⌂ mounts the plugin",
+  "calls.ring handler pointerdown (document)": [
+   "CALLS-13"
+  ],
+  "calls.ring handler keydown (document)": [
+   "CALLS-13"
+  ],
+  "calls.ring handler statechange (w)": [
+   "CALLS-14"
+  ],
+  "calls.ring handler storage (window)": [
+   "CALLS-13"
+  ],
+  "calls.ring handler visibilitychange (document)": [
+   "CALLS-14"
+  ],
+  "calls.ring handler click (.onclick)": [
+   "CALLS-14"
+  ],
+  "calls.ring storage_event storage event calls.taken.": [
+   "CALLS-11"
+  ],
+  "calls.ring storage_event storage event calls.mute.": [
+   "CALLS-13"
+  ],
+  "calls.ring storage_event storage event calls.ignore.": [
+   "CALLS-12"
+  ],
+  "calls.ring storage_event storage event calls.seen.": [
+   "CALLS-12"
+  ],
+  "calls.ring timer setInterval 1000 in flashTitle": [
+   "CALLS-10"
+  ],
+  "calls.ring timer setInterval 2600 in play": [
+   "CALLS-13",
+   "CALLS-23"
+  ],
+  "calls.ring timer setTimeout 2500 in say": [
+   "CALLS-12"
+  ],
+  "calls.ring timer setTimeout CUR ? BUSY_MS : IDLE_MS in schedule": [
+   "CALLS-10"
+  ],
+  "calls.ring timer setTimeout 500 in subscribe": [
+   "CALLS-10"
+  ],
+  "calls.ring storage localStorage calls.": [
+   "CALLS-12",
+   "CALLS-13"
+  ],
+  "calls.tile element button.clt-btn “Audio call”": [
+   "CALLS-26"
+  ],
+  "calls.tile element button.clt-btn “Video call”": [
+   "CALLS-26"
+  ],
+  "app.https command app.secure_url(host)": "kit: core's secure-address card (app.https), mounted by the page; tested in core, CALLS-50..54 cover its use here",
+  "app.https server_event window.NBSecure": "kit: core's secure-address card (app.https), mounted by the page; tested in core, CALLS-50..54 cover its use here",
+  "app.https handler click (document)": "kit: core's secure-address card (app.https), mounted by the page; tested in core, CALLS-50..54 cover its use here",
+  "app.https timer setTimeout 5000 in reachable": "kit: core's secure-address card (app.https), mounted by the page; tested in core, CALLS-50..54 cover its use here",
+  "app.https timer setTimeout 1400 in go": "kit: core's secure-address card (app.https), mounted by the page; tested in core, CALLS-50..54 cover its use here",
+  "app.https storage localStorage nbs.": "kit: core's secure-address card (app.https), mounted by the page; tested in core, CALLS-50..54 cover its use here",
+  "app.https route #hash": "kit: core's secure-address card (app.https), mounted by the page; tested in core, CALLS-50..54 cover its use here",
+  "calls.calls command calls.peers()": [
+   "CALLS-01",
+   "CALLS-90"
+  ],
+  "calls.calls command calls.history(dynamic)": [
+   "CALLS-01",
+   "CALLS-21",
+   "CALLS-47",
+   "CALLS-88"
+  ],
+  "calls.calls command calls.check(dynamic)": [
+   "CALLS-03",
+   "CALLS-25"
+  ],
+  "calls.calls command calls.settings()": [
+   "CALLS-22",
+   "CALLS-23",
+   "CALLS-91"
+  ],
+  "calls.calls command calls.notes_always(dynamic)": [
+   "CALLS-72",
+   "CALLS-91"
+  ],
+  "calls.calls command calls.rec_stop(dynamic)": [
+   "CALLS-79",
+   "CALLS-87"
+  ],
+  "calls.calls command calls.rec_always(dynamic)": [
+   "CALLS-81",
+   "CALLS-91"
+  ],
+  "calls.calls command calls.rec_start(dynamic)": [
+   "CALLS-79"
+  ],
+  "calls.calls command calls.media(dynamic)": [
+   "CALLS-02",
+   "CALLS-21"
+  ],
+  "calls.calls command calls.hangup(dynamic)": [
+   "CALLS-16",
+   "CALLS-07",
+   "CALLS-09"
+  ],
+  "calls.calls command calls.signal(dynamic)": [
+   "CALLS-19",
+   "CALLS-44"
+  ],
+  "calls.calls command calls.state(dynamic)": [
+   "CALLS-02",
+   "CALLS-04"
+  ],
+  "calls.calls command calls.room(dynamic)": [
+   "CALLS-33",
+   "CALLS-40"
+  ],
+  "calls.calls command calls.leave(dynamic)": [
+   "CALLS-40",
+   "CALLS-43"
+  ],
+  "calls.calls command calls.invite(dynamic)": [
+   "CALLS-32",
+   "CALLS-35"
+  ],
+  "calls.calls command calls.call(dynamic)": [
+   "CALLS-02",
+   "CALLS-08",
+   "CALLS-31"
+  ],
+  "calls.calls command calls.decline(dynamic)": [
+   "CALLS-06"
+  ],
+  "calls.calls command calls.answer(dynamic)": [
+   "CALLS-04",
+   "CALLS-05"
+  ],
+  "calls.calls command calls.save_chat(dynamic)": [
+   "CALLS-20",
+   "CALLS-22"
+  ],
+  "calls.calls command calls.active()": [
+   "CALLS-04",
+   "CALLS-10"
+  ],
+  "calls.calls command calls.set_allow(dynamic)": [
+   "CALLS-25"
+  ],
+  "calls.calls command calls.clear_history()": [
+   "CALLS-24",
+   "CALLS-64",
+   "CALLS-89"
+  ],
+  "calls.calls command calls.rec_delete(dynamic)": [
+   "CALLS-88"
+  ],
+  "calls.calls command calls.set_setting(dynamic)": [
+   "CALLS-22",
+   "CALLS-23"
+  ],
+  "calls.calls command calls.about()": "internal: this device's own name, for the group roster and the notes (Calls 6 and 7)",
+  "calls.calls command app.libs()": [
+   "CALLS-65"
+  ],
+  "calls.calls command callnotes.status()": [
+   "CALLS-65",
+   "CALLS-66"
+  ],
+  "calls.calls command calls.rec_get()": [
+   "CALLS-87",
+   "CALLS-88"
+  ],
+  "calls.calls command calls.rec_chunk()": [
+   "CALLS-79",
+   "CALLS-85",
+   "CALLS-86"
+  ],
+  "calls.calls command calls.leave()": [
+   "CALLS-40",
+   "CALLS-43"
+  ],
+  "calls.calls command calls.hangup()": [
+   "CALLS-16",
+   "CALLS-07",
+   "CALLS-09"
+  ],
+  "calls.calls command app.deviceid()": [
+   "CALLS-32",
+   "CALLS-37"
+  ],
+  "calls.tile command calls.peers()": [
+   "CALLS-26"
+  ],
+  "calls.tile command calls.check(peer)": [
+   "CALLS-26"
+  ]
+ },
+ "contracts": [
+  {
+   "cmd": "app.alerts.away",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.kinds",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.list",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.read",
+   "sends": [],
+   "params": [
+    "seqs"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.apps",
+   "sends": [],
+   "params": [],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "app.app.deviceid",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.libs",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.newlib",
+   "sends": [],
+   "params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.read",
+   "sends": [],
+   "params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "lib": "runtime",
+     "id": "metabot_applist_filters"
+    },
+    "admin": "err",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.theme",
+   "sends": [],
+   "params": [
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.https.secure_url",
+   "sends": [
+    "host"
+   ],
+   "params": [
+    "host"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "host": "127.0.0.1"
+    },
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "calls.calls.about",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "calls.calls.active",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "calls.calls.answer",
+   "sends": [],
+   "params": [
+    "id",
+    "sdp",
+    "tab"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.call",
+   "sends": [],
+   "params": [
+    "peer",
+    "kind",
+    "offer",
+    "tab"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.check",
+   "sends": [
+    "peer"
+   ],
+   "params": [
+    "peer"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.clear_history",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.decline",
+   "sends": [],
+   "params": [
+    "id"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.hangup",
+   "sends": [],
+   "params": [
+    "id",
+    "reason"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.history",
+   "sends": [],
+   "params": [
+    "peer"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.invite",
+   "sends": [],
+   "params": [
+    "room",
+    "peer",
+    "kind",
+    "offer",
+    "tab"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.leave",
+   "sends": [],
+   "params": [
+    "room",
+    "reason"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.media",
+   "sends": [],
+   "params": [
+    "id"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.notes_always",
+   "sends": [],
+   "params": [
+    "peer",
+    "on"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.peers",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "calls.calls.rec_always",
+   "sends": [],
+   "params": [
+    "peer",
+    "on"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.rec_chunk",
+   "sends": [],
+   "params": [
+    "file",
+    "seq",
+    "at",
+    "data"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.rec_delete",
+   "sends": [],
+   "params": [
+    "file"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.rec_get",
+   "sends": [],
+   "params": [
+    "file"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.rec_start",
+   "sends": [],
+   "params": [
+    "id",
+    "mode",
+    "mime"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.rec_stop",
+   "sends": [],
+   "params": [
+    "file"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.room",
+   "sends": [],
+   "params": [
+    "room",
+    "host",
+    "members"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.save_chat",
+   "sends": [],
+   "params": [
+    "id",
+    "chat"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.set_allow",
+   "sends": [],
+   "params": [
+    "peer",
+    "allow"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.set_setting",
+   "sends": [],
+   "params": [
+    "key",
+    "value"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.settings",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "calls.calls.signal",
+   "sends": [],
+   "params": [
+    "id",
+    "sigtype",
+    "sdp"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "calls.calls.state",
+   "sends": [],
+   "params": [
+    "id"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.plugins.list_plugins",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "peer.peer.peers",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  },
+  {
+   "cmd": "security.security.current_user",
+   "sends": [],
+   "params": [
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  }
+ ]
+}

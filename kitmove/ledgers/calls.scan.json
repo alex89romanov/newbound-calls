@@ -1,0 +1,1997 @@
+{
+ "root": "calls.calls",
+ "controls": [
+  {
+   "lib": "calls",
+   "ctl": "calls",
+   "id": "mugvzo1a230b65996l0",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": []
+  },
+  {
+   "lib": "calls",
+   "ctl": "ring",
+   "id": "orrlvl1a27978a5c6w0",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "(loaded by a computed name)"
+   ]
+  },
+  {
+   "lib": "calls",
+   "ctl": "tile",
+   "id": "qxjrmv1a230b67157h2",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "(loaded by a computed name)"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "tokens",
+   "id": null,
+   "kit": true,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "calls.calls",
+    "app.https"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "https",
+   "id": "ukgtwr1a28012d618k0",
+   "kit": false,
+   "shared": true,
+   "found": true,
+   "loaded_by": [
+    "calls.calls"
+   ]
+  }
+ ],
+ "items": {
+  "calls.calls command calls.peers()": {
+   "kind": "command",
+   "key": "calls.peers",
+   "where": "calls.calls",
+   "line": 114,
+   "file": "js",
+   "near": "loadPeers",
+   "lib": "calls",
+   "cmd": "peers",
+   "via": "send_",
+   "sent_params": [],
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.history(dynamic)": {
+   "kind": "command",
+   "key": "calls.history",
+   "where": "calls.calls",
+   "line": 123,
+   "file": "js",
+   "near": "loadHistory",
+   "lib": "calls",
+   "cmd": "history",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "peer"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.check(dynamic)": {
+   "kind": "command",
+   "key": "calls.check",
+   "where": "calls.calls",
+   "line": 133,
+   "file": "js",
+   "near": "checkPeer",
+   "lib": "calls",
+   "cmd": "check",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "peer"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 2,
+   "lines": [
+    133,
+    1879
+   ]
+  },
+  "calls.calls command calls.settings()": {
+   "kind": "command",
+   "key": "calls.settings",
+   "where": "calls.calls",
+   "line": 138,
+   "file": "js",
+   "near": "loadSettings",
+   "lib": "calls",
+   "cmd": "settings",
+   "via": "send_",
+   "sent_params": [],
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.notes_always(dynamic)": {
+   "kind": "command",
+   "key": "calls.notes_always",
+   "where": "calls.calls",
+   "line": 541,
+   "file": "js",
+   "near": "notesAnswer",
+   "lib": "calls",
+   "cmd": "notes_always",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "peer",
+    "on"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.rec_stop(dynamic)": {
+   "kind": "command",
+   "key": "calls.rec_stop",
+   "where": "calls.calls",
+   "line": 883,
+   "file": "js",
+   "near": "recMaybeStart",
+   "lib": "calls",
+   "cmd": "rec_stop",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "file"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 4,
+   "lines": [
+    883,
+    995,
+    1182,
+    1194
+   ]
+  },
+  "calls.calls command calls.rec_always(dynamic)": {
+   "kind": "command",
+   "key": "calls.rec_always",
+   "where": "calls.calls",
+   "line": 954,
+   "file": "js",
+   "near": "recAnswer",
+   "lib": "calls",
+   "cmd": "rec_always",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "peer",
+    "on"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.rec_start(dynamic)": {
+   "kind": "command",
+   "key": "calls.rec_start",
+   "where": "calls.calls",
+   "line": 990,
+   "file": "js",
+   "near": "recBegin",
+   "lib": "calls",
+   "cmd": "rec_start",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id",
+    "mode",
+    "mime"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.media(dynamic)": {
+   "kind": "command",
+   "key": "calls.media",
+   "where": "calls.calls",
+   "line": 1337,
+   "file": "js",
+   "near": "onIce",
+   "lib": "calls",
+   "cmd": "media",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 2,
+   "lines": [
+    1337,
+    2035
+   ]
+  },
+  "calls.calls command calls.hangup(dynamic)": {
+   "kind": "command",
+   "key": "calls.hangup",
+   "where": "calls.calls",
+   "line": 1353,
+   "file": "js",
+   "near": "onIce",
+   "lib": "calls",
+   "cmd": "hangup",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id",
+    "reason"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 12,
+   "lines": [
+    1353,
+    1366,
+    1615,
+    1706,
+    1719,
+    1743,
+    1932,
+    1937,
+    2040,
+    2059,
+    2077,
+    2831
+   ]
+  },
+  "calls.calls command calls.signal(dynamic)": {
+   "kind": "command",
+   "key": "calls.signal",
+   "where": "calls.calls",
+   "line": 1380,
+   "file": "js",
+   "near": "restartIce",
+   "lib": "calls",
+   "cmd": "signal",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id",
+    "sigtype",
+    "sdp"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 2,
+   "lines": [
+    1380,
+    1395
+   ]
+  },
+  "calls.calls command calls.state(dynamic)": {
+   "kind": "command",
+   "key": "calls.state",
+   "where": "calls.calls",
+   "line": 1385,
+   "file": "js",
+   "near": "onSignal",
+   "lib": "calls",
+   "cmd": "state",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 8,
+   "lines": [
+    1385,
+    1738,
+    1940,
+    1976,
+    1988,
+    2679,
+    2744,
+    2755
+   ]
+  },
+  "calls.calls command calls.room(dynamic)": {
+   "kind": "command",
+   "key": "calls.room",
+   "where": "calls.calls",
+   "line": 1511,
+   "file": "js",
+   "near": "onRoomMsg",
+   "lib": "calls",
+   "cmd": "room",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "room",
+    "host",
+    "members"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 2,
+   "lines": [
+    1511,
+    2741
+   ]
+  },
+  "calls.calls command calls.leave(dynamic)": {
+   "kind": "command",
+   "key": "calls.leave",
+   "where": "calls.calls",
+   "line": 1602,
+   "file": "js",
+   "near": "joinFailed",
+   "lib": "calls",
+   "cmd": "leave",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "room",
+    "reason"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 4,
+   "lines": [
+    1602,
+    1614,
+    2056,
+    2076
+   ]
+  },
+  "calls.calls command calls.invite(dynamic)": {
+   "kind": "command",
+   "key": "calls.invite",
+   "where": "calls.calls",
+   "line": 1705,
+   "file": "js",
+   "near": "addPerson",
+   "lib": "calls",
+   "cmd": "invite",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "room",
+    "peer",
+    "kind",
+    "offer",
+    "tab"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.call(dynamic)": {
+   "kind": "command",
+   "key": "calls.call",
+   "where": "calls.calls",
+   "line": 1931,
+   "file": "js",
+   "near": "startCall",
+   "lib": "calls",
+   "cmd": "call",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "peer",
+    "kind",
+    "offer",
+    "tab"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.decline(dynamic)": {
+   "kind": "command",
+   "key": "calls.decline",
+   "where": "calls.calls",
+   "line": 2007,
+   "file": "js",
+   "near": "accept",
+   "lib": "calls",
+   "cmd": "decline",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "count": 2,
+   "lines": [
+    2007,
+    2047
+   ]
+  },
+  "calls.calls command calls.answer(dynamic)": {
+   "kind": "command",
+   "key": "calls.answer",
+   "where": "calls.calls",
+   "line": 2031,
+   "file": "js",
+   "near": "accept",
+   "lib": "calls",
+   "cmd": "answer",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id",
+    "sdp",
+    "tab"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.save_chat(dynamic)": {
+   "kind": "command",
+   "key": "calls.save_chat",
+   "where": "calls.calls",
+   "line": 2102,
+   "file": "js",
+   "near": "endLocal",
+   "lib": "calls",
+   "cmd": "save_chat",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id",
+    "chat"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.active()": {
+   "kind": "command",
+   "key": "calls.active",
+   "where": "calls.calls",
+   "line": 2761,
+   "file": "js",
+   "near": "poll",
+   "lib": "calls",
+   "cmd": "active",
+   "via": "send_",
+   "sent_params": [],
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.set_allow(dynamic)": {
+   "kind": "command",
+   "key": "calls.set_allow",
+   "where": "calls.calls",
+   "line": 2799,
+   "file": "js",
+   "near": "busyNow",
+   "lib": "calls",
+   "cmd": "set_allow",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "peer",
+    "allow"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.clear_history()": {
+   "kind": "command",
+   "key": "calls.clear_history",
+   "where": "calls.calls",
+   "line": 2821,
+   "file": "js",
+   "near": "busyNow",
+   "lib": "calls",
+   "cmd": "clear_history",
+   "via": "send_",
+   "sent_params": [],
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.rec_delete(dynamic)": {
+   "kind": "command",
+   "key": "calls.rec_delete",
+   "where": "calls.calls",
+   "line": 2857,
+   "file": "js",
+   "near": "busyNow",
+   "lib": "calls",
+   "cmd": "rec_delete",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "file"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.set_setting(dynamic)": {
+   "kind": "command",
+   "key": "calls.set_setting",
+   "where": "calls.calls",
+   "line": 2874,
+   "file": "js",
+   "near": "set",
+   "lib": "calls",
+   "cmd": "set_setting",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "key",
+    "value"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls command calls.about()": {
+   "kind": "command",
+   "key": "calls.about",
+   "where": "calls.calls",
+   "line": 2969,
+   "file": "js",
+   "near": "wait",
+   "lib": "calls",
+   "cmd": "about",
+   "via": "send_",
+   "sent_params": [],
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.calls dynamic_call json(); }).then(function(r){\n    var has = r && Array.isArray(r.data) && r.data.some(function(l){ return l && l.id == 'callnotes'; });\n                                                              \n    if (!!has != !!S.notesLib) { S.notesLib = !!has; if (S.sel && S.hist.length) renderMain(); }\n    return has ? fetch('../callnotes/status', ...)": {
+   "kind": "dynamic_call",
+   "key": "json(); }).then(function(r){\n    var has = r && Array.isArray(r.data) && r.data.some(function(l){ return l && l.id == 'callnotes'; });\n                                                              \n    if (!!has != !!S.notesLib) { S.notesLib = !!has; if (S.sel && S.hist.length) renderMain(); }\n    return has ? fetch('../callnotes/status', ...)",
+   "where": "calls.calls",
+   "line": 444,
+   "file": "js",
+   "near": "notesProbe",
+   "via": "json",
+   "shared": false
+  },
+  "calls.calls dynamic_call json(); }) : null;\n  }).then(function(r){\n    S.notesCap = r && ok(r) && r.data && r.data.ready ? { ready: true, ...)": {
+   "kind": "dynamic_call",
+   "key": "json(); }) : null;\n  }).then(function(r){\n    S.notesCap = r && ok(r) && r.data && r.data.ready ? { ready: true, ...)",
+   "where": "calls.calls",
+   "line": 448,
+   "file": "js",
+   "near": "notesProbe",
+   "via": "json",
+   "shared": false
+  },
+  "calls.calls dynamic_call json(); })\n    .then(function(j){ if (cb) cb(j); }).catch(function(){ if (cb) cb(null); });\n}\n                                                                                               \nfunction ntWarm(){\n  try {\n    var AC = window.AudioContext || window.webkitAudioContext;\n    if (!S.ntCtx && AC) {\n      S.ntCtx = new AC();\n      if (S.ntCtx.audioWorklet && window.AudioWorkletNode) {\n        var url = URL.createObjectURL(new Blob([NT_WORKLET], ...)": {
+   "kind": "dynamic_call",
+   "key": "json(); })\n    .then(function(j){ if (cb) cb(j); }).catch(function(){ if (cb) cb(null); });\n}\n                                                                                               \nfunction ntWarm(){\n  try {\n    var AC = window.AudioContext || window.webkitAudioContext;\n    if (!S.ntCtx && AC) {\n      S.ntCtx = new AC();\n      if (S.ntCtx.audioWorklet && window.AudioWorkletNode) {\n        var url = URL.createObjectURL(new Blob([NT_WORKLET], ...)",
+   "where": "calls.calls",
+   "line": 623,
+   "file": "js",
+   "near": "ntPost",
+   "via": "json",
+   "shared": false
+  },
+  "calls.calls dynamic_call json(); }).then(function(j){\n    r.busy = false;\n    if (!ok(j)) { recLost(r, ...)": {
+   "kind": "dynamic_call",
+   "key": "json(); }).then(function(j){\n    r.busy = false;\n    if (!ok(j)) { recLost(r, ...)",
+   "where": "calls.calls",
+   "line": 1145,
+   "file": "js",
+   "near": "recPump",
+   "via": "json",
+   "shared": false
+  },
+  "calls.calls dynamic_call json(); }).then(function(x){ takeHandoff(h || x); });\n    });\n  }).catch(function(){ takeHandoff(h); });\n}\nif (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ...)": {
+   "kind": "dynamic_call",
+   "key": "json(); }).then(function(x){ takeHandoff(h || x); });\n    });\n  }).catch(function(){ takeHandoff(h); });\n}\nif (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ...)",
+   "where": "calls.calls",
+   "line": 2695,
+   "file": "js",
+   "near": "checkHandoff",
+   "via": "json",
+   "shared": false
+  },
+  "calls.calls dynamic_call json(); })\n    .then(function(j){ if (j && PEER_ID.test(j.msg || '')) { S.me = j.msg; if (S.call) renderCall(); } }).catch(function(){});\n  subscribe();\n  setInterval(function(){ if (!busyNow()) loadPeers(); }, ...)": {
+   "kind": "dynamic_call",
+   "key": "json(); })\n    .then(function(j){ if (j && PEER_ID.test(j.msg || '')) { S.me = j.msg; if (S.call) renderCall(); } }).catch(function(){});\n  subscribe();\n  setInterval(function(){ if (!busyNow()) loadPeers(); }, ...)",
+   "where": "calls.calls",
+   "line": 2973,
+   "file": "js",
+   "near": "wait",
+   "via": "json",
+   "shared": false
+  },
+  "calls.calls link ../security/index.html": {
+   "kind": "link",
+   "key": "../security/index.html",
+   "where": "calls.calls",
+   "line": 213,
+   "file": "js",
+   "near": "renderMain",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    213,
+    2458
+   ]
+  },
+  "calls.calls command app.libs()": {
+   "kind": "command",
+   "key": "app.libs",
+   "where": "calls.calls",
+   "line": 444,
+   "file": "js",
+   "near": "notesProbe",
+   "lib": "app",
+   "cmd": "libs",
+   "via": "url",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "JSONArray"
+  },
+  "calls.calls command callnotes.status()": {
+   "kind": "command",
+   "key": "callnotes.status",
+   "where": "calls.calls",
+   "line": 448,
+   "file": "js",
+   "near": "notesProbe",
+   "lib": "callnotes",
+   "cmd": "status",
+   "via": "url",
+   "sent_params": [],
+   "shared": false,
+   "resolved": false,
+   "problem": "no such command in the store"
+  },
+  "calls.calls command calls.rec_get()": {
+   "kind": "command",
+   "key": "calls.rec_get",
+   "where": "calls.calls",
+   "line": 978,
+   "file": "js",
+   "near": "recHref",
+   "lib": "calls",
+   "cmd": "rec_get",
+   "via": "url",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "file"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "warnings": [
+    "declared but not sent: file"
+   ]
+  },
+  "calls.calls command calls.rec_chunk()": {
+   "kind": "command",
+   "key": "calls.rec_chunk",
+   "where": "calls.calls",
+   "line": 1145,
+   "file": "js",
+   "near": "recPump",
+   "lib": "calls",
+   "cmd": "rec_chunk",
+   "via": "url",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "file",
+    "seq",
+    "at",
+    "data"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "warnings": [
+    "declared but not sent: file, seq, at, data"
+   ]
+  },
+  "calls.calls link ../app/asset/calls/calls.svg": {
+   "kind": "link",
+   "key": "../app/asset/calls/calls.svg",
+   "where": "calls.calls",
+   "line": 2624,
+   "file": "js",
+   "near": "ringNotify",
+   "shared": false
+  },
+  "calls.calls command calls.leave()": {
+   "kind": "command",
+   "key": "calls.leave",
+   "where": "calls.calls",
+   "line": 2930,
+   "file": "js",
+   "near": "set",
+   "lib": "calls",
+   "cmd": "leave",
+   "via": "url",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "room",
+    "reason"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "warnings": [
+    "declared but not sent: room, reason"
+   ]
+  },
+  "calls.calls command calls.hangup()": {
+   "kind": "command",
+   "key": "calls.hangup",
+   "where": "calls.calls",
+   "line": 2931,
+   "file": "js",
+   "near": "set",
+   "lib": "calls",
+   "cmd": "hangup",
+   "via": "url",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "calls",
+   "declared_params": [
+    "id",
+    "reason"
+   ],
+   "groups": "",
+   "returntype": "FLAT",
+   "warnings": [
+    "declared but not sent: id, reason"
+   ]
+  },
+  "calls.calls command app.deviceid()": {
+   "kind": "command",
+   "key": "app.deviceid",
+   "where": "calls.calls",
+   "line": 2973,
+   "file": "js",
+   "near": "wait",
+   "lib": "app",
+   "cmd": "deviceid",
+   "via": "url",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "app",
+   "declared_params": [],
+   "groups": "",
+   "returntype": "String"
+  },
+  "calls.calls link ../app/index.html": {
+   "kind": "link",
+   "key": "../app/index.html",
+   "where": "calls.calls",
+   "line": 5,
+   "file": "html",
+   "shared": false
+  },
+  "calls.calls link ../peer/index.html": {
+   "kind": "link",
+   "key": "../peer/index.html",
+   "where": "calls.calls",
+   "line": 14,
+   "file": "html",
+   "shared": false
+  },
+  "calls.calls server_event window.NBSecure": {
+   "kind": "server_event",
+   "key": "window.NBSecure",
+   "where": "calls.calls",
+   "line": 12,
+   "file": "js",
+   "near": "secureBtn",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    12,
+    2784,
+    2965
+   ]
+  },
+  "calls.calls handler pagehide (window)": {
+   "kind": "handler",
+   "key": "pagehide (window)",
+   "where": "calls.calls",
+   "line": 35,
+   "file": "js",
+   "near": "secureBtn",
+   "event": "pagehide",
+   "target": "(window)",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    35,
+    2927
+   ]
+  },
+  "calls.calls handler icegatheringstatechange (pc)": {
+   "kind": "handler",
+   "key": "icegatheringstatechange (pc)",
+   "where": "calls.calls",
+   "line": 271,
+   "file": "js",
+   "near": "chk",
+   "event": "icegatheringstatechange",
+   "target": "(pc)",
+   "shared": false
+  },
+  "calls.calls handler pointerdown (document)": {
+   "kind": "handler",
+   "key": "pointerdown (document)",
+   "where": "calls.calls",
+   "line": 2578,
+   "file": "js",
+   "near": "ringSound",
+   "event": "pointerdown",
+   "target": "(document)",
+   "shared": false
+  },
+  "calls.calls handler keydown (document)": {
+   "kind": "handler",
+   "key": "keydown (document)",
+   "where": "calls.calls",
+   "line": 2578,
+   "file": "js",
+   "near": "ringSound",
+   "event": "keydown",
+   "target": "(document)",
+   "shared": false
+  },
+  "calls.calls handler statechange (w)": {
+   "kind": "handler",
+   "key": "statechange (w)",
+   "where": "calls.calls",
+   "line": 2666,
+   "file": "js",
+   "near": "registerWorker",
+   "event": "statechange",
+   "target": "(w)",
+   "shared": false
+  },
+  "calls.calls handler message (navigator.serviceWorker)": {
+   "kind": "handler",
+   "key": "message (navigator.serviceWorker)",
+   "where": "calls.calls",
+   "line": 2699,
+   "file": "js",
+   "near": "checkHandoff",
+   "event": "message",
+   "target": "(navigator.serviceWorker)",
+   "shared": false
+  },
+  "calls.calls handler storage (window)": {
+   "kind": "handler",
+   "key": "storage (window)",
+   "where": "calls.calls",
+   "line": 2705,
+   "file": "js",
+   "near": "checkHandoff",
+   "event": "storage",
+   "target": "(window)",
+   "shared": false
+  },
+  "calls.calls handler resize (window)": {
+   "kind": "handler",
+   "key": "resize (window)",
+   "where": "calls.calls",
+   "line": 2893,
+   "file": "js",
+   "near": "set",
+   "event": "resize",
+   "target": "(window)",
+   "shared": false
+  },
+  "calls.calls handler error (.onerror)": {
+   "kind": "handler",
+   "key": "error (.onerror)",
+   "where": "calls.calls",
+   "line": 1043,
+   "file": "js",
+   "near": "recMake",
+   "event": "error",
+   "target": "(property)",
+   "shared": false
+  },
+  "calls.calls handler click (.onclick)": {
+   "kind": "handler",
+   "key": "click (.onclick)",
+   "where": "calls.calls",
+   "line": 2629,
+   "file": "js",
+   "near": "ringNotify",
+   "event": "click",
+   "target": "(property)",
+   "shared": false
+  },
+  "calls.calls shortcut me": {
+   "kind": "shortcut",
+   "key": "me",
+   "where": "calls.calls",
+   "line": 1805,
+   "file": "js",
+   "near": "renderGrid",
+   "keyname": "me",
+   "shared": false
+  },
+  "calls.calls storage_event storage event calls.taken.": {
+   "kind": "storage_event",
+   "key": "storage event calls.taken.",
+   "where": "calls.calls",
+   "line": 2708,
+   "file": "js",
+   "near": "checkHandoff",
+   "shared": false
+  },
+  "calls.calls storage_event storage event calls.mute.": {
+   "kind": "storage_event",
+   "key": "storage event calls.mute.",
+   "where": "calls.calls",
+   "line": 2709,
+   "file": "js",
+   "near": "checkHandoff",
+   "shared": false
+  },
+  "calls.calls storage_event storage event calls.ignore.": {
+   "kind": "storage_event",
+   "key": "storage event calls.ignore.",
+   "where": "calls.calls",
+   "line": 2709,
+   "file": "js",
+   "near": "checkHandoff",
+   "shared": false
+  },
+  "calls.calls shortcut shift+Tab": {
+   "kind": "shortcut",
+   "key": "shift+Tab",
+   "where": "calls.calls",
+   "line": 2879,
+   "file": "js",
+   "near": "set",
+   "keyname": "Tab",
+   "shared": false
+  },
+  "calls.calls shortcut Enter": {
+   "kind": "shortcut",
+   "key": "Enter",
+   "where": "calls.calls",
+   "line": 2892,
+   "file": "js",
+   "near": "set",
+   "keyname": "Enter",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    2892,
+    2907
+   ]
+  },
+  "calls.calls shortcut Escape": {
+   "kind": "shortcut",
+   "key": "Escape",
+   "where": "calls.calls",
+   "line": 2908,
+   "file": "js",
+   "near": "set",
+   "keyname": "Escape",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    2908,
+    2915,
+    2916
+   ]
+  },
+  "calls.calls timer setTimeout ICE_WAIT_MS in chk": {
+   "kind": "timer",
+   "key": "setTimeout ICE_WAIT_MS in chk",
+   "where": "calls.calls",
+   "line": 272,
+   "file": "js",
+   "near": "chk",
+   "delay": "ICE_WAIT_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout HI_WAIT_MS in makePC": {
+   "kind": "timer",
+   "key": "setTimeout HI_WAIT_MS in makePC",
+   "where": "calls.calls",
+   "line": 382,
+   "file": "js",
+   "near": "makePC",
+   "delay": "HI_WAIT_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout NOTES_ASK_MS in notesAsk": {
+   "kind": "timer",
+   "key": "setTimeout NOTES_ASK_MS in notesAsk",
+   "where": "calls.calls",
+   "line": 471,
+   "file": "js",
+   "near": "notesAsk",
+   "delay": "NOTES_ASK_MS",
+   "shared": false
+  },
+  "calls.calls timer setInterval 1000 in ntBegin": {
+   "kind": "timer",
+   "key": "setInterval 1000 in ntBegin",
+   "where": "calls.calls",
+   "line": 653,
+   "file": "js",
+   "near": "ntBegin",
+   "delay": "1000",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 1000 * nt.tries in ntPump": {
+   "kind": "timer",
+   "key": "setTimeout 1000 * nt.tries in ntPump",
+   "where": "calls.calls",
+   "line": 784,
+   "file": "js",
+   "near": "ntPump",
+   "delay": "1000 * nt.tries",
+   "shared": false
+  },
+  "calls.calls timer setInterval 3000 in ntEnd": {
+   "kind": "timer",
+   "key": "setInterval 3000 in ntEnd",
+   "where": "calls.calls",
+   "line": 800,
+   "file": "js",
+   "near": "ntEnd",
+   "delay": "3000",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 20000 in ntEnd": {
+   "kind": "timer",
+   "key": "setTimeout 20000 in ntEnd",
+   "where": "calls.calls",
+   "line": 806,
+   "file": "js",
+   "near": "ntEnd",
+   "delay": "20000",
+   "shared": false
+  },
+  "calls.calls timer setTimeout REC_ASK_MS in recAsk": {
+   "kind": "timer",
+   "key": "setTimeout REC_ASK_MS in recAsk",
+   "where": "calls.calls",
+   "line": 869,
+   "file": "js",
+   "near": "recAsk",
+   "delay": "REC_ASK_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 20000 in recAfter": {
+   "kind": "timer",
+   "key": "setTimeout 20000 in recAfter",
+   "where": "calls.calls",
+   "line": 1005,
+   "file": "js",
+   "near": "recAfter",
+   "delay": "20000",
+   "shared": false
+  },
+  "calls.calls timer setInterval e.data in recMake": {
+   "kind": "timer",
+   "key": "setInterval e.data in recMake",
+   "where": "calls.calls",
+   "line": 1026,
+   "file": "js",
+   "near": "recMake",
+   "delay": "e.data",
+   "shared": false
+  },
+  "calls.calls timer setInterval 1000 in recMake": {
+   "kind": "timer",
+   "key": "setInterval 1000 in recMake",
+   "where": "calls.calls",
+   "line": 1036,
+   "file": "js",
+   "near": "recMake",
+   "delay": "1000",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 1000 * r.tries in recPump": {
+   "kind": "timer",
+   "key": "setTimeout 1000 * r.tries in recPump",
+   "where": "calls.calls",
+   "line": 1155,
+   "file": "js",
+   "near": "recPump",
+   "delay": "1000 * r.tries",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 6000 in showNote": {
+   "kind": "timer",
+   "key": "setTimeout 6000 in showNote",
+   "where": "calls.calls",
+   "line": 1242,
+   "file": "js",
+   "near": "showNote",
+   "delay": "6000",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 3000 in onIce": {
+   "kind": "timer",
+   "key": "setTimeout 3000 in onIce",
+   "where": "calls.calls",
+   "line": 1350,
+   "file": "js",
+   "near": "onIce",
+   "delay": "3000",
+   "shared": false
+  },
+  "calls.calls timer setTimeout RECONNECT_MS in reconnect": {
+   "kind": "timer",
+   "key": "setTimeout RECONNECT_MS in reconnect",
+   "where": "calls.calls",
+   "line": 1364,
+   "file": "js",
+   "near": "reconnect",
+   "delay": "RECONNECT_MS",
+   "shared": false
+  },
+  "calls.calls timer setInterval 8000 in reconnect": {
+   "kind": "timer",
+   "key": "setInterval 8000 in reconnect",
+   "where": "calls.calls",
+   "line": 1370,
+   "file": "js",
+   "near": "reconnect",
+   "delay": "8000",
+   "shared": false
+  },
+  "calls.calls timer setInterval 3000 in watchQuality": {
+   "kind": "timer",
+   "key": "setInterval 3000 in watchQuality",
+   "where": "calls.calls",
+   "line": 1406,
+   "file": "js",
+   "near": "watchQuality",
+   "delay": "3000",
+   "shared": false
+  },
+  "calls.calls timer setInterval 400 in watchSpeaking": {
+   "kind": "timer",
+   "key": "setInterval 400 in watchSpeaking",
+   "where": "calls.calls",
+   "line": 1466,
+   "file": "js",
+   "near": "watchSpeaking",
+   "delay": "400",
+   "shared": false
+  },
+  "calls.calls timer setInterval RELAY_RETRY_MS in relayOffer": {
+   "kind": "timer",
+   "key": "setInterval RELAY_RETRY_MS in relayOffer",
+   "where": "calls.calls",
+   "line": 1591,
+   "file": "js",
+   "near": "relayOffer",
+   "delay": "RELAY_RETRY_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout JOIN_MS in relayOffer": {
+   "kind": "timer",
+   "key": "setTimeout JOIN_MS in relayOffer",
+   "where": "calls.calls",
+   "line": 1593,
+   "file": "js",
+   "near": "relayOffer",
+   "delay": "JOIN_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout ms in late": {
+   "kind": "timer",
+   "key": "setTimeout ms in late",
+   "where": "calls.calls",
+   "line": 1626,
+   "file": "js",
+   "near": "late",
+   "delay": "ms",
+   "shared": false
+  },
+  "calls.calls timer setTimeout JOIN_MS in onRelay": {
+   "kind": "timer",
+   "key": "setTimeout JOIN_MS in onRelay",
+   "where": "calls.calls",
+   "line": 1682,
+   "file": "js",
+   "near": "onRelay",
+   "delay": "JOIN_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout RING_MS in addPerson": {
+   "kind": "timer",
+   "key": "setTimeout RING_MS in addPerson",
+   "where": "calls.calls",
+   "line": 1718,
+   "file": "js",
+   "near": "addPerson",
+   "delay": "RING_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout CONNECT_MS in legEvent": {
+   "kind": "timer",
+   "key": "setTimeout CONNECT_MS in legEvent",
+   "where": "calls.calls",
+   "line": 1742,
+   "file": "js",
+   "near": "legEvent",
+   "delay": "CONNECT_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout RING_MS in startCall": {
+   "kind": "timer",
+   "key": "setTimeout RING_MS in startCall",
+   "where": "calls.calls",
+   "line": 1936,
+   "file": "js",
+   "near": "startCall",
+   "delay": "RING_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout CONNECT_MS in onMyCall": {
+   "kind": "timer",
+   "key": "setTimeout CONNECT_MS in onMyCall",
+   "where": "calls.calls",
+   "line": 1980,
+   "file": "js",
+   "near": "onMyCall",
+   "delay": "CONNECT_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout CONNECT_MS in accept": {
+   "kind": "timer",
+   "key": "setTimeout CONNECT_MS in accept",
+   "where": "calls.calls",
+   "line": 2036,
+   "file": "js",
+   "near": "accept",
+   "delay": "CONNECT_MS",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 600 in endLocal": {
+   "kind": "timer",
+   "key": "setTimeout 600 in endLocal",
+   "where": "calls.calls",
+   "line": 2103,
+   "file": "js",
+   "near": "endLocal",
+   "delay": "600",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 300 in endLocal": {
+   "kind": "timer",
+   "key": "setTimeout 300 in endLocal",
+   "where": "calls.calls",
+   "line": 2107,
+   "file": "js",
+   "near": "endLocal",
+   "delay": "300",
+   "shared": false
+  },
+  "calls.calls timer setInterval 1000 in renderTop": {
+   "kind": "timer",
+   "key": "setInterval 1000 in renderTop",
+   "where": "calls.calls",
+   "line": 2253,
+   "file": "js",
+   "near": "renderTop",
+   "delay": "1000",
+   "shared": false
+  },
+  "calls.calls timer requestAnimationFrame  in tick": {
+   "kind": "timer",
+   "key": "requestAnimationFrame  in tick",
+   "where": "calls.calls",
+   "line": 2520,
+   "file": "js",
+   "near": "tick",
+   "delay": "",
+   "shared": false
+  },
+  "calls.calls timer setInterval 2600 in ringPlay": {
+   "kind": "timer",
+   "key": "setInterval 2600 in ringPlay",
+   "where": "calls.calls",
+   "line": 2614,
+   "file": "js",
+   "near": "ringPlay",
+   "delay": "2600",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 500 in subscribe": {
+   "kind": "timer",
+   "key": "setTimeout 500 in subscribe",
+   "where": "calls.calls",
+   "line": 2725,
+   "file": "js",
+   "near": "subscribe",
+   "delay": "500",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 100 in wait": {
+   "kind": "timer",
+   "key": "setTimeout 100 in wait",
+   "where": "calls.calls",
+   "line": 2951,
+   "file": "js",
+   "near": "wait",
+   "delay": "100",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 300 in wait": {
+   "kind": "timer",
+   "key": "setTimeout 300 in wait",
+   "where": "calls.calls",
+   "line": 2965,
+   "file": "js",
+   "near": "wait",
+   "delay": "300",
+   "shared": false
+  },
+  "calls.calls timer setInterval 20000 in wait": {
+   "kind": "timer",
+   "key": "setInterval 20000 in wait",
+   "where": "calls.calls",
+   "line": 2976,
+   "file": "js",
+   "near": "wait",
+   "delay": "20000",
+   "shared": false
+  },
+  "calls.calls timer setInterval 3000 in wait": {
+   "kind": "timer",
+   "key": "setInterval 3000 in wait",
+   "where": "calls.calls",
+   "line": 2977,
+   "file": "js",
+   "near": "wait",
+   "delay": "3000",
+   "shared": false
+  },
+  "calls.calls timer setInterval 5000 in wait": {
+   "kind": "timer",
+   "key": "setInterval 5000 in wait",
+   "where": "calls.calls",
+   "line": 2978,
+   "file": "js",
+   "near": "wait",
+   "delay": "5000",
+   "shared": false
+  },
+  "calls.calls storage localStorage calls.ring_ms": {
+   "kind": "storage",
+   "key": "localStorage calls.ring_ms",
+   "where": "calls.calls",
+   "line": 17,
+   "file": "js",
+   "near": "secureBtn",
+   "op": "getItem",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    17,
+    17
+   ]
+  },
+  "calls.calls storage localStorage calls.": {
+   "kind": "storage",
+   "key": "localStorage calls.",
+   "where": "calls.calls",
+   "line": 94,
+   "file": "js",
+   "near": "store",
+   "op": "getItem",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    94,
+    94
+   ]
+  },
+  "calls.calls storage localStorage calls.handoff": {
+   "kind": "storage",
+   "key": "localStorage calls.handoff",
+   "where": "calls.calls",
+   "line": 2690,
+   "file": "js",
+   "near": "checkHandoff",
+   "op": "removeItem",
+   "shared": false
+  },
+  "calls.calls route #hash": {
+   "kind": "route",
+   "key": "#hash",
+   "where": "calls.calls",
+   "line": 2937,
+   "file": "js",
+   "near": "deepLink",
+   "shared": false
+  },
+  "calls.calls element a.cl-iconbtn “All apps”": {
+   "kind": "element",
+   "key": "a.cl-iconbtn “All apps”",
+   "where": "calls.calls",
+   "file": "html",
+   "line": 5,
+   "tag": "a",
+   "elid": "",
+   "class": "cl-iconbtn cl-home",
+   "role": "",
+   "name": "All apps",
+   "has_name": true,
+   "handlers": [],
+   "status": "link",
+   "shared": false
+  },
+  "calls.calls element button.cl-iconbtn “Settings”": {
+   "kind": "element",
+   "key": "button.cl-iconbtn “Settings”",
+   "where": "calls.calls",
+   "file": "html",
+   "line": 8,
+   "tag": "button",
+   "elid": "",
+   "class": "cl-iconbtn cl-gear",
+   "role": "",
+   "name": "Settings",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "calls.calls element button.cl-iconbtn “About Calls”": {
+   "kind": "element",
+   "key": "button.cl-iconbtn “About Calls”",
+   "where": "calls.calls",
+   "file": "html",
+   "line": 9,
+   "tag": "button",
+   "elid": "",
+   "class": "cl-iconbtn cl-help",
+   "role": "",
+   "name": "About Calls",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "calls.calls element a “Peers”": {
+   "kind": "element",
+   "key": "a “Peers”",
+   "where": "calls.calls",
+   "file": "html",
+   "line": 14,
+   "tag": "a",
+   "elid": "",
+   "class": "",
+   "role": "",
+   "name": "Peers",
+   "has_name": true,
+   "handlers": [],
+   "status": "link",
+   "shared": false
+  },
+  "calls.ring dynamic_call invokeCommand('calls', 'calls', name)": {
+   "kind": "dynamic_call",
+   "key": "invokeCommand('calls', 'calls', name)",
+   "where": "calls.ring",
+   "line": 77,
+   "file": "js",
+   "near": "cmd",
+   "via": "invokeCommand",
+   "shared": false
+  },
+  "calls.ring link ../calls/sw.js": {
+   "kind": "link",
+   "key": "../calls/sw.js",
+   "where": "calls.ring",
+   "line": 218,
+   "file": "js",
+   "near": "registerWorker",
+   "shared": false
+  },
+  "calls.ring link ../app/asset/calls/calls.svg": {
+   "kind": "link",
+   "key": "../app/asset/calls/calls.svg",
+   "where": "calls.ring",
+   "line": 232,
+   "file": "js",
+   "near": "notify",
+   "shared": false
+  },
+  "calls.ring link ../calls/index.html": {
+   "kind": "link",
+   "key": "../calls/index.html",
+   "where": "calls.ring",
+   "line": 293,
+   "file": "js",
+   "near": "answer",
+   "shared": false
+  },
+  "calls.ring server_event window.NBAlerts": {
+   "kind": "server_event",
+   "key": "window.NBAlerts",
+   "where": "calls.ring",
+   "line": 44,
+   "file": "js",
+   "near": "NA",
+   "shared": false
+  },
+  "calls.ring server_event window.NB_CALLS_RING": {
+   "kind": "server_event",
+   "key": "window.NB_CALLS_RING",
+   "where": "calls.ring",
+   "line": 391,
+   "file": "js",
+   "near": "subscribe",
+   "shared": false
+  },
+  "calls.ring handler pointerdown (document)": {
+   "kind": "handler",
+   "key": "pointerdown (document)",
+   "where": "calls.ring",
+   "line": 163,
+   "file": "js",
+   "near": "soundStart",
+   "event": "pointerdown",
+   "target": "(document)",
+   "shared": false
+  },
+  "calls.ring handler keydown (document)": {
+   "kind": "handler",
+   "key": "keydown (document)",
+   "where": "calls.ring",
+   "line": 163,
+   "file": "js",
+   "near": "soundStart",
+   "event": "keydown",
+   "target": "(document)",
+   "shared": false
+  },
+  "calls.ring handler statechange (w)": {
+   "kind": "handler",
+   "key": "statechange (w)",
+   "where": "calls.ring",
+   "line": 223,
+   "file": "js",
+   "near": "registerWorker",
+   "event": "statechange",
+   "target": "(w)",
+   "shared": false
+  },
+  "calls.ring handler storage (window)": {
+   "kind": "handler",
+   "key": "storage (window)",
+   "where": "calls.ring",
+   "line": 359,
+   "file": "js",
+   "near": "subscribe",
+   "event": "storage",
+   "target": "(window)",
+   "shared": false
+  },
+  "calls.ring handler visibilitychange (document)": {
+   "kind": "handler",
+   "key": "visibilitychange (document)",
+   "where": "calls.ring",
+   "line": 371,
+   "file": "js",
+   "near": "subscribe",
+   "event": "visibilitychange",
+   "target": "(document)",
+   "shared": false
+  },
+  "calls.ring handler click (.onclick)": {
+   "kind": "handler",
+   "key": "click (.onclick)",
+   "where": "calls.ring",
+   "line": 237,
+   "file": "js",
+   "near": "notify",
+   "event": "click",
+   "target": "(property)",
+   "shared": false
+  },
+  "calls.ring storage_event storage event calls.taken.": {
+   "kind": "storage_event",
+   "key": "storage event calls.taken.",
+   "where": "calls.ring",
+   "line": 361,
+   "file": "js",
+   "near": "subscribe",
+   "shared": false
+  },
+  "calls.ring storage_event storage event calls.mute.": {
+   "kind": "storage_event",
+   "key": "storage event calls.mute.",
+   "where": "calls.ring",
+   "line": 364,
+   "file": "js",
+   "near": "subscribe",
+   "shared": false
+  },
+  "calls.ring storage_event storage event calls.ignore.": {
+   "kind": "storage_event",
+   "key": "storage event calls.ignore.",
+   "where": "calls.ring",
+   "line": 364,
+   "file": "js",
+   "near": "subscribe",
+   "shared": false
+  },
+  "calls.ring storage_event storage event calls.seen.": {
+   "kind": "storage_event",
+   "key": "storage event calls.seen.",
+   "where": "calls.ring",
+   "line": 369,
+   "file": "js",
+   "near": "subscribe",
+   "shared": false
+  },
+  "calls.ring timer setInterval 1000 in flashTitle": {
+   "kind": "timer",
+   "key": "setInterval 1000 in flashTitle",
+   "where": "calls.ring",
+   "line": 139,
+   "file": "js",
+   "near": "flashTitle",
+   "delay": "1000",
+   "shared": false
+  },
+  "calls.ring timer setInterval 2600 in play": {
+   "kind": "timer",
+   "key": "setInterval 2600 in play",
+   "where": "calls.ring",
+   "line": 200,
+   "file": "js",
+   "near": "play",
+   "delay": "2600",
+   "shared": false
+  },
+  "calls.ring timer setTimeout 2500 in say": {
+   "kind": "timer",
+   "key": "setTimeout 2500 in say",
+   "where": "calls.ring",
+   "line": 286,
+   "file": "js",
+   "near": "say",
+   "delay": "2500",
+   "shared": false
+  },
+  "calls.ring timer setTimeout CUR ? BUSY_MS : IDLE_MS in schedule": {
+   "kind": "timer",
+   "key": "setTimeout CUR ? BUSY_MS : IDLE_MS in schedule",
+   "where": "calls.ring",
+   "line": 350,
+   "file": "js",
+   "near": "schedule",
+   "delay": "CUR ? BUSY_MS : IDLE_MS",
+   "shared": false
+  },
+  "calls.ring timer setTimeout 500 in subscribe": {
+   "kind": "timer",
+   "key": "setTimeout 500 in subscribe",
+   "where": "calls.ring",
+   "line": 354,
+   "file": "js",
+   "near": "subscribe",
+   "delay": "500",
+   "shared": false
+  },
+  "calls.ring storage localStorage calls.": {
+   "kind": "storage",
+   "key": "localStorage calls.",
+   "where": "calls.ring",
+   "line": 81,
+   "file": "js",
+   "near": "store",
+   "op": "getItem",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    81,
+    81,
+    81
+   ]
+  },
+  "calls.tile command calls.peers()": {
+   "kind": "command",
+   "key": "calls.peers",
+   "where": "calls.tile",
+   "line": 37,
+   "file": "js",
+   "near": "ready",
+   "lib": "calls",
+   "ctl": "calls",
+   "cmd": "peers",
+   "via": "invokeCommand",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.tile command calls.check(peer)": {
+   "kind": "command",
+   "key": "calls.check",
+   "where": "calls.tile",
+   "line": 40,
+   "file": "js",
+   "near": "ready",
+   "lib": "calls",
+   "ctl": "calls",
+   "cmd": "check",
+   "via": "invokeCommand",
+   "sent_params": [
+    "peer"
+   ],
+   "shared": false,
+   "resolved": true,
+   "declared_params": [
+    "peer"
+   ],
+   "groups": "",
+   "returntype": "FLAT"
+  },
+  "calls.tile element button.clt-btn “Audio call”": {
+   "kind": "element",
+   "key": "button.clt-btn “Audio call”",
+   "where": "calls.tile",
+   "file": "html",
+   "line": 4,
+   "tag": "button",
+   "elid": "",
+   "class": "clt-btn",
+   "role": "",
+   "name": "Audio call",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "calls.tile element button.clt-btn “Video call”": {
+   "kind": "element",
+   "key": "button.clt-btn “Video call”",
+   "where": "calls.tile",
+   "file": "html",
+   "line": 5,
+   "tag": "button",
+   "elid": "",
+   "class": "clt-btn",
+   "role": "",
+   "name": "Video call",
+   "has_name": true,
+   "handlers": [],
+   "status": "no handler found",
+   "shared": false
+  },
+  "app.https command app.secure_url(host)": {
+   "kind": "command",
+   "key": "app.secure_url",
+   "where": "app.https",
+   "line": 45,
+   "file": "js",
+   "near": "lookup",
+   "lib": "app",
+   "ctl": "https",
+   "cmd": "secure_url",
+   "via": "invokeCommand",
+   "sent_params": [
+    "host"
+   ],
+   "shared": true,
+   "resolved": true,
+   "declared_params": [
+    "host"
+   ],
+   "groups": "anonymous",
+   "returntype": "JSONObject"
+  },
+  "app.https server_event window.NBSecure": {
+   "kind": "server_event",
+   "key": "window.NBSecure",
+   "where": "app.https",
+   "line": 19,
+   "file": "js",
+   "near": "(top level)",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    19,
+    121
+   ]
+  },
+  "app.https handler click (document)": {
+   "kind": "handler",
+   "key": "click (document)",
+   "where": "app.https",
+   "line": 106,
+   "file": "js",
+   "near": "go",
+   "event": "click",
+   "target": "(document)",
+   "shared": true
+  },
+  "app.https timer setTimeout 5000 in reachable": {
+   "kind": "timer",
+   "key": "setTimeout 5000 in reachable",
+   "where": "app.https",
+   "line": 93,
+   "file": "js",
+   "near": "reachable",
+   "delay": "5000",
+   "shared": true
+  },
+  "app.https timer setTimeout 1400 in go": {
+   "kind": "timer",
+   "key": "setTimeout 1400 in go",
+   "where": "app.https",
+   "line": 115,
+   "file": "js",
+   "near": "go",
+   "delay": "1400",
+   "shared": true
+  },
+  "app.https storage localStorage nbs.": {
+   "kind": "storage",
+   "key": "localStorage nbs.",
+   "where": "app.https",
+   "line": 41,
+   "file": "js",
+   "near": "store",
+   "op": "getItem",
+   "shared": true,
+   "count": 2,
+   "lines": [
+    41,
+    41
+   ]
+  },
+  "app.https route #hash": {
+   "kind": "route",
+   "key": "#hash",
+   "where": "app.https",
+   "line": 47,
+   "file": "js",
+   "near": "target",
+   "shared": true
+  }
+ }
+}
