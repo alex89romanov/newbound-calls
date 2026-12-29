@@ -30,6 +30,7 @@
     "calls.calls command calls.history(dynamic)",
     "calls.calls command calls.peers()",
     "calls.calls element a “Peers”",
+    "calls.calls handler nb-refresh (document)",
     "calls.calls link ../peer/index.html",
     "calls.calls shortcut Enter",
     "calls.calls timer setInterval 20000 in wait"
@@ -506,7 +507,7 @@
     "calls.calls command calls.save_chat(dynamic)",
     "calls.calls command calls.set_setting(dynamic)",
     "calls.calls command calls.settings()",
-    "calls.calls element button.cl-iconbtn “Settings”",
+    "calls.calls handler nb-header-settings (ME)",
     "calls.calls timer setTimeout 600 in endLocal"
    ],
    "parity": []
@@ -528,8 +529,8 @@
    "code": [
     "calls.calls command calls.set_setting(dynamic)",
     "calls.calls command calls.settings()",
-    "calls.calls element button.cl-iconbtn “Settings”",
     "calls.calls handler keydown (document)",
+    "calls.calls handler nb-header-settings (ME)",
     "calls.calls handler pointerdown (document)",
     "calls.calls timer setInterval 2600 in ringPlay",
     "calls.ring timer setInterval 2600 in play"
@@ -552,7 +553,7 @@
    },
    "code": [
     "calls.calls command calls.clear_history()",
-    "calls.calls element button.cl-iconbtn “Settings”"
+    "calls.calls handler nb-header-settings (ME)"
    ],
    "parity": []
   },
@@ -615,6 +616,8 @@
     "note": "E12"
    },
    "code": [
+    "calls.calls handler change (ui.phone)",
+    "calls.calls handler nb-header-title (ME)",
     "calls.calls handler resize (window)"
    ],
    "parity": []
@@ -2346,7 +2349,24 @@
   ],
   "calls.tile command calls.check(peer)": [
    "CALLS-26"
-  ]
+  ],
+  "calls.calls handler nb-header-settings (ME)": [
+   "CALLS-22",
+   "CALLS-23",
+   "CALLS-24"
+  ],
+  "calls.calls handler nb-header-title (ME)": [
+   "CALLS-27"
+  ],
+  "calls.calls handler click (ME)": "internal: the header's ? opens About Calls (#about) instead of following its link; task about",
+  "calls.calls handler nb-refresh (document)": [
+   "CALLS-01"
+  ],
+  "calls.calls handler change (ui.phone)": [
+   "CALLS-27"
+  ],
+  "calls.calls timer setTimeout 100 in renderHead": "internal: the header's path waits for app:header to load",
+  "calls.calls kit_api ui.route": "internal: #about opens About Calls (the page's address, DESIGN.md §X.15)"
  },
  "contracts": [
   {

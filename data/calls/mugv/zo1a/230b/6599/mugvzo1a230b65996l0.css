@@ -1,24 +1,23 @@
-/* calls - kit dialect (app.tokens contract v1): layout only, colors and type from the tokens.
+/* calls - on the kit (app.ui, app:header, the tokens): layout only, colors and type from the tokens.
    Every rule is scoped under .cl so nothing leaks into other pages.
-   Follows DESIGN.md v1.1: sizes 11/13/14/16/20/26, weights 400/500, spacing 4/8/12/16/24/32,
-   corners 8 (controls) / 10 (panels) / round. */
+   Follows DESIGN.md v1.14: sizes 11/13/14/16/20/26, weights 400/500, spacing 4/8/12/16/24/32,
+   corners 8 (controls) / 10 (panels) / round. Keyboard focus is the 2 px amber ring (§X.10),
+   a mouse click shows none; the hover look is for the mouse. */
 
 /* a person's colours (§X.7): each avatar's element sets --av/--avt to its --avatar-N pair */
 .cl { --av: var(--panel-3); --avt: var(--text-dim); }
 .cl { position: relative; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--ground); color: var(--text); overflow: hidden; }
 .cl [hidden] { display: none !important; }
 .cl .ico { width: 20px; height: 20px; flex: none; display: block; }
-/* the header (DESIGN.md §X.2): ⌂, the title and the path on the left; ⚙ and ? on the right */
-.cl-bar { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; box-sizing: border-box; }
-.cl-path { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
-.cl-title, .cl-crumb { margin: 0; font-family: var(--disp); font-size: 16px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cl-up { flex: none; background: none; border: 0; padding: 0; color: var(--text-dim); cursor: pointer; }
-.cl-up:hover, .cl-up:focus-visible { color: var(--text); outline: none; }
-.cl-sep { flex: none; color: var(--text-dim); font-size: 13px; }
-.cl-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+/* the header is the shared app:header (DESIGN.md §X.2); the page sits in the kit's frame under it */
+.cl-hdr { flex: none; }
 .cl-cols { flex: 1; display: flex; min-height: 0; }
 .cl-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--text-dim); background: none; border: 0; cursor: pointer; }
-.cl-iconbtn:hover, .cl-iconbtn:focus-visible, .cl-iconbtn.on { background: var(--panel-2); color: var(--text); outline: none; }
+.cl-iconbtn:hover, .cl-iconbtn.on { background: var(--panel-2); color: var(--text); }
+/* keyboard focus (§X.10, audit 7, 8): the amber ring, outside buttons, switches and round controls, inside list rows */
+.cl :is(button, a[href], [tabindex], summary, input[type="radio"], input[type="checkbox"]):focus:not(:focus-visible) { outline: none; }
+.cl :is(button, a[href], [tabindex], summary, input[type="radio"], input[type="checkbox"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cl .cl-row:focus-visible, .cl .cl-si:focus-visible, .cl .cl-h-chat:focus-visible { outline-offset: -2px; }
 
 /* avatars: the initial is 40% of the circle (DESIGN.md §X.8) */
 .cl-ava, .cl-tava, .cl-pp-ava { container-type: size; }
@@ -29,7 +28,7 @@
 .cl-side { width: 280px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-width: 0; }
 .cl-list { flex: 1; overflow-y: auto; }
 .cl-row { position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; font-size: 13px; cursor: pointer; box-sizing: border-box; }
-.cl-row:hover, .cl-row:focus-visible { background: var(--panel-2); outline: none; }
+.cl-row:hover { background: var(--panel-2); }
 .cl-row.on { background: var(--panel-2); }
 .cl-row.on::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
 .cl-row-name { flex: none; max-width: 55%; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -40,8 +39,8 @@
 .cl-row-last.missed { color: var(--danger-text); }
 .cl-row-last.none { color: var(--text-dim); }
 .cl-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; box-sizing: border-box; background: var(--danger-tint); border: 1px solid var(--danger); color: var(--danger-text); font-size: 11px; font-weight: 500; }
-.cl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); flex: none; }
-.cl-dot.on { background: var(--good); }
+.cl-dot { width: 8px; height: 8px; border-radius: 50%; background: none; border: 2px solid var(--text-faint); flex: none; box-sizing: border-box; }
+.cl-dot.on { background: var(--good); border-color: var(--good); }
 .cl-none { padding: 16px; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
 .cl-none a { color: var(--accent); }
 .cl-foot { padding: 12px 16px; border-top: 1px solid var(--line-soft); color: var(--text-dim); font-size: 13px; line-height: 1.5; }
@@ -50,11 +49,13 @@
 /* a peer */
 .cl-main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
 .cl-blank { margin: auto; color: var(--text-dim); padding: 0 24px; text-align: center; }
+.cl-first { margin-bottom: 0; }
 /* the page (§X.5): an 860 px column, the heading on its left edge */
 .cl-body { flex: 1; overflow-y: auto; padding: 24px; }
 .cl-col { max-width: 860px; margin: 0 auto; }
-.cl-ph { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.cl-ph { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; /* design-ok: §X.5 20 px after a page heading */ }
 .cl-ph h2 { margin: 0; font-size: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.cl-phn { display: flex; align-items: center; min-width: 0; }
 .cl-ph-sub { margin-top: 4px; display: flex; align-items: center; gap: 8px; color: var(--text-dim); font-size: 13px; }
 .cl-ph .cl-ava { width: 56px; height: 56px; }
 .cl-acts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -64,19 +65,20 @@
 /* buttons (DESIGN.md §X.10): main = amber outline; secondary = grey; quiet; danger = red outline */
 .cl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 14px; /* design-ok: §X.10 button sides */ border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; box-sizing: border-box; white-space: nowrap; }
 .cl-btn .ico { width: 16px; height: 16px; }
-.cl-btn:hover:not(:disabled), .cl-btn:focus-visible { background: var(--panel-3); outline: none; }
+.cl-btn:hover:not(:disabled) { background: var(--panel-3); }
 .cl-btn.primary { background: none; border-color: var(--accent); color: var(--accent); }
 .cl-btn.primary:hover:not(:disabled) { background: var(--accent-tint); }
-.cl-btn.primary:focus-visible { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent); }
+.cl-btn.primary:focus-visible { background: var(--accent); color: var(--on-accent); }
 .cl-btn.quiet { background: none; border-color: transparent; color: var(--text-dim); }
-.cl-btn.quiet:hover:not(:disabled), .cl-btn.quiet:focus-visible { background: var(--panel-2); color: var(--text); }
+.cl-btn.quiet:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
 .cl-btn.danger { background: none; border-color: var(--danger); color: var(--danger-text); }
-.cl-btn.danger:hover:not(:disabled), .cl-btn.danger:focus-visible { background: var(--danger-tint); }
+.cl-btn.danger:hover:not(:disabled) { background: var(--danger-tint); }
 .cl-btn:disabled { opacity: 0.45; cursor: default; }
 
 .cl-why { margin-top: 16px; padding: 8px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line-soft); color: var(--text-dim); font-size: 13px; line-height: 1.5; text-align: left; display: flex; align-items: flex-start; gap: 8px; }
 .cl-why .ico { width: 16px; height: 20px; color: var(--text-dim); }
-.cl-why.warn { border-color: var(--accent-dim); color: var(--text); }
+.cl-why.warn { color: var(--text); }
+.cl-warn { flex: none; width: 16px; text-align: center; }
 .cl-sect { margin-top: 24px; }
 .cl-sect > .lbl { display: block; margin-bottom: 8px; }
 .cl-opt { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 10px; }
@@ -84,12 +86,7 @@
 .cl-opt-text { flex: 1; min-width: 0; }
 .cl-opt-title { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .cl-opt-sub { color: var(--text-dim); font-size: 13px; line-height: 1.5; }
-.cl-sw { position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--panel-3); border: 1px solid var(--line); flex: none; padding: 0; cursor: pointer; transition: background .15s; box-sizing: border-box; }
-.cl-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-dim); transition: transform .15s, background .15s; }
-.cl-sw[aria-checked="true"] { background: var(--accent-dim); border-color: var(--accent-dim); }
-.cl-sw[aria-checked="true"]::after { transform: translateX(16px); background: var(--accent); }
-.cl-sw:hover:not(:disabled), .cl-sw:focus-visible { border-color: var(--text-dim); outline: none; }
-.cl-sw:disabled { opacity: .45; cursor: default; }
+.cl-opt .nb-sw { flex: none; }
 /* the history shares the heading's left edge: no box, no inset */
 .cl-hist { border-top: 1px solid var(--line-soft); }
 .cl-h { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
@@ -98,7 +95,7 @@
 .cl-h-what { font-size: 13px; }
 .cl-h-when { font-family: var(--mono); font-size: 11px; color: var(--text-dim); white-space: nowrap; }
 .cl-h-chat { grid-column: 2 / span 2; justify-self: start; font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
-.cl-h-chat:hover, .cl-h-chat:focus-visible { text-decoration: underline; outline: none; }
+.cl-h-chat:hover { text-decoration: underline; }
 .cl-hnone { padding: 12px 0; color: var(--text-dim); font-size: 13px; }
 
 /* the call screen: the whole window, like Meet */
@@ -110,14 +107,14 @@
 .cl-rmute { display: inline-flex; color: var(--danger-text); }
 .cl-rmute .ico { width: 16px; height: 16px; }
 .cl-ctime { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
-.cl-safe { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; box-sizing: border-box; background: var(--glass); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--good) 40%, transparent); color: var(--good); font-size: 13px; cursor: help; position: relative; white-space: nowrap; }
+.cl-safe { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; box-sizing: border-box; background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--glass-edge); color: var(--good); font-size: 13px; cursor: help; position: relative; white-space: nowrap; }
 .cl-safe .ico { width: 14px; height: 14px; }
 .cl-tip { position: absolute; top: 32px; left: 0; width: 280px; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-size: 13px; line-height: 1.5; box-shadow: 0 12px 32px rgba(0,0,0,.6); display: none; z-index: 5; white-space: normal; }
-.cl-safe:hover .cl-tip, .cl-safe:focus .cl-tip { display: block; }
+.cl-safe:hover .cl-tip, .cl-safe:focus .cl-tip, .cl-safe:focus-within .cl-tip { display: block; }
 .cl-bars { display: inline-flex; align-items: flex-end; gap: 2px; /* design-ok: signal bars drawing */ height: 14px; margin-left: auto; flex: none; }
 .cl-bars i { width: 3px; background: var(--text-faint); border-radius: 999px; }
 .cl-bars.q3 i, .cl-bars.q2 i:nth-child(-n+3), .cl-bars.q1 i:nth-child(-n+2), .cl-bars.q0 i:nth-child(1) { background: var(--good); }
-.cl-bars.q1 i:nth-child(-n+2), .cl-bars.q0 i:nth-child(1) { background: var(--accent); }
+.cl-bars.q1 i:nth-child(-n+2), .cl-bars.q0 i:nth-child(1) { background: var(--danger-text); }
 .cl-video { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .cl-remote { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--ground); }
 .cl-self { position: absolute; right: 16px; bottom: 96px; width: 200px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); z-index: 3; background: var(--panel); }
@@ -128,7 +125,7 @@
 .cl-center .cl-ava { width: 128px; height: 128px; }
 .cl-center .who { font-size: 20px; font-weight: 500; overflow-wrap: anywhere; }
 .cl-center .sub { color: var(--text-dim); font-size: 13px; }
-.cl-ring::before, .cl-talk::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--accent); animation: cl-pulse 1.4s ease-out infinite; }
+.cl-ring::before, .cl-talk::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--text-dim); animation: cl-pulse 1.4s ease-out infinite; }
 .cl-talk::before { border-color: var(--good); animation-duration: 1.2s; }
 @keyframes cl-pulse { from { opacity: .9; transform: scale(.96); } to { opacity: 0; transform: scale(1.18); } }
 /* a banner (§X.14): 32 px, 12 px sides, fully round */
@@ -136,7 +133,7 @@
    which capped it at half the call's width and wrapped it on a phone. One line whenever the text
    fits the call's width (22 px line + 4 px + 4 px + border = 32 px); only a text longer than the
    screen wraps, rather than lose words. Its button never wraps or shrinks. */
-.cl-banner { /* design-ok: a short note over the call's video, not a page banner (docs/design-audit.md: the call banner floats over the call) */ position: absolute; top: 56px; left: 16px; right: 16px; width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 0 auto; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 4px 12px; line-height: 22px; border-radius: 999px; box-sizing: border-box; background: var(--panel-2); border: 1px solid var(--accent-dim); color: var(--text); font-size: 13px; text-align: center; }
+.cl-banner { /* design-ok: a short note over the call's video, not a page banner (docs/design-audit.md: the call banner floats over the call) */ position: absolute; top: 56px; left: 16px; right: 16px; width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 0 auto; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 4px 12px; line-height: 22px; border-radius: 999px; box-sizing: border-box; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-size: 13px; text-align: center; }
 .cl-banner-t { min-width: 0; }
 .cl-banner button.cl-link { flex: none; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
 /* groups (Calls 6): the People count (§X.14: 18 px, 4 px sides, 11/500) */
@@ -156,8 +153,8 @@
 .cl-tmid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
 .cl-tava { position: relative; width: 30%; max-width: 96px; aspect-ratio: 1; border-radius: 50%; display: none; align-items: center; justify-content: center; background: var(--av); border: 1px solid var(--line); font-family: var(--disp); color: var(--text); }
 .cl-tile.camoff .cl-tava { display: flex; }
-.cl-tile.waiting .cl-tava::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--accent); animation: cl-pulse 1.4s ease-out infinite; }
-.cl-tst { font-size: 13px; color: var(--accent); text-align: center; }
+.cl-tile.waiting .cl-tava::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--text-dim); animation: cl-pulse 1.4s ease-out infinite; }
+.cl-tst { font-size: 13px; color: var(--text-dim); text-align: center; }
 .cl-tst:empty { display: none; }
 .cl-tnm { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 16px); height: 24px; padding: 0 8px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: blur(14px); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 .cl-tnm .ico { width: 14px; height: 14px; color: var(--danger-text); flex: none; }
@@ -176,7 +173,7 @@
 .cl-pp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cl-pp-n { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-pp-s { font-size: 13px; color: var(--text-dim); line-height: 1.4; }
-.cl-pp-s .ring { color: var(--accent); }
+.cl-pp-s .ring { color: var(--text); }
 .cl-pp > .ico { width: 16px; height: 16px; color: var(--danger-text); }
 .cl-pp.dis .cl-pp-n, .cl-pp.dis .cl-pp-ava { opacity: .5; }
 .cl-pp .cl-btn .ico { width: 16px; height: 16px; }
@@ -187,7 +184,7 @@
 .cl-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--panel); border-top: 1px solid var(--line); border-radius: 10px 10px 0 0; padding: 8px 8px 16px; box-shadow: 0 12px 32px rgba(0,0,0,.6); }
 .cl-grab { width: 36px; height: 4px; border-radius: 999px; background: var(--line); margin: 4px auto 8px; }
 .cl-si { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border-radius: 8px; text-align: left; background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; }
-.cl-si:hover:not(:disabled), .cl-si:focus-visible { background: var(--panel-2); outline: none; }
+.cl-si:hover:not(:disabled) { background: var(--panel-2); }
 .cl-si:disabled { opacity: .45; cursor: default; }
 .cl-si .t { flex: 1; }
 .cl-si .s { display: block; font-size: 13px; color: var(--text-dim); }
@@ -197,14 +194,14 @@
 .cl-call.present .cl-self { width: 220px; }
 .cl-call.present .cl-center { z-index: 1; }
 .cl-mine { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 420px; }
-.cl-mine > .ico { width: 44px; height: 44px; color: var(--accent); }
+.cl-mine > .ico { width: 44px; height: 44px; color: var(--text-dim); }
 .cl-mine .cl-btn { margin-top: 8px; }
 .cl-mine .cl-btn .ico { width: 18px; height: 18px; }
 /* a pill (§X.14): 24 px, 8 px sides, fully round */
 .cl-pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; box-sizing: border-box; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; flex: none; }
-.cl-pill .ico { width: 14px; height: 14px; color: var(--accent); }
+.cl-pill .ico { width: 14px; height: 14px; color: var(--text-dim); }
 button.cl-pill { cursor: pointer; }
-button.cl-pill:hover, button.cl-pill:focus-visible { border-color: var(--text-dim); outline: none; }
+button.cl-pill:hover { border-color: var(--text-dim); }
 /* A narrow call area (a phone, or the chat open in a small window): the screen on top, the cameras small below. */
 .cl-stage { container-type: inline-size; }
 @container (max-width: 640px) {
@@ -219,28 +216,29 @@ button.cl-pill:hover, button.cl-pill:focus-visible { border-color: var(--text-di
 .cl-ctl { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 12px; padding: 16px 16px 24px; background: linear-gradient(transparent, color-mix(in srgb, var(--ground) 85%, transparent)); z-index: 4; }
 .cl-rbw { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--text-dim); }
 .cl-rb { position: relative; width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--panel-3); border: 1px solid var(--line); color: var(--text); cursor: pointer; padding: 0; box-sizing: border-box; }
-.cl-rb:hover:not(:disabled), .cl-rb:focus-visible { background: var(--line); outline: none; }
+.cl-rb:hover:not(:disabled) { background: var(--line); }
 .cl-rb .ico { width: 22px; height: 22px; }
 .cl-rb.off { background: var(--text); color: var(--ground); border-color: var(--text); }
-.cl-rb.off:hover:not(:disabled), .cl-rb.off:focus-visible { background: var(--text-dim); border-color: var(--text-dim); }
+.cl-rb.off:hover:not(:disabled) { background: var(--text-dim); border-color: var(--text-dim); }
 .cl-rb.on { background: var(--accent-dim); border-color: var(--accent-dim); color: var(--on-accent); }
-.cl-rb.on:hover:not(:disabled), .cl-rb.on:focus-visible { background: var(--accent); border-color: var(--accent); }
+.cl-rb.on:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
 .cl-rb.end { width: 64px; border-radius: 999px; background: var(--danger); border-color: var(--danger); color: var(--text); }
-.cl-rb.end:hover, .cl-rb.end:focus-visible { filter: brightness(1.1); background: var(--danger); border-color: var(--text); }
+.cl-rb.end:hover { filter: brightness(1.1); background: var(--danger); border-color: var(--text); }
 .cl-rb:disabled { opacity: .45; cursor: default; }
-.cl-dotn { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ground); box-sizing: border-box; }
+.cl-dotn { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--danger); border: 2px solid var(--ground); box-sizing: border-box; }
 .cl-chat { width: 320px; flex: none; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
-.cl-chat .cl-title { font-family: var(--sans); font-size: 16px; font-weight: 500; }
+.cl-chat > .cl-dh, .cl-people > .cl-dh, .cl-notes > .cl-dh { height: 48px; }
 .cl-msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .cl-note { align-self: center; text-align: center; color: var(--text-dim); font-size: 13px; padding: 4px 8px 8px; line-height: 1.5; }
 .cl-msg { max-width: 85%; padding: 4px 8px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-soft); align-self: flex-start; box-sizing: border-box; }
-.cl-msg.me { align-self: flex-end; background: var(--panel-3); border-color: var(--accent-dim); }
+.cl-msg.me { align-self: flex-end; background: var(--panel-3); border-color: transparent; }
 .cl-msg-t { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
 .cl-msg-m { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
 .cl-chatform { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
 /* a text field (§X.11): 32 px, 8 px corners, 13 px, the amber focus ring */
 .cl-chatin { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); color: var(--text); font: inherit; font-size: 13px; box-sizing: border-box; }
 .cl-chatin::placeholder { color: var(--text-dim); }
+.cl-send { flex: none; width: 32px; padding: 0; }
 .cl-chatin:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
 .cl-endcard { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; }
 .cl-endcard h2 { font-size: 20px; font-weight: 500; margin-top: 8px; overflow-wrap: anywhere; }
@@ -250,8 +248,7 @@ button.cl-pill:hover, button.cl-pill:focus-visible { border-color: var(--text-di
 /* dialogs (DESIGN.md §X.12): a drawer on the right under the header, a popover by its button */
 .cl-drawer { position: absolute; top: 52px; right: 0; bottom: 0; z-index: 30; width: 420px; max-width: 100%; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -18px 0 40px rgba(0,0,0,.55); box-sizing: border-box; }
 .cl-pop { position: absolute; z-index: 30; width: 340px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.6); box-sizing: border-box; }
-.cl-dh { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); flex: none; box-sizing: border-box; }
-.cl-pop .cl-dh { height: 48px; }
+.cl-dh { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); flex: none; box-sizing: border-box; }
 .cl-dh h2 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-db { flex: 1; overflow-y: auto; padding: 16px; }
 .cl-db .cl-msgs { padding: 12px 0 0; overflow: visible; }
@@ -263,6 +260,10 @@ button.cl-pill:hover, button.cl-pill:focus-visible { border-color: var(--text-di
 .cl-input { display: block; width: 100%; height: 32px; margin-top: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); color: var(--text); font: inherit; font-size: 13px; box-sizing: border-box; }
 .cl-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
 .cl-confirm-b { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.cl-confirm .cl-input { margin-top: 0; }
+.cl-confirm .cl-help { margin-top: 4px; }
+/* on the red tint, --text-dim falls under 4.5:1 */
+.cl-confirm .cl-flabel, .cl-confirm .cl-help { color: var(--text); }
 
 /* the incoming-call box */
 .cl-backdrop { position: absolute; inset: 0; background: color-mix(in srgb, var(--ground) 70%, transparent); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
@@ -301,6 +302,12 @@ button.cl-pill:hover, button.cl-pill:focus-visible { border-color: var(--text-di
   .cl-ringbox .cl-actions { flex-direction: column-reverse; align-items: stretch; }
   .cl-ringbox .cl-btn { width: 100%; height: 44px; }
 }
+@media (max-width: 759px) {
+  .cl-modalroot:has(.cl-drawer, .cl-pop)::before { content: ''; position: fixed; inset: 0; z-index: 29; background: var(--scrim); }
+  .cl-drawer, .cl-pop { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; max-height: 80%; border: 0; border-top: 1px solid var(--line); border-radius: 10px 10px 0 0; box-shadow: 0 12px 32px rgba(0,0,0,.6); }
+  .cl-backdrop { align-items: flex-end; padding: 0; background: var(--scrim); }
+  .cl-modal { width: 100%; max-height: 80%; border: 0; border-top: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+}
 @media (prefers-reduced-motion: reduce) { .cl-ring::before, .cl-talk::before, .cl-tile.waiting .cl-tava::before { animation: none; } }
 
 /* ---- AI notes (Calls 7) ---- */
@@ -308,16 +315,16 @@ button.cl-pill:hover, button.cl-pill:focus-visible { border-color: var(--text-di
 .cl-pill-notes::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: cl-npulse 1.6s ease-in-out infinite; }
 .cl-pill-notes.paused { background: var(--panel-2); border-color: var(--line); color: var(--text-dim); }
 .cl-pill-notes.paused::before { background: none; border: 2px solid var(--text-dim); box-sizing: border-box; animation: none; }
-button.cl-pill-notes:hover, button.cl-pill-notes:focus-visible { border-color: var(--accent); }
+button.cl-pill-notes:hover { border-color: var(--accent); }
 .cl-pill-wait { color: var(--text-dim); font-weight: 400; }
 @keyframes cl-npulse { 50% { opacity: .35; } }
 .cl-where { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; padding: 12px; border-radius: 8px; background: var(--ground); border: 1px solid var(--line-soft); font-size: 13px; line-height: 1.5; color: var(--text); }
 .cl-where > div { display: flex; gap: 8px; align-items: flex-start; }
 .cl-where .ico { width: 16px; height: 20px; flex: none; color: var(--good); }
-.cl-where .warn .ico { color: var(--accent); }
+.cl-where .warn .ico { color: var(--text); }
 .cl-where b { font-weight: 500; }
 .cl-db > .cl-where:first-child { margin-top: 0; }
-.cl-askbox .cl-dh { height: auto; min-height: 52px; padding: 12px 16px; }
+.cl-askbox .cl-dh { height: auto; min-height: 48px; padding: 12px 16px; }
 .cl-askbox .cl-dh h2 { white-space: normal; }
 .cl-askbox .cl-ava { width: 32px; height: 32px; }
 .cl-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--text); cursor: pointer; }
@@ -330,7 +337,7 @@ button.cl-pill-notes:hover, button.cl-pill-notes:focus-visible { border-color: v
 .cl-nwhere { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; margin: 0; font-size: 13px; color: var(--text-dim); }
 .cl-nwhere dt { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; line-height: 20px; }
 .cl-nwhere dd { margin: 0; }
-.cl-nwhere dd.warn { color: var(--accent); }
+.cl-nwhere dd.warn { color: var(--text); }
 .cl-nbehind { font-size: 13px; color: var(--text-dim); }
 .cl-nbehind.warn { color: var(--danger-text); }
 .cl-nlines { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -345,10 +352,10 @@ button.cl-pill-notes:hover, button.cl-pill-notes:focus-visible { border-color: v
 /* Recording (Calls 8): the REC label on every page, Stop rec, the Record popover */
 .cl-pill-rec { background: var(--danger-tint); border-color: var(--danger); color: var(--danger-text); font-variant-numeric: tabular-nums; }
 .cl-pill-rec::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: cl-rblink 1.2s steps(2) infinite; }
-button.cl-pill-rec:hover, button.cl-pill-rec:focus-visible { border-color: var(--danger-text); }
+button.cl-pill-rec:hover { border-color: var(--danger-text); }
 @keyframes cl-rblink { 50% { opacity: .25; } }
 .cl-rb.recon { background: var(--danger); border-color: var(--danger); color: var(--text); }
-.cl-rb.recon:hover:not(:disabled), .cl-rb.recon:focus-visible { filter: brightness(1.1); background: var(--danger); border-color: var(--text); }
+.cl-rb.recon:hover:not(:disabled) { filter: brightness(1.1); background: var(--danger); border-color: var(--text); }
 .cl-ropts { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .cl-ropt { display: flex; align-items: flex-start; gap: 12px; padding: 8px; border-radius: 8px; cursor: pointer; }
 .cl-ropt:hover { background: var(--panel-2); }

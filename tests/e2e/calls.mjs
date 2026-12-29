@@ -149,7 +149,7 @@ async function main() {
   await test('E07 no answer', async () => {
     await reset();
     // Marc is on his list, not on Alex's page, so the missed call stays unseen.
-    await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+    await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
     // A short ring for this test only; the page reads it when it loads.
     await ta.eval("localStorage.setItem('calls.ring_ms','8000')");
     ta = await page(ba, A, ta);
@@ -246,7 +246,7 @@ async function main() {
   await test('E12 phone width: one pane at a time, call screen fits', async () => {
     await reset();
     await ta.size(390, 844, true);
-    await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+    await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
     await sleep(400); await shot(ta, 'E12-a-phone-list');
     await ta.eval(`(function(){var r=${ROOT}; r.CALLS.check={};})()`);
     await selectPeer(ta, B.id);
@@ -387,12 +387,12 @@ async function main() {
     await tn.ws.close();
   });
 
-  await test('E18 nothing picked: the right side says "Pick a peer to call."', async () => {
+  await test('E18 nothing picked: the right side says "Pick a peer on the left to call them."', async () => {
     const tp = await ba.newTab();
     await tp.cookie(A.base, 'sessionid', A.sid);
     await tp.goto(A.base + '/calls/index.html');
     await until('the page', () => tp.eval(`!!(${ROOT}) && ${ROOT}.CALLS.loaded`), 20000);
-    await until('the hint', async () => (await tp.eval(`(${ROOT}.querySelector('.cl-main .cl-blank') || {}).textContent`)) == 'Pick a peer to call.', 10000);
+    await until('the hint', async () => (await tp.eval(`(${ROOT}.querySelector('.cl-main .cl-first p') || {}).textContent`)) == 'Pick a peer on the left to call them.', 10000);
     await tp.ws.close();
   });
 
@@ -671,7 +671,7 @@ async function main() {
     const form = { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'peer=' + A.id + '&on=true' };
     await api(B, '/calls/rec_always', form); await api(B, '/calls/notes_always', form);
     const allowed = async () => (await api(B, '/calls/settings')).data;
-    await tb.click('.cl-bar [data-act="settings"]');
+    await tb.click('.nb-hdr-gear');
     await until('two rows in Always allowed', () => tb.eval(`${ROOT}.querySelectorAll('.cl-always [data-act="unallow"]').length == 2`), 8000);
     const list = await tb.eval(`${ROOT}.querySelector('.cl-always').innerText`);
     assert(/alex-desktop/.test(list) && /Records calls without asking you/.test(list) && /Takes AI notes without asking you/.test(list), 'who and what: ' + list);

@@ -167,7 +167,7 @@ Open a peer in Calls and use the **Can call me** switch. Turning it on adds them
 
 ### Settings
 
-⚙ at the top right opens **Calls settings** on the right side of the page. The list still works while it's open. ⚙ again, ✕ or Esc closes it.
+⚙ at the top right opens **Calls settings** on the right side of the page; on a phone it opens from the bottom. The list still works while it's open. ⚙ again, ✕ or Esc closes it.
 
 - **Save call chat with call history**: off by default.
 - **Ring sound**: on by default.

@@ -93,7 +93,9 @@ function ringing(){ return !!CUR && !ACTED && !ignored(CUR.id) && !taken(CUR.id)
 
 // ---------------------------------------------------------------- the banner
 function box(){
-  if (!BOX) { BOX = document.createElement('div'); BOX.className = 'cr-root'; document.body.appendChild(BOX); }
+  // First in the page, so the first Tab lands on it (it floats under the header,
+  // and never takes the keyboard by itself).
+  if (!BOX) { BOX = document.createElement('div'); BOX.className = 'cr-root'; document.body.insertBefore(BOX, document.body.firstChild); }
   return BOX;
 }
 function render(enter){

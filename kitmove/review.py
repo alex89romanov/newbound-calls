@@ -72,10 +72,19 @@ RULES = [
     ("calls.calls", "link", "../security/index.html", ["CALLS-25"]),
     ("calls.calls", "link", "../app/asset/calls/calls.svg", ["CALLS-14"]),
     ("calls.calls", "link", "../app/index.html", "kit: ⌂ (All apps), the shared header's on the kit (app:header mounts app:home)"),
+    # the move onto the kit (app:header, app.ui)
+    ("calls.calls", "handler", "nb-header-settings (ME)", ["CALLS-22", "CALLS-23", "CALLS-24"]),
+    ("calls.calls", "handler", "nb-header-title (ME)", ["CALLS-27"]),
+    ("calls.calls", "handler", "click (ME)", "internal: the header's ? opens About Calls (#about) instead of following its link; task about"),
+    ("calls.calls", "handler", "nb-refresh (document)", ["CALLS-01"]),
+    ("calls.calls", "handler", "change (ui.phone)", ["CALLS-27"]),
+    ("calls.calls", "timer", "setTimeout 100 in renderHead", "internal: the header's path waits for app:header to load"),
+    ("calls.calls", "kit_api", "ui.route", "internal: #about opens About Calls (the page's address, DESIGN.md §X.15)"),
     ("calls.calls", "link", "../peer/index.html", ["CALLS-01"]),
-    ("calls.calls", "element", "a.cl-iconbtn “All apps”", "kit: ⌂ (All apps), the shared header's on the kit (app:header mounts app:home)"),
-    ("calls.calls", "element", "button.cl-iconbtn “Settings”", ["CALLS-22", "CALLS-23", "CALLS-24"]),
-    ("calls.calls", "element", "button.cl-iconbtn “About Calls”", "internal: ? opens About Calls (the audit's carry-along: until the guide ships inside Newbound); task about"),
+    # Calls' own header before the move: on the kit these are app:header's (⌂, ⚙, ?), which the scan doesn't follow
+    ("calls.calls", "element", "a.cl-iconbtn “All apps”", "kit: ⌂ (All apps) is app:header's on the kit (app:header mounts app:home)"),
+    ("calls.calls", "element", "button.cl-iconbtn “Settings”", "kit: ⚙ is app:header's on the kit (nb-header-settings opens Calls settings); tasks settings, keyboard"),
+    ("calls.calls", "element", "button.cl-iconbtn “About Calls”", "kit: ? is app:header's on the kit (#about opens About Calls, until the guide ships inside Newbound); task about"),
     ("calls.calls", "element", "a “Peers”", ["CALLS-01"]),
     ("calls.calls", "server_event", "window.NBSecure", ["CALLS-50", "CALLS-51", "CALLS-52", "CALLS-53", "CALLS-54"]),
     # handlers
