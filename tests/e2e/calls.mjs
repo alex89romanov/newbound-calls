@@ -149,7 +149,7 @@ async function main() {
   await test('E07 no answer', async () => {
     await reset();
     // Marc is on his list, not on Alex's page, so the missed call stays unseen.
-    await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+    await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
     // A short ring for this test only; the page reads it when it loads.
     await ta.eval("localStorage.setItem('calls.ring_ms','8000')");
     ta = await page(ba, A, ta);
@@ -246,7 +246,7 @@ async function main() {
   await test('E12 phone width: one pane at a time, call screen fits', async () => {
     await reset();
     await ta.size(390, 844, true);
-    await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+    await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
     await sleep(400); await shot(ta, 'E12-a-phone-list');
     await ta.eval(`(function(){var r=${ROOT}; r.CALLS.check={};})()`);
     await selectPeer(ta, B.id);
@@ -387,12 +387,12 @@ async function main() {
     await tn.ws.close();
   });
 
-  await test('E18 nothing picked: the right side says "Pick a peer to call."', async () => {
+  await test('E18 nothing picked: the right side says "Pick a peer on the left to call them."', async () => {
     const tp = await ba.newTab();
     await tp.cookie(A.base, 'sessionid', A.sid);
     await tp.goto(A.base + '/calls/index.html');
     await until('the page', () => tp.eval(`!!(${ROOT}) && ${ROOT}.CALLS.loaded`), 20000);
-    await until('the hint', async () => (await tp.eval(`(${ROOT}.querySelector('.cl-main .cl-blank') || {}).textContent`)) == 'Pick a peer to call.', 10000);
+    await until('the hint', async () => (await tp.eval(`(${ROOT}.querySelector('.cl-main .cl-first p') || {}).textContent`)) == 'Pick a peer on the left to call them.', 10000);
     await tp.ws.close();
   });
 
@@ -454,22 +454,40 @@ async function main() {
     await ta.click('[data-act="closecall"]');
   });
 
-  await test('E21 stop ringing here, then a missed call with Call back', async () => {
+  await test('E21 stop ringing here, then a missed call with Call back (on the kit\'s header, a banner in the spot under it)', async () => {
     await reset();
+    // On a page with the kit's header (kit v5) the missed call is a banner in
+    // the spot under the header (DESIGN.md §X.12), not the floating card. A
+    // second page (Applications) shows it too, and drops it when Call back is
+    // pressed in the first.
+    const tk = await ringPage('/app/index.html');
+    const spot = (t) => t.eval(`(function(){var s=document.querySelector('.nb-slot'); var b=s&&!s.hidden&&Array.from(s.children).find(function(e){return !e.hidden}); return b ? b.className + ' | ' + b.textContent + ' | ' + Array.from(b.querySelectorAll('button')).map(function(x){return x.getAttribute('aria-label')||x.textContent}).join(',') : ''})()`);
+    const kit = await tr.eval('!!(document.body.ui && document.body.ui.topBanner && document.body.ui.slot.el())');
+    const missed = async (t) => kit ? /Missed video call from alex-desktop · \d\d:\d\d/.test(await spot(t)) : (await banner(t)).includes('Missed video call');
     await aCalls('video');
     await until('the banner', async () => (await banner(tr)).includes('Video call'), 15000);
     await tr.click('.cr-root [data-cr="ignore"]');
     await until('the banner hides', async () => !(await banner(tr)), 5000);
+    await until('it stops ringing on the other page too', async () => !(await banner(tk)), 5000);
     assert((await rs(tr)).cur, 'still ringing for the caller');
     assert((await st(ta)).phase == 'calling', 'the caller isn’t told');
     await ta.click('[data-act="hangup"]');  // the caller gives up
-    await until('the missed card', async () => (await banner(tr)).includes('Missed video call'), 10000);
+    await until('the missed call', () => missed(tr), 10000);
+    await until('the missed call on the other page', () => missed(tk), 10000);
+    if (kit) {
+      const sp = await spot(tr);
+      assert(/Call back,Dismiss$/.test(sp), 'Call back and ✕: ' + sp);
+      assert(!(await banner(tr)), 'no floating card where the spot is: ' + await banner(tr));
+    }
+    else console.log('     note: this Newbound has no spot under the header (kit v5); the card shows');
     await shot(tr, 'E21-b-missed');
     const before = await bb.pageIds();
-    await tr.click('.cr-root [data-cr="callback"]');
+    await tr.click(kit ? '.nb-slot .cr-top-missed .nb-banner-acts button' : '.cr-root [data-cr="callback"]');
     const tc = await bb.opened(before);
     await until('a rings back', async () => (await st(ta)).incoming, 20000);
-    assert(!(await banner(tr)), 'the missed card is gone');
+    assert(!(await missed(tr)) && !(await banner(tr)), 'the missed call is gone');
+    await until('the other page drops it too', async () => !(await missed(tk)), 5000);
+    await bb.closeTab(tk);
     await ta.click('[data-act="decline"]');
     await until('the call back ends', async () => { try { return (await st(tc)).reason == 'declined'; } catch (e) { return false; } }, 10000);
     await bb.closeTab(tc);
@@ -559,7 +577,7 @@ async function main() {
     // A peer may ring 6 times a minute (P13), and E19–E25 just used them up.
     await sleep(61000);
     // E25's call left a missed-call card: clear it, so a banner below means a ring.
-    await tr.eval(`(function(){ var x = document.querySelector('.cr-root [data-cr="dismiss"]'); if (x) x.click(); })()`);
+    await tr.eval(`(function(){ var x = document.querySelector('.cr-root [data-cr="dismiss"]') || document.querySelector('.nb-slot .cr-top-missed .nb-banner-x'); if (x) x.click(); })()`);
     await until('no card', async () => !(await banner(tr)), 5000);
     await tr.eval(`new Promise(r => NBAlerts.setKind('calls.ring', false, r))`);
     try {
@@ -671,7 +689,7 @@ async function main() {
     const form = { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'peer=' + A.id + '&on=true' };
     await api(B, '/calls/rec_always', form); await api(B, '/calls/notes_always', form);
     const allowed = async () => (await api(B, '/calls/settings')).data;
-    await tb.click('.cl-bar [data-act="settings"]');
+    await tb.click('.nb-hdr-gear');
     await until('two rows in Always allowed', () => tb.eval(`${ROOT}.querySelectorAll('.cl-always [data-act="unallow"]').length == 2`), 8000);
     const list = await tb.eval(`${ROOT}.querySelector('.cl-always').innerText`);
     assert(/alex-desktop/.test(list) && /Records calls without asking you/.test(list) && /Takes AI notes without asking you/.test(list), 'who and what: ' + list);

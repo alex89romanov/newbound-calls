@@ -1,0 +1,20 @@
+{
+ "about": "This repo's app for Newbound's kit-move suite (mraiser/newbound tools/kitmove). Run from a Newbound checkout with KITMOVE_APP_DIRS=<this folder>; see README.md here.",
+ "apps": {
+  "calls": {
+   "root": "calls.calls",
+   "follow": ["calls.ring", "calls.tile"],
+   "guide": "docs/guide.md",
+   "how": "docs/how-it-works.md",
+   "libs": ["calls"],
+   "crates": {"calls": "calls"},
+   "tests_dir": "calls/tests",
+   "safe_args": {
+    "calls.calls.peers": {},
+    "calls.calls.settings": {},
+    "calls.calls.active": {},
+    "calls.calls.about": {}
+   }
+  }
+ }
+}

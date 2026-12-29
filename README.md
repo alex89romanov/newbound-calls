@@ -17,7 +17,8 @@ no outside servers at all.
 - **It rings on any open Newbound page**, not just in Calls: a banner with
   **Answer**, **Audio only**, **Decline**, 🔔 mute and ✕ (stop ringing here
   without telling the caller). Answer opens Calls with the call live. If
-  nobody answers, a missed-call card offers **Call back**. Only one tab plays
+  nobody answers, a missed call offers **Call back** (a banner under the
+  header on pages on Newbound's kit, a card elsewhere). Only one tab plays
   the ringtone. Muting on one page mutes them all.
 - When Newbound is behind other windows, a system notification with
   **Answer** / **Decline** (allow alerts once; one Allow covers every app).
