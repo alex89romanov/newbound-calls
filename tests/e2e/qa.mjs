@@ -123,7 +123,7 @@ try {
   await capture(ta, '10-ended');
   await ta.click('[data-act="closecall"]'); await tb.click('[data-act="closecall"]');
 
-  await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+  await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
   await ta.click('[data-call="audio"]');
   await until('ring', async () => (await st(tb)).incoming, 15000);
   await capture(tb, '11-incoming-audio');
@@ -138,7 +138,7 @@ try {
 
   // Share against an older Calls (b plays one: no ctl): a says why.
   await tb.eval("localStorage.setItem('calls.no_ctl', '1')");
-  await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+  await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
   await selectPeer(ta, B.id);
   await ta.click('[data-call="video"]');
   await until('ring', async () => (await st(tb)).incoming, 15000);
@@ -150,10 +150,10 @@ try {
   await until('ended', async () => (await st(tb)).phase == 'ended', 10000);
   await ta.click('[data-act="closecall"]'); await tb.click('[data-act="closecall"]');
   await tb.eval("localStorage.removeItem('calls.no_ctl')");
-  await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
-  await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+  await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
+  await tb.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
 
-  await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('[data-act="back"]'); if (e) e.click();})()`);
+  await ta.eval(`(function(){var r=${ROOT}; var e=r.querySelector('.nb-hdr-title a'); if (e) e.click();})()`);
   await sleep(300);
   await capture(ta, '01-list');
   await selectPeer(ta, B.id);
@@ -163,7 +163,7 @@ try {
   await ta.key('Escape');
   // Settings with an Always allow on it (Calls 9): B may record and take notes without asking.
   for (const k of ['rec_always', 'notes_always']) await api(A, '/calls/' + k, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'peer=' + B.id + '&on=true' });
-  await ta.click('[data-act="settings"]'); await sleep(600);
+  await ta.click('.nb-hdr-gear'); await sleep(600);
   await capture(ta, '04-settings');
   await ta.click('[data-act="clear"]'); await sleep(300);
   await capture(ta, '04b-clear-confirm');

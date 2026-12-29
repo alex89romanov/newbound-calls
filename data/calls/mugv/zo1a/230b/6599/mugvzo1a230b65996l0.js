@@ -33,6 +33,7 @@ var HI_WAIT_MS = 3000;     // an Answer clicked on another Newbound page (calls.
 // opened before is reused rather than a new one each time. Only a top-level
 // tab (not Development's preview frame), and only while Calls is in it.
 try { if (window.top === window && !window.name) { window.name = 'nb-calls'; window.addEventListener('pagehide', function(){ if (window.name == 'nb-calls') window.name = ''; }); } } catch (e) {}
+var UI = null; // app.ui, once it is in (uiReady)
 var S = { peers: [], sel: null, check: {}, hist: [], settings: { save_chat: false, ring_sound: true },
           incoming: null, call: null, modal: null, loaded: false };
 
@@ -150,7 +151,7 @@ function renderList(){
     var l = p.last;
     // One 40 px line (§X.4): status dot, name, last call, missed count, time.
     h += '<div class="cl-row'+(S.sel == p.id ? ' on' : '')+'" role="listitem button" tabindex="0" data-sel="'+esc(p.id)+'" aria-label="'+esc(p.name)+(p.connected ? ', online' : ', offline')+(p.missed ? ', '+p.missed+' missed' : '')+'">'
-      + '<span class="cl-dot'+(p.connected ? ' on' : '')+'"></span>'
+      + '<span class="cl-dot'+(p.connected ? ' on' : '')+'" title="'+(p.connected ? 'Online' : 'Offline')+'"></span>'
       + '<span class="cl-row-name">'+esc(p.name)+'</span>'
       + (l ? '<span class="cl-row-last'+(l.result == 'missed' ? ' missed' : '')+'"><span>'+esc(histLine(l))+'</span></span>'
            : '<span class="cl-row-last none"><span>No calls yet</span></span>')
@@ -167,7 +168,6 @@ function renderFoot(){
   if (!SECURE) h = 'This page can’t use a camera or microphone. Open Calls on this computer as <b>localhost</b> to call.' + secureBtn();
   else {
     h = 'Calls ring while Calls is open in a browser tab.';
-    if ('Notification' in window && Notification.permission == 'default') h += '<br><button class="cl-btn small" data-act="alerts">Turn on call alerts</button>';
   }
   f.innerHTML = h;
 }
@@ -179,24 +179,35 @@ function stateText(p, chk){
   return { ok: 'Online', busy: 'Online · on another call', offline: 'Offline', not_allowed: 'Online · hasn’t allowed calls from you', not_installed: 'Online · no Calls app', error: 'Online' }[chk.state] || 'Online';
 }
 
-// The header's path (§X.2): "Calls", or "Calls ▸ marc-laptop" with "Calls" the way back.
+// The header's path (app:header, §X.2): "Calls", or "Calls ▸ marc-laptop" with
+// "Calls" the way back (nb-header-title). The page starts once the header is in
+// (app.ui, kit v5); if the header was slower than app.ui's 3 s, the path
+// follows when it comes (nb-header-ready).
+var HEAD = { want: null, at: null };
 function renderHead(p){
-  var path = q('.cl-path'); if (!path) return;
-  path.innerHTML = p ? '<button class="cl-title cl-up" data-act="back" title="Back to all calls">Calls</button><span class="cl-sep" aria-hidden="true">▸</span><h1 class="cl-crumb">'+esc(p.name)+'</h1>'
-                     : '<h1 class="cl-title">Calls</h1>';
+  HEAD.want = p ? p.name : '';
+  var h = q('.cl-hdr');
+  if (!h || !h.api || !h.api.setPath) {
+    if (!HEAD.wait) { HEAD.wait = true; document.addEventListener('nb-header-ready', function(){ HEAD.wait = false; renderHead(S.sel ? peerById(S.sel) : null); }, { once: true }); }
+    return;
+  }
+  if (HEAD.at === HEAD.want) return;
+  HEAD.at = HEAD.want;
+  h.api.setPath(HEAD.want ? [{ label: HEAD.want }] : []);
 }
+function hdrBtn(k){ return q(k == 'settings' ? '.nb-hdr-gear' : '.nb-hdr a[aria-label="Help"]'); }
 function renderMain(){
   var main = q('.cl-main');
   var p = S.sel ? peerById(S.sel) : null;
   ME.querySelector('.cl').classList.toggle('open', !!p);
   renderHead(p);
-  if (!p) { main.innerHTML = '<div class="cl-blank">'+(S.peers.length ? 'Pick a peer to call.' : '')+'</div>'; return; }
+  if (!p) { main.innerHTML = S.peers.length ? '<div class="cl-body"><div class="cl-col"><div class="nb-ph cl-first"><h2>Calls</h2><p>Pick a peer on the left to call them.</p></div></div></div>' : '<div class="cl-blank"></div>'; return; }
   var chk = S.check[p.id];
   var st = chk ? chk.state : 'checking';
   var can = SECURE && p.connected && (st == 'ok');
   // The page heading (§X.5): the person, on the content's left edge; then the call buttons, the main one last.
   var h = '<div class="cl-body"><div class="cl-col"><div class="cl-ph"><div class="cl-ava" style="'+avStyle(p.id)+'" aria-hidden="true"><span>'+esc(initial(p.name))+'</span></div>'
-    + '<div><h2>'+esc(p.name)+'</h2><div class="cl-ph-sub"><span class="cl-dot'+(p.connected ? ' on' : '')+'"></span>'+esc(stateText(p, chk))+'</div></div></div>'
+    + '<div><div class="cl-phn"><h2>'+esc(p.name)+'</h2>'+(UI && UI.info ? UI.info({ name: p.name, text: 'The device Calls rings when you call '+p.name+'.', details: [{ title: 'Peer ID', value: p.id }] }) : '')+'</div><div class="cl-ph-sub"><span class="cl-dot'+(p.connected ? ' on' : '')+'" aria-hidden="true"></span>'+esc(stateText(p, chk))+'</div></div></div>'
     + '<div class="cl-acts">'
     + '<button class="cl-btn" data-call="audio"'+(can ? '' : ' disabled')+'>'+ic('phone')+'Audio call</button>'
     + '<button class="cl-btn primary" data-call="video"'+(can ? '' : ' disabled')+'>'+ic('video')+'Video call</button></div>';
@@ -208,13 +219,13 @@ function renderMain(){
   else if (st == 'not_installed') why = esc(p.name)+' doesn’t have Calls yet. Calls needs to be installed on both devices.';
   else if (st == 'busy') why = esc(p.name)+' is on another call right now.';
   else if (st == 'error') why = 'Couldn’t reach '+esc(p.name)+'’s Calls: '+esc(chk.detail || 'unknown error')+' <button class="cl-btn small" data-act="recheck">Try again</button>';
-  if (why) h += '<div class="cl-why'+(warn ? ' warn' : '')+'">'+ic('info')+'<span>'+why+'</span></div>';
+  if (why) h += '<div class="cl-why'+(warn ? ' warn' : '')+'">'+(warn ? '<span class="cl-warn" aria-hidden="true">⚠</span>' : ic('info'))+'<span>'+why+'</span></div>';
   // the "Can call me" switch = this device's Calls group
   var sub = p.admin ? esc(p.name)+' is an admin on this device, so they can always call. Change that in <a class="cl-link" href="../security/index.html">Security</a>.'
                     : 'Adds '+esc(p.name)+' to the Calls group in Security. Turn off to block their calls.';
   h += '<div class="cl-sect"><span class="lbl">Permission</span><div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">'+esc(p.name)+' can call me</div>'
     + '<div class="cl-opt-sub">'+sub+'</div></div>'
-    + '<button class="cl-sw" role="switch" aria-checked="'+(!!p.allow)+'" data-act="allow"'+(p.admin ? ' disabled' : '')+' aria-label="'+esc(p.name)+' can call me"></button></div></div>';
+    + '<button type="button" class="nb-sw cl-sw" role="switch" aria-checked="'+(!!p.allow)+'" data-act="allow"'+(p.admin ? ' aria-disabled="true"' : '')+' aria-label="'+esc(p.name)+' can call me"><i aria-hidden="true"></i></button></div></div>';
   h += '<div class="cl-sect"><span class="lbl">Calls with '+esc(p.name)+'</span><div class="cl-hist">';
   if (!S.hist.length) h += '<div class="cl-hnone">No calls yet.</div>';
   S.hist.forEach(function(x, i){
@@ -562,7 +573,7 @@ function notesPause(c){
 function notesWhere(model, where){
   var m = model || cleanModel(null);
   return '<div class="cl-where"><div>'+ic('device')+'<span>Speech becomes text on '+where+' (Whisper). No sound goes online.</span></div>'
-    + (m.online ? '<div class="warn">'+ic('cloud')+'<span>The summary is written by <b>'+esc(m.name)+'</b>, online. The text of the call is sent there.</span></div>'
+    + (m.online ? '<div class="warn">'+ic('cloud')+'<span>⚠ The summary is written by <b>'+esc(m.name)+'</b>, online. The text of the call is sent there.</span></div>'
                 : '<div>'+ic('device')+'<span>The summary is written by '+esc(m.name)+', on '+where+'. Nothing goes online.</span></div>')
     + '</div>';
 }
@@ -589,9 +600,9 @@ function renderNotes(){
   box.hidden = !show;
   if (!show) return;
   var paused = n.st == 'paused', m = n.model || cleanModel(null), nt = c.nt, lines = nt ? nt.lines : n.lines;
-  var h = '<header class="cl-bar"><span class="cl-title">Notes</span><button class="cl-iconbtn" data-act="notespanel" title="Close the notes panel" aria-label="Close the notes panel">'+ic('close')+'</button></header>'
+  var h = '<div class="cl-dh"><h2>Notes</h2><button class="cl-iconbtn" data-act="notespanel" title="Close the notes panel" aria-label="Close the notes panel">'+ic('close')+'</button></div>'
     + '<div class="cl-nstat'+(paused ? ' paused' : '')+'"><span class="st">'+(paused ? 'Paused. Nothing is saved.' : 'Taking notes')+'</span>'
-    + '<dl class="cl-nwhere"><dt>Text</dt><dd>Whisper, on this device</dd><dt>Notes</dt><dd'+(m.online ? ' class="warn"' : '')+'>'+esc(m.name)+(m.online ? ', online' : ', on this device')+'</dd></dl>'
+    + '<dl class="cl-nwhere"><dt>Text</dt><dd>Whisper, on this device</dd><dt>Notes</dt><dd'+(m.online ? ' class="warn"' : '')+'>'+(m.online ? '⚠ ' : '')+esc(m.name)+(m.online ? ', online' : ', on this device')+'</dd></dl>'
     + (nt && nt.err ? '<span class="cl-nbehind warn">'+esc(nt.err)+'</span>'
       : nt && !paused && nt.behind >= 60 ? '<span class="cl-nbehind">About '+Math.round(nt.behind / 60)+' min behind. This device is slow; it catches up after the call.</span>' : '')
     + '</div><div class="cl-nlines" aria-live="polite">';
@@ -1208,7 +1219,7 @@ function recHistRows(x){
   return (Array.isArray(x.recordings) ? x.recordings : []).map(function(r){
     var f = String(r.file || '');
     if (S.recDel == f) return '<div class="cl-hrec del">'+ic('rec')+'<span class="cl-hrec-what">Delete this recording? It can’t be undone.</span>'
-      + '<span class="cl-hrec-acts"><button class="cl-btn quiet" data-act="recdelno">Cancel</button><button class="cl-btn danger" data-act="recdelyes" data-file="'+esc(f)+'">Delete</button></span></div>';
+      + '<span class="cl-hrec-acts"><button class="cl-btn" data-act="recdelno">Cancel</button><button class="cl-btn danger" data-act="recdelyes" data-file="'+esc(f)+'">Delete</button></span></div>';
     return '<div class="cl-hrec">'+ic('rec')+'<span class="cl-hrec-what">Recording · '+esc(recModeLabel(r.mode))+' · '+durWords(r.dur || 0)+' · '+fmtBytes(r.bytes)+'</span>'
       + '<span class="cl-hrec-acts"><a class="cl-btn" href="'+recHref(f)+'" download>'+ic('file')+'Open</a><button class="cl-btn quiet" data-act="recdel" data-file="'+esc(f)+'" aria-label="Delete this recording">Delete</button></span></div>';
   }).join('');
@@ -1864,7 +1875,7 @@ function renderPeople(){
     if (f && !why) return row(p.id, p.name, '<span class="bad">'+esc(f.text)+'</span>', '<button class="cl-btn small" data-act="add" data-peer="'+esc(p.id)+'">Try again</button>');
     return row(p.id, p.name, esc(why || 'Online'), '<button class="cl-btn small" data-act="add" data-peer="'+esc(p.id)+'"'+(why ? ' disabled' : '')+'>'+ic('plus')+'Add</button>', why && why != 'The call is full' ? ' dis' : '');
   }).join('');
-  box.innerHTML = '<header class="cl-bar"><span class="cl-title">People</span><button class="cl-iconbtn" data-act="people" title="Close" aria-label="Close people">'+ic('close')+'</button></header>'
+  box.innerHTML = '<div class="cl-dh"><h2>People</h2><button class="cl-iconbtn" data-act="people" title="Close" aria-label="Close people">'+ic('close')+'</button></div>'
     + '<div class="cl-msgs">'
     + '<div class="cl-pp-sect"><span class="lbl">In this call · '+peopleIn(c)+' of '+groupCap(c)+'</span>'+inCall+'</div>'
     + '<div class="cl-pp-sect"><span class="lbl">Add someone</span>'+(add || '<div class="cl-note">Nobody else to add.</div>')
@@ -2148,7 +2159,8 @@ function openCall(){
 }
 // While the call screen is up, the list and peer pane behind it are out of reach
 // (Tab, screen readers, clicks), so keyboard users stay in the call.
-function setBehind(off){ ['.cl-bar', '.cl-side', '.cl-main'].forEach(function(s){ var e = q(s); if (e) e.inert = off; }); }
+// Everything behind the call screen (the header, the alerts banner or connection bar under it, the page) is out of reach.
+function setBehind(off){ Array.prototype.forEach.call(q('.cl').children, function(e){ if (!e.matches('.cl-callroot, .cl-modalroot')) e.inert = off; }); }
 function attachLocal(c){
   var v = q('.cl-self video');
   if (v && c.stream) v.srcObject = c.stream;
@@ -2302,12 +2314,12 @@ function renderChat(){
   box.hidden = !(c.chatOpen && c.phase != 'ended');
   if (box.hidden) return;
   var input = q('.cl-chatin'), draft = input ? input.value : '', focused = input && document.activeElement === input;
-  var h = '<header class="cl-bar"><span class="cl-title">Chat</span><button class="cl-iconbtn" data-act="chat" title="Close chat" aria-label="Close chat">'+ic('close')+'</button></header>'
+  var h = '<div class="cl-dh"><h2>Chat</h2><button class="cl-iconbtn" data-act="chat" title="Close chat" aria-label="Close chat">'+ic('close')+'</button></div>'
     + '<div class="cl-msgs" aria-live="polite"><div class="cl-note">'+(S.settings.save_chat ? 'Saved with your call history on this device.' : 'Only during this call. Not saved when the call ends.')+'</div>';
   var grp = isGroup(c), to = grp ? 'everyone' : c.name;
   c.msgs.forEach(function(m){ h += '<div class="cl-msg'+(m.me ? ' me' : '')+'" style="'+avStyle(m.from)+'">'+(grp && !m.me ? '<div class="cl-msg-w">'+esc(m.name || '')+'</div>' : '')+'<div class="cl-msg-t">'+esc(m.t)+'</div><div class="cl-msg-m">'+clock(m.at)+'</div></div>'; });
   h += '</div><form class="cl-chatform" data-form="chat"><input class="cl-chatin" maxlength="4000" placeholder="Message '+esc(to)+'" aria-label="Message '+esc(to)+'" autocomplete="off">'
-    + '<button class="cl-btn primary" style="padding:0 12px" title="Send" aria-label="Send">'+ic('send')+'</button></form>';
+    + '<button class="cl-btn primary cl-send" title="Send" aria-label="Send">'+ic('send')+'</button></form>';
   box.innerHTML = h;
   var ni = q('.cl-chatin'); ni.value = draft; if (focused || c.focusChat) { ni.focus(); c.focusChat = false; }
   var ms = q('.cl-msgs'); ms.scrollTop = ms.scrollHeight;
@@ -2352,8 +2364,9 @@ function popover(label, body){
 function placePop(){
   var pop = q('.cl-pop'), b = S.modalFrom && ME.contains(S.modalFrom) ? S.modalFrom : null;
   if (!pop) return;
+  if (UI && UI.phone && UI.phone.matches) { pop.style.left = ''; pop.style.top = ''; return; }
   var box = ME.querySelector('.cl').getBoundingClientRect();
-  var br = b ? b.getBoundingClientRect() : null, bar = b && b.closest('.cl-bar');
+  var br = b ? b.getBoundingClientRect() : null, bar = b && b.closest('.nb-hdr');
   // From the header, a popover opens 8 px under the header, not under the button.
   var r = br ? { top: br.top, bottom: bar ? bar.getBoundingClientRect().bottom : br.bottom, left: br.left, right: br.right } : { top: box.top + 52, bottom: box.top + 52, left: box.right - 40, right: box.right - 16 };
   var w = pop.offsetWidth, h = pop.offsetHeight, gap = 8;
@@ -2402,18 +2415,18 @@ function renderModal(){
   else if (S.modal == 'rec') h = popover('Record this call', '<div class="cl-ropts" role="radiogroup" aria-label="What to record">'
       + REC_MODES.map(function(m){ return '<label class="cl-ropt"><input type="radio" name="recmode-'+me.UUID+'" data-recmode value="'+m[0]+'"'+(recModeOK(S.recMode) == m[0] ? ' checked' : '')+'><span><span class="t">'+m[1]+'</span><span class="s">'+m[2]+'</span></span></label>'; }).join('')
       + '</div><p class="cl-text">Saved on this device only, in Calls’ history. Everyone in the call is asked first; it starts when they all allow.</p>'
-      + '<div class="cl-actions cl-end"><button class="cl-btn quiet" data-act="closemodal">Cancel</button><button class="cl-btn primary" data-act="recask">Ask everyone</button></div>');
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">Cancel</button><button class="cl-btn primary" data-act="recask">Ask everyone</button></div>');
   else if (S.modal == 'recold' && S.call) h = popover('Recording isn’t possible in this call', '<p class="cl-text">'+esc((recOld(S.call) || { name: 'Someone' }).name)+'’s Calls is older and can’t show that the call is being recorded. Ask them to update Calls.</p>'
-      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">OK</button></div>');
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">Close</button></div>');
   else if (S.modal == 'notes') h = popover('Take notes with AI', '<p class="cl-text">Writes a summary, decisions, next steps and details, with who said what. You read them first, then choose who gets them.</p>'
       + notesWhere(S.notesCap && S.notesCap.model, 'this device')
       + '<p class="cl-text">Everyone in the call is asked first. Notes start when all say yes, and anyone can stop them.</p>'
-      + '<div class="cl-actions cl-end"><button class="cl-btn quiet" data-act="closemodal">Cancel</button><button class="cl-btn primary" data-act="notesask">Ask everyone</button></div>');
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">Cancel</button><button class="cl-btn primary" data-act="notesask">Ask everyone</button></div>');
   else if (S.modal == 'notesinfo' && S.call) h = popover(notesByName(S.call)+' is taking notes', notesWhere(S.call.notes.model, esc(notesByName(S.call))+'’s device')
       + '<p class="cl-text">You get the notes only if '+esc(notesByName(S.call))+' sends them to you.</p>'
-      + '<div class="cl-actions cl-end"><button class="cl-btn quiet" data-act="closemodal">Close</button><button class="cl-btn" data-act="notesstop">'+ic('stop')+'Stop notes</button></div>');
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">Close</button><button class="cl-btn" data-act="notesstop">'+ic('stop')+'Stop notes</button></div>');
   else if (S.modal == 'notesold' && S.call) h = popover('Notes aren’t possible in this call', '<p class="cl-text">'+esc((notesOld(S.call) || { name: 'Someone' }).name)+'’s Calls is older and can’t show that notes are on. Ask them to update Calls.</p>'
-      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">OK</button></div>');
+      + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">Close</button></div>');
   else if (S.modal == 'settings') h = drawer('Calls settings', 'Calls settings', settingsHtml());
   else if (S.modal == 'devices') h = popover('Devices', devicesHtml());
   else if (S.modal == 'about') h = popover('About Calls', '<p class="cl-text">Audio and video calls with your Newbound peers. The sound, the video and the chat go straight from one browser to the other, encrypted; no company server is in the middle.</p>'
@@ -2427,7 +2440,8 @@ function renderModal(){
   else if (!S.incoming && !S.call) document.title = 'Calls';
   root.innerHTML = h;
   // The button that opened a drawer or popover shows its pressed look while it's open.
-  ['settings', 'about'].forEach(function(k){ ME.querySelectorAll('.cl-bar [data-act="'+k+'"]').forEach(function(b){ b.classList.toggle('on', S.modal == k); b.setAttribute('aria-expanded', S.modal == k ? 'true' : 'false'); }); });
+  ['settings', 'about'].forEach(function(k){ var b = hdrBtn(k); if (b) b.setAttribute('aria-expanded', S.modal == k ? 'true' : 'false'); });
+  if (S.modal != 'about' && location.hash == '#about') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   if (S.modal == 'settings' || S.modal == 'devices') fillDevices();
   if (S.modal == 'devices' || S.modal == 'about' || NOTES_POPS.indexOf(S.modal) >= 0) placePop();
   if (S.clearing && S.modal == 'settings') { var ci = q('.cl-confirm input'); if (ci) { ci.value = S.clearing.typed || ''; ci.focus(); } return; }
@@ -2448,12 +2462,13 @@ function devFields(){
 function devicesHtml(){ return devFields(); }
 function settingsHtml(){
   var clearing = S.clearing
-    ? '<div class="cl-confirm" role="group" aria-label="Clear call history"><p class="cl-text">This deletes every call and saved chat on this device, for every peer. Calls with a recording stay until you delete the recording. It can’t be undone. Type <b>clear</b> to confirm.</p>'
-      + '<input class="cl-input" aria-label="Type clear to confirm" autocomplete="off" spellcheck="false">'
-      + '<div class="cl-confirm-b"><button class="cl-btn quiet" data-act="clearno">Cancel</button><button class="cl-btn danger" data-act="clearyes" disabled>Clear call history</button></div></div>'
+    ? '<div class="cl-confirm" role="group" aria-label="Clear call history"><label class="cl-flabel" for="cl-clr-'+me.UUID+'">Type clear to confirm</label>'
+      + '<input class="cl-input" id="cl-clr-'+me.UUID+'" aria-describedby="cl-clrh-'+me.UUID+'" autocomplete="off" spellcheck="false">'
+      + '<p class="cl-text cl-help" id="cl-clrh-'+me.UUID+'">Deletes every call and saved chat on this device, for every peer. Calls with a recording stay until you delete the recording. It can’t be undone.</p>'
+      + '<div class="cl-confirm-b"><button class="cl-btn" data-act="clearno">Cancel</button><button class="cl-btn danger" data-act="clearyes" disabled>Clear call history</button></div></div>'
     : '<button class="cl-btn danger" data-act="clear">Clear call history</button>';
-  return '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Save call chat with call history</div><div class="cl-opt-sub">Kept on this device only. Off: the chat disappears when the call ends.</div></div><button class="cl-sw" role="switch" aria-checked="'+!!S.settings.save_chat+'" data-act="savechat" aria-label="Save call chat with call history"></button></div>'
-    + '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Ring sound</div><div class="cl-opt-sub">Play a sound for incoming calls.</div></div><button class="cl-sw" role="switch" aria-checked="'+!!S.settings.ring_sound+'" data-act="ringsound" aria-label="Ring sound"></button></div>'
+  return '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Save call chat with call history</div><div class="cl-opt-sub">Kept on this device only. Off: the chat disappears when the call ends.</div></div><button type="button" class="nb-sw cl-sw" role="switch" aria-checked="'+!!S.settings.save_chat+'" data-act="savechat" aria-label="Save call chat with call history"><i aria-hidden="true"></i></button></div>'
+    + '<div class="cl-opt"><div class="cl-opt-text"><div class="cl-opt-title">Ring sound</div><div class="cl-opt-sub">Play a sound for incoming calls.</div></div><button type="button" class="nb-sw cl-sw" role="switch" aria-checked="'+!!S.settings.ring_sound+'" data-act="ringsound" aria-label="Ring sound"><i aria-hidden="true"></i></button></div>'
     + devFields()
     + '<div class="cl-sect"><span class="lbl">Who can call me</span><div class="cl-text">Peers in your <b>Calls</b> group. Change it per peer with “Can call me”, or in <a class="cl-link" href="../security/index.html">Security</a>.</div></div>'
     + '<div class="cl-sect"><span class="lbl" id="cl-alw-'+me.UUID+'">Always allowed</span><div class="cl-always" role="list" aria-labelledby="cl-alw-'+me.UUID+'">'+allowedHtml()+'</div></div>'
@@ -2768,7 +2783,7 @@ function busyNow(){ return !!(S.incoming || (S.call && S.call.phase != 'ended'))
 // ---------------------------------------------------------------- input
 $(ME).on('click', function(e){
   // A click outside an open popover closes it (and still does what it was for).
-  if ((S.modal == 'about' || S.modal == 'devices' || NOTES_POPS.indexOf(S.modal) >= 0) && !e.target.closest('.cl-pop') && !e.target.closest('[data-act="settings"],[data-act="about"],[data-act="more"],[data-act="notes"],[data-act="notesinfo"],[data-act="rec"]')) { S.modal = null; stopPreview(); renderModal(); if (S.call) renderControls(); }
+  if ((S.modal == 'about' || S.modal == 'devices' || NOTES_POPS.indexOf(S.modal) >= 0) && !e.target.closest('.cl-pop') && !e.target.closest('.nb-hdr-gear,.nb-hdr a[aria-label="Help"],[data-act="settings"],[data-act="about"],[data-act="more"],[data-act="notes"],[data-act="notesinfo"],[data-act="rec"]')) { S.modal = null; stopPreview(); renderModal(); if (S.call) renderControls(); }
   var t = e.target.closest('[data-sel],[data-call],[data-act],[data-chat]');
   if (!t || !ME.contains(t)) return;
   var d = t.dataset;
@@ -2782,16 +2797,8 @@ $(ME).on('click', function(e){
     case 'back': S.sel = null; renderList(); renderMain(); break;
     case 'recheck': checkPeer(S.sel); break;
     case 'secure': if (window.NBSecure) NBSecure.offer({ force: true }); break;
-    case 'settings':
-      // In a call, Devices opens just the devices as a popover; otherwise ⚙ opens the Settings drawer. Its button again closes it.
-      if (S.call && S.call.sheet) { S.call.sheet = false; renderControls(); renderSheet(); }
-      var want = S.call && S.call.phase != 'ended' ? 'devices' : 'settings';
-      stopPreview(); S.clearing = null;
-      if (S.modal == want) { S.modal = null; renderModal(); break; }
-      S.modal = want; S.modalFrom = want == 'devices' ? (q('.cl-ctl [data-act="settings"]') || q('.cl-ctl [data-act="more"]')) : t;
-      if (want == 'settings') loadSettings();
-      renderModal(); break;
-    case 'about': S.clearing = null; stopPreview(); S.modal = S.modal == 'about' ? null : 'about'; S.modalFrom = t; renderModal(); break;
+    case 'settings': toggleSettings(t); break;
+    case 'about': toggleAbout(t); break;
     case 'closemodal': S.modal = null; S.clearing = null; stopPreview(); renderModal(); break;
     case 'allow':
       var p = peerById(S.sel); if (!p || p.admin) break;
@@ -2869,6 +2876,24 @@ $(ME).on('click', function(e){
     case 'accept-audio': accept(false); break;
   }
 });
+// ⚙ (the header's, or Devices in a call): in a call, Devices opens just the
+// devices as a popover; otherwise the Settings drawer. Its button again closes it.
+function toggleSettings(t){
+  if (S.call && S.call.sheet) { S.call.sheet = false; renderControls(); renderSheet(); }
+  var want = S.call && S.call.phase != 'ended' ? 'devices' : 'settings';
+  stopPreview(); S.clearing = null;
+  if (S.modal == want) { S.modal = null; renderModal(); return; }
+  S.modal = want; S.modalFrom = want == 'devices' ? (q('.cl-ctl [data-act="settings"]') || q('.cl-ctl [data-act="more"]')) : t;
+  if (want == 'settings') loadSettings();
+  renderModal();
+}
+// ? opens About Calls (#about), until the guide ships inside Newbound.
+function toggleAbout(t, open){
+  S.clearing = null; stopPreview();
+  S.modal = (open == null ? S.modal != 'about' : open) ? 'about' : (S.modal == 'about' ? null : S.modal);
+  S.modalFrom = t || hdrBtn('about');
+  renderModal();
+}
 function set(key){
   var v = !S.settings[key]; S.settings[key] = v; renderModal();
   send_set_setting(key, v, function(r){ if (ok(r) && r.data) S.settings = r.data; renderModal(); if (S.call) renderChat(); });
@@ -2906,7 +2931,7 @@ $(ME).on('submit', 'form[data-form="chat"]', function(e){
 $(ME).on('keydown', function(e){
   if (e.key == 'Enter' && e.target.matches && e.target.matches('.cl-row')) { e.preventDefault(); e.target.click(); }
   if (e.key == 'Escape' && S.modal) {
-    var from = S.modal == 'settings' || S.modal == 'about' ? q('.cl-bar [data-act="'+S.modal+'"]') : null;
+    var from = S.modal == 'settings' || S.modal == 'about' ? hdrBtn(S.modal) : null;
     var recPop = S.call && (S.modal == 'rec' || S.modal == 'recold');
     S.modal = null; S.clearing = null; stopPreview(); renderModal();
     if (recPop) { renderControls(); from = q('.cl-ctl [data-act="rec"]') || q('.cl-ctl [data-act="more"]'); }
@@ -2955,10 +2980,48 @@ function deepLink(){
 // For tests and debugging: the page state on the control's element.
 ME.CALLS = S;
 
-me.ready = function(){
-  q('.cl-gear').innerHTML = ic('gear');
-  q('.cl-home').innerHTML = ic('home');
-  q('.cl-help').innerHTML = ic('help');
+// The page is on the kit (app.ui, app:header): it starts once app.ui is in,
+// and on an older Newbound, whose app.ui lacks the kit, it says so instead.
+// The page's own styles stay, and Peers (where Newbound is updated) and All
+// apps are one click away.
+function tooOld(){
+  if (q('.cl-old')) return;
+  q('.cl').hidden = true;
+  var d = document.createElement('div');
+  d.className = 'cl-old';
+  d.setAttribute('role', 'alert');
+  d.innerHTML = '<h1>Calls</h1><p>This app needs a newer Newbound on this device. Update Newbound in Peers.</p>'
+    + '<p><a href="../peer/index.html">Open Peers</a> · <a href="../app/index.html">All apps</a></p>';
+  ME.appendChild(d);
+}
+// A Newbound so old that its app.ui never calls uiReady: say so after 8 s
+// rather than leave the page empty (and start anyway if it comes later).
+me.ready = function(){ setTimeout(function(){ if (!UI) tooOld(); }, 8000); };
+// app.ui calls this once the header is in and its alerts ask is decided
+// (kit v5), so the page draws under the finished header and nothing jumps.
+// Calls needs kit v5: the spot under the header, among others.
+me.uiReady = function(ui){
+  if (UI) return;
+  UI = ui;
+  if (!(ui.version >= 5)) { tooOld(); return; }
+  start(ui);
+};
+function start(ui){
+  var old = q('.cl-old'); if (old) old.remove();
+  q('.cl').hidden = false;
+  // the header: ⚙, ? (#about), and "Calls" in the path, the way back to the list
+  ME.addEventListener('nb-header-settings', function(){ toggleSettings(hdrBtn('settings')); });
+  ME.addEventListener('nb-header-title', function(){ if (S.sel) { S.sel = null; renderList(); renderMain(); } });
+  ME.addEventListener('click', function(e){
+    var h = e.target.closest && e.target.closest('.nb-hdr a[aria-label="Help"]');
+    if (!h) return;
+    e.preventDefault();
+    toggleAbout(h);
+  });
+  ui.route(function(a){ if (a.about && S.modal != 'about') toggleAbout(hdrBtn('about'), true); });
+  // after the connection bar's "Back online." (app:header) the page loads what it missed
+  document.addEventListener('nb-refresh', function(){ if (!busyNow()) loadPeers(); });
+  ui.phone.addEventListener('change', function(){ if (S.modal) renderModal(); });
   renderFoot();
   // ⌂ mounts NBSecure alongside this page: once it's there, offer the secure
   // address (it stays away after “Not now”) and show the buttons.

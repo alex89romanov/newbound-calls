@@ -33,7 +33,7 @@ An incoming call rings in every open Calls tab, and also on any other Newbound p
 - **Audio only** (video calls only): answer without your camera
 - **Decline**: the caller sees that you declined
 
-On a page outside Calls, the ringing banner also has a bell, which silences the ringing (you can still answer), and ✕, which stops the ringing in this browser without telling the caller. The call then appears as a missed call, with a **Call back** button.
+On a page outside Calls, the ringing banner also has a bell, which silences the ringing (you can still answer), and ✕, which stops the ringing in this browser without telling the caller. The call then appears as a missed call, with a **Call back** button: on a page with Newbound's header, a banner right under the header ("**Missed video call from marc-laptop** · 11:40", **Call back**, ✕); on other pages, a card.
 
 When you can't see Newbound (it's minimized or behind other windows), you get a system notification instead. Press **Turn on alerts** on the banner once to allow it.
 
@@ -167,7 +167,7 @@ Open a peer in Calls and use the **Can call me** switch. Turning it on adds them
 
 ### Settings
 
-⚙ at the top right opens **Calls settings** on the right side of the page. The list still works while it's open. ⚙ again, ✕ or Esc closes it.
+⚙ at the top right opens **Calls settings** on the right side of the page; on a phone it opens from the bottom. The list still works while it's open. ⚙ again, ✕ or Esc closes it.
 
 - **Save call chat with call history**: off by default.
 - **Ring sound**: on by default.
