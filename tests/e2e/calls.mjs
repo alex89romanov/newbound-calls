@@ -690,8 +690,9 @@ async function main() {
     await api(B, '/calls/rec_always', form); await api(B, '/calls/notes_always', form);
     const allowed = async () => (await api(B, '/calls/settings')).data;
     await tb.click('.nb-hdr-gear');
-    await until('two rows in Always allowed', () => tb.eval(`${ROOT}.querySelectorAll('.cl-always [data-act="unallow"]').length == 2`), 8000);
-    const list = await tb.eval(`${ROOT}.querySelector('.cl-always').innerText`);
+    // Calls settings is the kit's drawer, at the page's end (outside Calls' own element)
+    await until('two rows in Always allowed', () => tb.eval(`document.querySelectorAll('.nb-drawer .cl-always [data-act="unallow"]').length == 2`), 8000);
+    const list = await tb.eval(`document.querySelector('.nb-drawer .cl-always').innerText`);
     assert(/alex-desktop/.test(list) && /Records calls without asking you/.test(list) && /Takes AI notes without asking you/.test(list), 'who and what: ' + list);
     await sleep(300); await shot(tb, 'E30-b-settings'); await audit(tb, 'Settings with Always allowed');
     await tb.size(390, 800); await sleep(400);
@@ -703,10 +704,10 @@ async function main() {
     assert(await tb.eval(`document.activeElement && document.activeElement.dataset.act == 'unallow' && document.activeElement.dataset.kind == 'notes'`), 'focus moves to the next Remove');
     await tb.click('.cl-always [data-act="unallow"][data-kind="notes"]');
     await until('notes_always empty on B', async () => (await allowed()).notes_always.length == 0, 8000);
-    const empty = await tb.eval(`${ROOT}.querySelector('.cl-always').innerText`);
+    const empty = await tb.eval(`document.querySelector('.nb-drawer .cl-always').innerText`);
     assert(/^No one\./.test(empty), 'the empty list says so: ' + empty);
     assert(await tb.eval(`document.activeElement && document.activeElement.dataset.act == 'clear'`), 'focus goes to the next button down');
-    await tb.click('.cl-drawer [data-act="closemodal"]');
+    await tb.click('.nb-drawer .nb-drawer-h .nb-ib');
   });
 
   await test('E31 phone width: the call banner is one line when it fits, and keeps its button', async () => {
