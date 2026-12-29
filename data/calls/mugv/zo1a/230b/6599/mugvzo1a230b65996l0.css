@@ -7,8 +7,13 @@
 /* a person's colours (§X.7): each avatar's element sets --av/--avt to its --avatar-N pair */
 .cl { --av: var(--panel-3); --avt: var(--text-dim); }
 .cl { position: relative; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--ground); color: var(--text); overflow: hidden; }
-.cl [hidden] { display: none !important; }
+.cl [hidden], .cl[hidden] { display: none !important; }
 .cl .ico { width: 20px; height: 20px; flex: none; display: block; }
+/* on an older Newbound (no kit, kit v1 "Older peers"): one honest line, Peers and All apps */
+.cl-old { min-height: 100vh; padding: 24px; box-sizing: border-box; background: var(--ground); color: var(--text); font-family: var(--sans); }
+.cl-old h1 { margin: 0 0 8px; font-size: 20px; font-weight: 500; }
+.cl-old p { margin: 0 0 8px; max-width: 860px; font-size: 14px; line-height: 1.5; color: var(--text-dim); }
+.cl-old a { color: var(--accent); }
 /* the header is the shared app:header (DESIGN.md §X.2); the page sits in the kit's frame under it */
 .cl-hdr { flex: none; }
 .cl-cols { flex: 1; display: flex; min-height: 0; }

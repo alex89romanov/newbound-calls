@@ -79,6 +79,7 @@ RULES = [
     ("calls.calls", "handler", "nb-refresh (document)", ["CALLS-01"]),
     ("calls.calls", "handler", "change (ui.phone)", ["CALLS-27"]),
     ("calls.calls", "timer", "setTimeout 100 in renderHead", "internal: the header's path waits for app:header to load"),
+    ("calls.calls", "timer", "setTimeout 8000 in ready", "internal: on a Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s; tasks old-newbound, no-ui-ready"),
     ("calls.calls", "timer", "setTimeout 30 in whenHeader", "internal: the page shows once app:header is in, so nothing jumps under it (3 s at most)"),
     ("calls.calls", "kit_api", "ui.route", "internal: #about opens About Calls (the page's address, DESIGN.md §X.15)"),
     ("calls.calls", "link", "../peer/index.html", ["CALLS-01"]),

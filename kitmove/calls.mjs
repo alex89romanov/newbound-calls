@@ -258,6 +258,36 @@ export const tasks = [
     },
   },
 
+  // ---------------------------------------------------------------- an older Newbound
+  // The moved page on a device whose Newbound is older than the kit (kit v1
+  // "Older peers"): it must say so clearly, never stay empty. Faked in the page:
+  // app.ui's version is hidden (an app.ui before ui.version), or app.ui never
+  // calls uiReady (older still). Before the move the page doesn't use app.ui,
+  // so it simply works.
+  {
+    id: 'old-newbound', group: 'main', features: [],
+    title: 'On an older Newbound (no ui.version), Calls says it needs a newer one, with Peers and All apps',
+    run: async (t) => {
+      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'version',{configurable:true,get(){return undefined},set(){}});this.__kmui=v;}});})()`);
+      await t.open(PAGE, { settle: 2500 });
+      const old = await t.until(async () => (await t.has('heading', 'Calls')) ? ((await t.eval(`/needs a newer Newbound/.test(document.body.innerText)`)) ? 'message' : 'works') : null, 'the page draws', 15000);
+      t.ctx.note = old === 'message' ? 'says it needs a newer Newbound' : 'works (not on the kit)';
+      if (old === 'message') { await t.find('link', 'Open Peers'); await t.find('link', 'All apps'); }
+      await t.shot('old-newbound');
+    },
+  },
+  {
+    id: 'no-ui-ready', group: 'main', features: [],
+    title: 'If app.ui never calls uiReady, Calls says it needs a newer Newbound within 10 seconds, never an empty page',
+    run: async (t) => {
+      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'ready',{configurable:true,get(){return function(){}},set(){}});this.__kmui=v;}});})()`);
+      await t.open(PAGE, { settle: 1500 });
+      const st = await t.until(async () => (await t.eval(`/needs a newer Newbound/.test(document.body.innerText)`)) ? 'message' : ((await t.has('button', 'Settings')) ? 'works' : null), 'something on the page', 12000);
+      t.ctx.note = st;
+      await t.shot('no-ui-ready');
+    },
+  },
+
   // ---------------------------------------------------------------- two devices
   {
     id: 'peer-page', group: 'pair', features: ['CALLS-01', 'CALLS-02', 'CALLS-03', 'CALLS-25'],

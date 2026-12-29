@@ -2978,8 +2978,23 @@ ME.CALLS = S;
 
 // The page is on the kit (app.ui, app:header): it starts once app.ui is in,
 // and on an older Newbound, whose app.ui lacks the kit, it says so instead.
+// The page's own styles stay, and Peers (where Newbound is updated) and All
+// apps are one click away.
+function tooOld(){
+  if (q('.cl-old')) return;
+  q('.cl').hidden = true;
+  var d = document.createElement('div');
+  d.className = 'cl-old';
+  d.setAttribute('role', 'alert');
+  d.innerHTML = '<h1>Calls</h1><p>This app needs a newer Newbound on this device. Update Newbound in Peers.</p>'
+    + '<p><a href="../peer/index.html">Open Peers</a> · <a href="../app/index.html">All apps</a></p>';
+  ME.appendChild(d);
+}
+// A Newbound so old that its app.ui never calls uiReady: say so after 8 s
+// rather than leave the page empty (and start anyway if it comes later).
+me.ready = function(){ setTimeout(function(){ if (!UI) tooOld(); }, 8000); };
 me.uiReady = function(ui){
-  if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+  if (!(ui.version >= 4)) { tooOld(); return; }
   if (UI) return;
   UI = ui;
   // The page shows once its header is in, so nothing jumps down under it
@@ -2992,6 +3007,7 @@ me.uiReady = function(ui){
   })();
 };
 function start(ui){
+  var old = q('.cl-old'); if (old) old.remove();
   q('.cl').hidden = false;
   // the header: ⚙, ? (#about), and "Calls" in the path, the way back to the list
   ME.addEventListener('nb-header-settings', function(){ toggleSettings(hdrBtn('settings')); });

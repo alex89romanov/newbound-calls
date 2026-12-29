@@ -24,7 +24,7 @@ on:
         default: ""
 
 env:
-  HOST_REF: bc0ee1adf888450d54aafb6c4d2985fb28792394
+  HOST_REF: 79d7841ddaad42e8800081b1c3d1b0b7bb3940d6
   NEBULA_VERSION: v1.9.7
   CARGO_TERM_COLOR: always
 
