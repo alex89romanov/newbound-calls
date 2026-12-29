@@ -168,7 +168,7 @@ try {
   await ta.click('[data-act="clear"]'); await sleep(300);
   await capture(ta, '04b-clear-confirm');
   await ta.click('[data-act="clearno"]');
-  await ta.click('.cl-drawer [data-act="closemodal"]');
+  await ta.click('.nb-drawer .nb-drawer-h .nb-ib');
 
   await selectPeer(tb, A.id);
   await tb.click('[data-act="allow"]');

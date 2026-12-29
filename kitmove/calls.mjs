@@ -27,6 +27,7 @@ export const groups = {
   main: { A: P },
   // each of these changes the device, so it gets a device of its own
   settings: { A: P },
+  drawer: { A: P },
   clear: { A: P },
   // two devices that know each other (each an admin on the other, so each may call)
   pair: { A: P, B: P, pair: [['A', 'B']] },
@@ -169,6 +170,50 @@ export const tasks = [
       await home(t);
       await openSettings(t);
       t.expect((await t.state('switch', 'Ring sound')).checked === false, 'Ring sound came back on after a reload');
+    },
+  },
+  {
+    id: 'settings-kit-drawer', group: 'drawer', features: ['CALLS-22', 'CALLS-23', 'CALLS-91', 'CALLS-24'],
+    title: 'Calls settings is the kit\'s drawer, with every setting and word; the keyboard stays put; Escape and ⚙ close it',
+    run: async (t) => {
+      await t.beforeLoad(FAKE_MEDIA);
+      await home(t);
+      await openSettings(t);
+      const kit = await t.eval(`(()=>{const d=[...document.querySelectorAll('[role=dialog]')].find(e=>/^Calls settings/.test((e.querySelector('h2')||{}).textContent||'')); return d ? {kit: d.classList.contains('nb-drawer'), own: !!document.querySelector('.cl-drawer'), text: d.textContent} : null;})()`);
+      t.expect(kit && kit.kit && !kit.own, 'Calls settings isn\'t the kit\'s drawer: ' + JSON.stringify(kit && { kit: kit.kit, own: kit.own }));
+      for (const w of ['Save call chat with call history', 'Kept on this device only. Off: the chat disappears when the call ends.', 'Ring sound', 'Play a sound for incoming calls.',
+        'Microphone', 'Camera', 'Who can call me', 'Peers in your Calls group. Change it per peer with “Can call me”, or in Security.', 'Always allowed',
+        'No one. When someone asks to record a call or take AI notes, “Always allow” on their request adds them here.', 'Call history', 'Clear call history'])
+        t.expect(kit.text.includes(w), 'the drawer lost “' + w + '”');
+      await t.shot('drawer', { full: true });
+      // a switch that flips keeps the keyboard on it, and saves
+      await t.eval(`[...document.querySelectorAll('[role=switch]')].find(b=>__km.name(b)==='Ring sound').focus()`);
+      await t.press(' ');
+      await t.until(async () => (await t.http('A', '/calls/settings')).data.ring_sound === false, 'ring_sound saved as off');
+      t.expect(await t.eval(`__km.name(document.activeElement)==='Ring sound'`), 'the keyboard left Ring sound when it flipped');
+      await t.press(' ');
+      await t.until(async () => (await t.http('A', '/calls/settings')).data.ring_sound === true, 'ring_sound back on');
+      // the clear confirm opens inside it
+      await t.click('button', 'Clear call history');
+      await t.find('textbox', 'Type clear to confirm');
+      t.expect(await t.eval(`!!document.querySelector('.nb-drawer .cl-confirm')`), 'the confirm isn\'t in the drawer');
+      await t.shot('drawer-clear');
+      await t.click('button', 'Cancel');
+      // Escape closes it and puts the keyboard back on ⚙
+      await t.press('Escape');
+      await t.gone('dialog', 'Calls settings');
+      t.expect(await t.eval(`__km.name(document.activeElement)==='Settings'`), 'focus did not go back to Settings');
+      // ⚙ opens it, ⚙ again closes it
+      await t.click('button', 'Settings');
+      await t.find('dialog', 'Calls settings');
+      await t.click('button', 'Settings');
+      await t.gone('dialog', 'Calls settings');
+      // a phone: a sheet from the bottom
+      await t.viewport(390, 844, true);
+      await home(t);
+      await openSettings(t);
+      t.expect(await t.eval(`(()=>{const d=document.querySelector('.nb-drawer'); if(!d) return false; const r=d.getBoundingClientRect(); return d.classList.contains('nb-sheet') && Math.round(r.bottom)===innerHeight && r.width>=380;})()`), 'Calls settings isn\'t a sheet on a phone');
+      await t.shot('drawer-phone', { full: true });
     },
   },
   {
