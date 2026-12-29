@@ -2982,6 +2982,16 @@ me.uiReady = function(ui){
   if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
   if (UI) return;
   UI = ui;
+  // The page shows once its header is in, so nothing jumps down under it
+  // (app:header draws a moment after the page); after 3 s it shows anyway.
+  var t0 = Date.now();
+  (function whenHeader(){
+    var h = q('.cl-hdr');
+    if (!(h && h.api) && Date.now() - t0 < 3000) { setTimeout(whenHeader, 30); return; }
+    start(ui);
+  })();
+};
+function start(ui){
   q('.cl').hidden = false;
   // the header: ⚙, ? (#about), and "Calls" in the path, the way back to the list
   ME.addEventListener('nb-header-settings', function(){ toggleSettings(hdrBtn('settings')); });

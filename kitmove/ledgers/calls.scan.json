@@ -318,7 +318,7 @@
     2047,
     2066,
     2084,
-    2833
+    2834
    ]
   },
   "calls.calls command calls.signal(dynamic)": {
@@ -376,9 +376,9 @@
     1947,
     1983,
     1995,
-    2689,
-    2754,
-    2765
+    2690,
+    2755,
+    2766
    ]
   },
   "calls.calls command calls.room(dynamic)": {
@@ -406,7 +406,7 @@
    "count": 2,
    "lines": [
     1518,
-    2751
+    2752
    ]
   },
   "calls.calls command calls.leave(dynamic)": {
@@ -562,7 +562,7 @@
    "kind": "command",
    "key": "calls.active",
    "where": "calls.calls",
-   "line": 2771,
+   "line": 2772,
    "file": "js",
    "near": "poll",
    "lib": "calls",
@@ -581,7 +581,7 @@
    "kind": "command",
    "key": "calls.set_allow",
    "where": "calls.calls",
-   "line": 2801,
+   "line": 2802,
    "file": "js",
    "near": "busyNow",
    "lib": "calls",
@@ -603,7 +603,7 @@
    "kind": "command",
    "key": "calls.clear_history",
    "where": "calls.calls",
-   "line": 2823,
+   "line": 2824,
    "file": "js",
    "near": "busyNow",
    "lib": "calls",
@@ -622,7 +622,7 @@
    "kind": "command",
    "key": "calls.rec_delete",
    "where": "calls.calls",
-   "line": 2859,
+   "line": 2860,
    "file": "js",
    "near": "busyNow",
    "lib": "calls",
@@ -643,7 +643,7 @@
    "kind": "command",
    "key": "calls.set_setting",
    "where": "calls.calls",
-   "line": 2894,
+   "line": 2895,
    "file": "js",
    "near": "set",
    "lib": "calls",
@@ -665,7 +665,7 @@
    "kind": "command",
    "key": "calls.about",
    "where": "calls.calls",
-   "line": 3005,
+   "line": 3016,
    "file": "js",
    "near": "wait",
    "lib": "calls",
@@ -724,7 +724,7 @@
    "kind": "dynamic_call",
    "key": "json(); }).then(function(x){ takeHandoff(h || x); });\n    });\n  }).catch(function(){ takeHandoff(h); });\n}\nif (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ...)",
    "where": "calls.calls",
-   "line": 2705,
+   "line": 2706,
    "file": "js",
    "near": "checkHandoff",
    "via": "json",
@@ -734,7 +734,7 @@
    "kind": "dynamic_call",
    "key": "json(); })\n    .then(function(j){ if (j && PEER_ID.test(j.msg || '')) { S.me = j.msg; if (S.call) renderCall(); } }).catch(function(){});\n  subscribe();\n  setInterval(function(){ if (!busyNow()) loadPeers(); }, ...)",
    "where": "calls.calls",
-   "line": 3009,
+   "line": 3020,
    "file": "js",
    "near": "wait",
    "via": "json",
@@ -751,7 +751,7 @@
    "count": 2,
    "lines": [
     220,
-    2468
+    2469
    ]
   },
   "calls.calls command app.libs()": {
@@ -840,7 +840,7 @@
    "kind": "link",
    "key": "../app/asset/calls/calls.svg",
    "where": "calls.calls",
-   "line": 2634,
+   "line": 2635,
    "file": "js",
    "near": "ringNotify",
    "shared": false
@@ -849,7 +849,7 @@
    "kind": "command",
    "key": "calls.leave",
    "where": "calls.calls",
-   "line": 2950,
+   "line": 2951,
    "file": "js",
    "near": "set",
    "lib": "calls",
@@ -873,7 +873,7 @@
    "kind": "command",
    "key": "calls.hangup",
    "where": "calls.calls",
-   "line": 2951,
+   "line": 2952,
    "file": "js",
    "near": "set",
    "lib": "calls",
@@ -897,7 +897,7 @@
    "kind": "command",
    "key": "app.deviceid",
    "where": "calls.calls",
-   "line": 3009,
+   "line": 3020,
    "file": "js",
    "near": "wait",
    "lib": "app",
@@ -930,8 +930,8 @@
    "count": 3,
    "lines": [
     12,
-    2794,
-    3001
+    2795,
+    3012
    ]
   },
   "calls.calls handler pagehide (window)": {
@@ -947,7 +947,7 @@
    "count": 2,
    "lines": [
     35,
-    2947
+    2948
    ]
   },
   "calls.calls handler icegatheringstatechange (pc)": {
@@ -965,7 +965,7 @@
    "kind": "handler",
    "key": "pointerdown (document)",
    "where": "calls.calls",
-   "line": 2588,
+   "line": 2589,
    "file": "js",
    "near": "ringSound",
    "event": "pointerdown",
@@ -976,7 +976,7 @@
    "kind": "handler",
    "key": "keydown (document)",
    "where": "calls.calls",
-   "line": 2588,
+   "line": 2589,
    "file": "js",
    "near": "ringSound",
    "event": "keydown",
@@ -987,7 +987,7 @@
    "kind": "handler",
    "key": "statechange (w)",
    "where": "calls.calls",
-   "line": 2676,
+   "line": 2677,
    "file": "js",
    "near": "registerWorker",
    "event": "statechange",
@@ -998,7 +998,7 @@
    "kind": "handler",
    "key": "message (navigator.serviceWorker)",
    "where": "calls.calls",
-   "line": 2709,
+   "line": 2710,
    "file": "js",
    "near": "checkHandoff",
    "event": "message",
@@ -1009,7 +1009,7 @@
    "kind": "handler",
    "key": "storage (window)",
    "where": "calls.calls",
-   "line": 2715,
+   "line": 2716,
    "file": "js",
    "near": "checkHandoff",
    "event": "storage",
@@ -1020,7 +1020,7 @@
    "kind": "handler",
    "key": "resize (window)",
    "where": "calls.calls",
-   "line": 2913,
+   "line": 2914,
    "file": "js",
    "near": "set",
    "event": "resize",
@@ -1031,9 +1031,9 @@
    "kind": "handler",
    "key": "nb-header-settings (ME)",
    "where": "calls.calls",
-   "line": 2986,
+   "line": 2997,
    "file": "js",
-   "near": "uiReady",
+   "near": "start",
    "event": "nb-header-settings",
    "target": "(ME)",
    "shared": false
@@ -1042,9 +1042,9 @@
    "kind": "handler",
    "key": "nb-header-title (ME)",
    "where": "calls.calls",
-   "line": 2987,
+   "line": 2998,
    "file": "js",
-   "near": "uiReady",
+   "near": "start",
    "event": "nb-header-title",
    "target": "(ME)",
    "shared": false
@@ -1053,9 +1053,9 @@
    "kind": "handler",
    "key": "click (ME)",
    "where": "calls.calls",
-   "line": 2988,
+   "line": 2999,
    "file": "js",
-   "near": "uiReady",
+   "near": "start",
    "event": "click",
    "target": "(ME)",
    "shared": false
@@ -1064,9 +1064,9 @@
    "kind": "handler",
    "key": "nb-refresh (document)",
    "where": "calls.calls",
-   "line": 2996,
+   "line": 3007,
    "file": "js",
-   "near": "uiReady",
+   "near": "start",
    "event": "nb-refresh",
    "target": "(document)",
    "shared": false
@@ -1075,9 +1075,9 @@
    "kind": "handler",
    "key": "change (ui.phone)",
    "where": "calls.calls",
-   "line": 2997,
+   "line": 3008,
    "file": "js",
-   "near": "uiReady",
+   "near": "start",
    "event": "change",
    "target": "(ui.phone)",
    "shared": false
@@ -1097,7 +1097,7 @@
    "kind": "handler",
    "key": "click (.onclick)",
    "where": "calls.calls",
-   "line": 2639,
+   "line": 2640,
    "file": "js",
    "near": "ringNotify",
    "event": "click",
@@ -1118,7 +1118,7 @@
    "kind": "storage_event",
    "key": "storage event calls.taken.",
    "where": "calls.calls",
-   "line": 2718,
+   "line": 2719,
    "file": "js",
    "near": "checkHandoff",
    "shared": false
@@ -1127,7 +1127,7 @@
    "kind": "storage_event",
    "key": "storage event calls.mute.",
    "where": "calls.calls",
-   "line": 2719,
+   "line": 2720,
    "file": "js",
    "near": "checkHandoff",
    "shared": false
@@ -1136,7 +1136,7 @@
    "kind": "storage_event",
    "key": "storage event calls.ignore.",
    "where": "calls.calls",
-   "line": 2719,
+   "line": 2720,
    "file": "js",
    "near": "checkHandoff",
    "shared": false
@@ -1145,7 +1145,7 @@
    "kind": "shortcut",
    "key": "shift+Tab",
    "where": "calls.calls",
-   "line": 2899,
+   "line": 2900,
    "file": "js",
    "near": "set",
    "keyname": "Tab",
@@ -1155,31 +1155,31 @@
    "kind": "shortcut",
    "key": "Enter",
    "where": "calls.calls",
-   "line": 2912,
+   "line": 2913,
    "file": "js",
    "near": "set",
    "keyname": "Enter",
    "shared": false,
    "count": 2,
    "lines": [
-    2912,
-    2927
+    2913,
+    2928
    ]
   },
   "calls.calls shortcut Escape": {
    "kind": "shortcut",
    "key": "Escape",
    "where": "calls.calls",
-   "line": 2928,
+   "line": 2929,
    "file": "js",
    "near": "set",
    "keyname": "Escape",
    "shared": false,
    "count": 3,
    "lines": [
-    2928,
-    2935,
-    2936
+    2929,
+    2936,
+    2937
    ]
   },
   "calls.calls timer setTimeout 100 in renderHead": {
@@ -1486,7 +1486,7 @@
    "kind": "timer",
    "key": "setInterval 1000 in renderTop",
    "where": "calls.calls",
-   "line": 2260,
+   "line": 2261,
    "file": "js",
    "near": "renderTop",
    "delay": "1000",
@@ -1496,7 +1496,7 @@
    "kind": "timer",
    "key": "requestAnimationFrame  in tick",
    "where": "calls.calls",
-   "line": 2530,
+   "line": 2531,
    "file": "js",
    "near": "tick",
    "delay": "",
@@ -1506,7 +1506,7 @@
    "kind": "timer",
    "key": "setInterval 2600 in ringPlay",
    "where": "calls.calls",
-   "line": 2624,
+   "line": 2625,
    "file": "js",
    "near": "ringPlay",
    "delay": "2600",
@@ -1516,7 +1516,7 @@
    "kind": "timer",
    "key": "setTimeout 500 in subscribe",
    "where": "calls.calls",
-   "line": 2735,
+   "line": 2736,
    "file": "js",
    "near": "subscribe",
    "delay": "500",
@@ -1526,17 +1526,27 @@
    "kind": "timer",
    "key": "setTimeout 100 in wait",
    "where": "calls.calls",
-   "line": 2971,
+   "line": 2972,
    "file": "js",
    "near": "wait",
    "delay": "100",
+   "shared": false
+  },
+  "calls.calls timer setTimeout 30 in whenHeader": {
+   "kind": "timer",
+   "key": "setTimeout 30 in whenHeader",
+   "where": "calls.calls",
+   "line": 2990,
+   "file": "js",
+   "near": "whenHeader",
+   "delay": "30",
    "shared": false
   },
   "calls.calls timer setTimeout 300 in wait": {
    "kind": "timer",
    "key": "setTimeout 300 in wait",
    "where": "calls.calls",
-   "line": 3001,
+   "line": 3012,
    "file": "js",
    "near": "wait",
    "delay": "300",
@@ -1546,7 +1556,7 @@
    "kind": "timer",
    "key": "setInterval 20000 in wait",
    "where": "calls.calls",
-   "line": 3012,
+   "line": 3023,
    "file": "js",
    "near": "wait",
    "delay": "20000",
@@ -1556,7 +1566,7 @@
    "kind": "timer",
    "key": "setInterval 3000 in wait",
    "where": "calls.calls",
-   "line": 3013,
+   "line": 3024,
    "file": "js",
    "near": "wait",
    "delay": "3000",
@@ -1566,7 +1576,7 @@
    "kind": "timer",
    "key": "setInterval 5000 in wait",
    "where": "calls.calls",
-   "line": 3014,
+   "line": 3025,
    "file": "js",
    "near": "wait",
    "delay": "5000",
@@ -1606,7 +1616,7 @@
    "kind": "storage",
    "key": "localStorage calls.handoff",
    "where": "calls.calls",
-   "line": 2700,
+   "line": 2701,
    "file": "js",
    "near": "checkHandoff",
    "op": "removeItem",
@@ -1616,23 +1626,23 @@
    "kind": "route",
    "key": "#hash",
    "where": "calls.calls",
-   "line": 2439,
+   "line": 2440,
    "file": "js",
    "near": "renderModal",
    "shared": false,
    "count": 2,
    "lines": [
-    2439,
-    2957
+    2440,
+    2958
    ]
   },
   "calls.calls kit_api ui.route": {
    "kind": "kit_api",
    "key": "ui.route",
    "where": "calls.calls",
-   "line": 2994,
+   "line": 3005,
    "file": "js",
-   "near": "uiReady",
+   "near": "start",
    "shared": false
   },
   "calls.calls element a “Peers”": {

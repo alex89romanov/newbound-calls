@@ -702,8 +702,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "calls/tests/peers.rs::p14_to_p19_group_calls",
-     "tests/e2e/groups.mjs › G01 (by hand)"
+     "tests/e2e/groups.mjs › G01 (by hand)",
+     "calls/tests/peers.rs::p14_to_p19_group_calls"
     ],
     "note": "G01, P14"
    },
@@ -846,8 +846,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "calls/tests/peers.rs::p14_to_p19_group_calls",
-     "tests/e2e/groups.mjs › G04 (by hand)"
+     "tests/e2e/groups.mjs › G04 (by hand)",
+     "calls/tests/peers.rs::p14_to_p19_group_calls"
     ],
     "note": "G04, P18, P19"
    },
@@ -1317,8 +1317,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "calls/tests/smoke.rs::s01_loads_and_answers",
-     "tests/e2e/notes.mjs › A01 (by hand)"
+     "tests/e2e/notes.mjs › A01 (by hand)",
+     "calls/tests/smoke.rs::s01_loads_and_answers"
     ],
     "note": "A01, S01"
    },
@@ -1444,8 +1444,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "calls/tests/smoke.rs::s02_settings_default_and_change",
-     "tests/e2e/notes.mjs › A06 (by hand)"
+     "tests/e2e/notes.mjs › A06 (by hand)",
+     "calls/tests/smoke.rs::s02_settings_default_and_change"
     ],
     "note": "A06, S02"
    },
@@ -1636,8 +1636,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "calls/tests/smoke.rs::s01_loads_and_answers",
-     "tests/e2e/rec.mjs › R01 (by hand)"
+     "tests/e2e/rec.mjs › R01 (by hand)",
+     "calls/tests/smoke.rs::s01_loads_and_answers"
     ],
     "note": "R01, S01"
    },
@@ -1717,8 +1717,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "calls/tests/smoke.rs::s10_recordings_backend",
-     "tests/e2e/rec.mjs › R03 (by hand)"
+     "tests/e2e/rec.mjs › R03 (by hand)",
+     "calls/tests/smoke.rs::s10_recordings_backend"
     ],
     "note": "R03, S10"
    },
@@ -1847,8 +1847,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "calls/tests/smoke.rs::s10_recordings_backend",
-     "tests/e2e/rec.mjs › R11 (by hand)"
+     "tests/e2e/rec.mjs › R11 (by hand)",
+     "calls/tests/smoke.rs::s10_recordings_backend"
     ],
     "note": "R11, S10"
    },
@@ -2366,7 +2366,8 @@
    "CALLS-27"
   ],
   "calls.calls timer setTimeout 100 in renderHead": "internal: the header's path waits for app:header to load",
-  "calls.calls kit_api ui.route": "internal: #about opens About Calls (the page's address, DESIGN.md §X.15)"
+  "calls.calls kit_api ui.route": "internal: #about opens About Calls (the page's address, DESIGN.md §X.15)",
+  "calls.calls timer setTimeout 30 in whenHeader": "internal: the page shows once app:header is in, so nothing jumps under it (3 s at most)"
  },
  "contracts": [
   {
