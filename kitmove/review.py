@@ -78,9 +78,9 @@ RULES = [
     ("calls.calls", "handler", "click (ME)", "internal: the header's ? opens About Calls (#about) instead of following its link; task about"),
     ("calls.calls", "handler", "nb-refresh (document)", ["CALLS-01"]),
     ("calls.calls", "handler", "change (ui.phone)", ["CALLS-27"]),
-    ("calls.calls", "timer", "setTimeout 100 in renderHead", "internal: the header's path waits for app:header to load"),
+    ("calls.calls", "handler", "nb-header-ready (document)", "internal: if app:header came after app.ui's 3 s, the header's path follows when it's in (kit v5)"),
+    ("calls.ring", "handler", "nb-slot (document)", ["CALLS-12"]),
     ("calls.calls", "timer", "setTimeout 8000 in ready", "internal: on a Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s; tasks old-newbound, no-ui-ready"),
-    ("calls.calls", "timer", "setTimeout 30 in whenHeader", "internal: the page shows once app:header is in, so nothing jumps under it (3 s at most)"),
     ("calls.calls", "kit_api", "ui.route", "internal: #about opens About Calls (the page's address, DESIGN.md §X.15)"),
     ("calls.calls", "link", "../peer/index.html", ["CALLS-01"]),
     # Calls' own header before the move: on the kit these are app:header's (⌂, ⚙, ?), which the scan doesn't follow

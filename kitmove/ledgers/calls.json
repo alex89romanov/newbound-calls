@@ -266,13 +266,15 @@
     "status": "tested",
     "refs": [
      "tests/e2e/calls.mjs › E21 (by hand)",
-     "browser: calls.mjs › ring-other-page"
+     "browser: calls.mjs › ring-other-page",
+     "browser: calls.mjs › missed-other-page"
     ],
     "note": "E21"
    },
    "code": [
     "calls.calls storage_event storage event calls.ignore.",
     "calls.ring dynamic_call invokeCommand('calls', 'calls', name)",
+    "calls.ring handler nb-slot (document)",
     "calls.ring link ../calls/index.html",
     "calls.ring storage localStorage calls.",
     "calls.ring storage_event storage event calls.ignore.",
@@ -2368,7 +2370,11 @@
   "calls.calls timer setTimeout 100 in renderHead": "internal: the header's path waits for app:header to load",
   "calls.calls kit_api ui.route": "internal: #about opens About Calls (the page's address, DESIGN.md §X.15)",
   "calls.calls timer setTimeout 30 in whenHeader": "internal: the page shows once app:header is in, so nothing jumps under it (3 s at most)",
-  "calls.calls timer setTimeout 8000 in ready": "internal: on a Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s; tasks old-newbound, no-ui-ready"
+  "calls.calls timer setTimeout 8000 in ready": "internal: on a Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s; tasks old-newbound, no-ui-ready",
+  "calls.calls handler nb-header-ready (document)": "internal: if app:header came after app.ui's 3 s, the header's path follows when it's in (kit v5)",
+  "calls.ring handler nb-slot (document)": [
+   "CALLS-12"
+  ]
  },
  "contracts": [
   {

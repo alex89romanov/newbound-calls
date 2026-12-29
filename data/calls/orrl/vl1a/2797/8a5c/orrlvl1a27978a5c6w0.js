@@ -3,8 +3,9 @@ var ME = $('#'+me.UUID)[0];
 // calls.ring: mounted by the plugin registry on the ⌂ home control, so it is
 // on (almost) every Newbound page. It rings for incoming calls there: a
 // banner with Answer / Audio only / Decline, mute and "stop ringing here", a
-// missed-call card, and a system notification when Newbound is in the
-// background. Answering hands the call to the Calls page, which owns the
+// missed call (a banner in the spot under the header, DESIGN.md §X.12, on a
+// page with the kit's header; a card elsewhere), and a system notification
+// when Newbound is in the background. Answering hands the call to the Calls page, which owns the
 // media; Calls' own page rings by itself, so this stays out of it.
 (function(){
 if (window.__nbCallsRing) return;                       // one per page, however many ⌂
@@ -37,6 +38,7 @@ var ACTED = null;           // 'answered' (here) | 'declined' (here) | 'taken' (
 var DEAD = false;           // not allowed to use Calls (not an admin, logged out): stay quiet
 var SOUND_ON = true;        // Calls' "Ring sound" setting
 var BOX = null, RING = null, TIMER = null, NOTE_T = null, LOCKREL = null, LOCKABORT = null, WAKE = null;
+var TOP = null;             // the missed call's banner in the spot under the header: {id, b}
 
 // Newbound's Alerts (window.NBAlerts, mounted by ⌂ on a Newbound that has
 // them): its "Incoming calls" switch, volume, permission ask and sound check.
@@ -116,7 +118,7 @@ function render(enter){
     else if (SOUND_ON && !m && silentBrowser()) h += '<div class="cr-foot">'+ic('info')+'<span>This page can’t play sound until you click it.</span></div>';
     h += '</div>';
   }
-  else if (MISSED && store('seen.'+MISSED.id) != '1') {
+  else if (missedShown() && !spot()) {
     h = '<div class="cr cr-missed'+(enter ? ' cr-enter' : '')+'" role="status">'
       + '<div class="cr-top"><div class="cr-ava"'+avBg(MISSED.peer)+'><span>'+esc(initial(MISSED.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(MISSED.name)+'</div>'
       + '<div class="cr-what">'+ic('missed')+'Missed '+(MISSED.kind == 'video' ? 'video' : 'audio')+' call · '+clock(MISSED.at)+'</div></div>'
@@ -127,8 +129,43 @@ function render(enter){
     h = '<div class="cr cr-note'+(enter ? ' cr-enter' : '')+'" role="status"><div class="cr-top cr-only"><div class="cr-ava"><span>'+esc(initial(NOTE.name))+'</span></div><div class="cr-text"><div class="cr-who">'+esc(NOTE.name)+'</div><div class="cr-what">'+esc(NOTE.text)+'</div></div></div></div>';
   }
   flashTitle();
+  topBanner();
   if (!h && !BOX) return;
   box().innerHTML = h;
+}
+
+// The missed call, on a page with the kit's header (kit v5): a banner in the
+// spot under it (DESIGN.md §X.12, v1.15): "Missed video call from eyevea ·
+// 11:40", Call back, ✕. One banner shows there at a time, the newest; when
+// this one goes, the one it replaced (the alerts ask) comes back. On any other
+// page it stays the card above. It shows while a call rings here too: the
+// ring is a card of its own.
+function missedShown(){ return !!MISSED && store('seen.'+MISSED.id) != '1'; }
+function spot(){
+  var u = document.body && document.body.ui;
+  return u && u.topBanner && u.slot && u.slot.el && u.slot.el() ? u : null;
+}
+function topBanner(){
+  var u = spot();
+  if (TOP && (!missedShown() || !u || TOP.id != MISSED.id)) { var t = TOP; TOP = null; t.b.close(); }
+  if (!u || !missedShown() || TOP) return;
+  var m = MISSED;
+  TOP = { id: m.id, b: u.topBanner({
+    title: 'Missed '+(m.kind == 'video' ? 'video' : 'audio')+' call from '+m.name,
+    text: clock(m.at),
+    actions: [{ label: 'Call back', kind: 'secondary', onClick: function(){ callBack(); } }],
+    dismiss: true,
+    onDismiss: function(){ if (TOP && TOP.id == m.id) TOP = null; dismissMissed(); }
+  }) };
+  TOP.b.el.classList.add('cr-top-missed');
+}
+// app:header mounts the spot a moment after the page: a card already up moves there.
+document.addEventListener('nb-slot', function(){ if (missedShown()) render(); });
+function dismissMissed(){ if (!MISSED) return; store('seen.'+MISSED.id, '1'); MISSED = null; render(); }
+function callBack(){
+  if (!MISSED) return;
+  var m = MISSED; store('seen.'+m.id, '1'); MISSED = null; render();
+  window.open('../calls/index.html#call='+encodeURIComponent(m.peer)+'&kind='+m.kind, '_blank');
 }
 
 // The tab title flashes while it rings, so a background tab is easy to find.
@@ -350,7 +387,7 @@ function sweep(live){
   } catch (e) {}
 }
 function schedule(){ clearTimeout(TIMER); if (!DEAD) TIMER = setTimeout(check, CUR ? BUSY_MS : IDLE_MS); }
-function stop(){ DEAD = true; clearTimeout(TIMER); soundStop(); if (BOX) BOX.innerHTML = ''; flashTitle(); }
+function stop(){ DEAD = true; clearTimeout(TIMER); soundStop(); if (BOX) BOX.innerHTML = ''; if (TOP) { var t = TOP; TOP = null; t.b.close(); } flashTitle(); }
 function subscribe(tries){
   if (DEAD) return;
   if (typeof SOCK == 'undefined' || !SOCK || SOCK.readyState != 1) { if ((tries || 0) < 40) setTimeout(function(){ subscribe((tries || 0) + 1); }, 500); return; }
@@ -380,11 +417,8 @@ $(document).on('click', '.cr-root [data-cr]', function(e){
   else if (act == 'decline') decline();
   else if (act == 'mute' && CUR) { store('mute.'+CUR.id, muted(CUR.id) ? null : '1'); if (canSound()) soundStart(); else soundStop(); render(); }
   else if (act == 'ignore' && CUR) { store('ignore.'+CUR.id, '1'); quiet(); }
-  else if (act == 'dismiss' && MISSED) { store('seen.'+MISSED.id, '1'); MISSED = null; render(); }
-  else if (act == 'callback' && MISSED) {
-    var m = MISSED; store('seen.'+m.id, '1'); MISSED = null; render();
-    window.open('../calls/index.html#call='+encodeURIComponent(m.peer)+'&kind='+m.kind, '_blank');
-  }
+  else if (act == 'dismiss') dismissMissed();
+  else if (act == 'callback') callBack();
   else if (act == 'alerts' && NA() && NA().ask) NA().ask(function(){ if (Notification.permission == 'granted') registerWorker(); render(); });
   else if (act == 'alerts' && 'Notification' in window) Notification.requestPermission().then(function(p){ if (p == 'granted') registerWorker(); render(); });
 });

@@ -180,13 +180,17 @@ function stateText(p, chk){
 }
 
 // The header's path (app:header, §X.2): "Calls", or "Calls ▸ marc-laptop" with
-// "Calls" the way back (nb-header-title). The header may still be loading: then
-// the path waits for it.
+// "Calls" the way back (nb-header-title). The page starts once the header is in
+// (app.ui, kit v5); if the header was slower than app.ui's 3 s, the path
+// follows when it comes (nb-header-ready).
 var HEAD = { want: null, at: null };
 function renderHead(p){
   HEAD.want = p ? p.name : '';
   var h = q('.cl-hdr');
-  if (!h || !h.api || !h.api.setPath) { if (!HEAD.wait) HEAD.wait = setTimeout(function(){ HEAD.wait = null; var x = S.sel ? peerById(S.sel) : null; renderHead(x); }, 100); return; }
+  if (!h || !h.api || !h.api.setPath) {
+    if (!HEAD.wait) { HEAD.wait = true; document.addEventListener('nb-header-ready', function(){ HEAD.wait = false; renderHead(S.sel ? peerById(S.sel) : null); }, { once: true }); }
+    return;
+  }
   if (HEAD.at === HEAD.want) return;
   HEAD.at = HEAD.want;
   h.api.setPath(HEAD.want ? [{ label: HEAD.want }] : []);
@@ -2993,18 +2997,14 @@ function tooOld(){
 // A Newbound so old that its app.ui never calls uiReady: say so after 8 s
 // rather than leave the page empty (and start anyway if it comes later).
 me.ready = function(){ setTimeout(function(){ if (!UI) tooOld(); }, 8000); };
+// app.ui calls this once the header is in and its alerts ask is decided
+// (kit v5), so the page draws under the finished header and nothing jumps.
+// Calls needs kit v5: the spot under the header, among others.
 me.uiReady = function(ui){
-  if (!(ui.version >= 4)) { tooOld(); return; }
   if (UI) return;
   UI = ui;
-  // The page shows once its header is in, so nothing jumps down under it
-  // (app:header draws a moment after the page); after 3 s it shows anyway.
-  var t0 = Date.now();
-  (function whenHeader(){
-    var h = q('.cl-hdr');
-    if (!(h && h.api) && Date.now() - t0 < 3000) { setTimeout(whenHeader, 30); return; }
-    start(ui);
-  })();
+  if (!(ui.version >= 5)) { tooOld(); return; }
+  start(ui);
 };
 function start(ui){
   var old = q('.cl-old'); if (old) old.remove();

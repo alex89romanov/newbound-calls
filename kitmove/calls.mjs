@@ -33,6 +33,7 @@ export const groups = {
   ring: { A: P, B: P, pair: [['A', 'B']] },
   answer: { A: P, B: P, pair: [['A', 'B']] },
   banner: { A: P, B: P, pair: [['A', 'B']] },
+  missed: { A: P, B: P, pair: [['A', 'B']] },
   // reachable from another device's address (not localhost, not HTTPS)
   lan: { A: { ...P, config: { http_address: '0.0.0.0' } } },
   ...themeRules,
@@ -107,6 +108,12 @@ async function callFrom(t, kind = 'audio') {
   return { b, aName: a.name };
 }
 const history = async (t, on, peer) => (await t.http(on, '/calls/history?peer=' + peer)).data || [];
+// What the page shows: its message for an older Newbound, or its own first
+// view (a device with no peers: "No peers yet"; with peers: "Pick a peer").
+// The header alone (its ⚙, its title) doesn't count: it draws by itself.
+const pageState = (t) => async () => (await t.eval(`/needs a newer Newbound/.test(document.body.innerText)`)) ? 'message'
+  : ((await t.eval(`/No peers yet|Pick a peer/.test(document.body.innerText)`)) ? 'works' : null);
+const onKit = (t) => t.eval(`!!document.querySelector('[data-control^="app:header"]')`);
 
 export const tasks = [
   // ---------------------------------------------------------------- one device
@@ -266,12 +273,13 @@ export const tasks = [
   // so it simply works.
   {
     id: 'old-newbound', group: 'main', features: [],
-    title: 'On an older Newbound (no ui.version), Calls says it needs a newer one, with Peers and All apps',
+    title: 'On an older Newbound (kit v4, before the spot under the header), Calls says it needs a newer one, with Peers and All apps',
     run: async (t) => {
-      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'version',{configurable:true,get(){return undefined},set(){}});this.__kmui=v;}});})()`);
-      await t.open(PAGE, { settle: 2500 });
-      const old = await t.until(async () => (await t.has('heading', 'Calls')) ? ((await t.eval(`/needs a newer Newbound/.test(document.body.innerText)`)) ? 'message' : 'works') : null, 'the page draws', 15000);
+      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'version',{configurable:true,get(){return 4},set(){}});this.__kmui=v;}});})()`);
+      await t.open(PAGE, { settle: 1500 });
+      const old = await t.until(pageState(t), 'the page draws', 15000);
       t.ctx.note = old === 'message' ? 'says it needs a newer Newbound' : 'works (not on the kit)';
+      t.expect(old === 'message' || !(await onKit(t)), 'the page is on the kit, yet it started on an older Newbound');
       if (old === 'message') { await t.find('link', 'Open Peers'); await t.find('link', 'All apps'); }
       await t.shot('old-newbound');
     },
@@ -282,8 +290,9 @@ export const tasks = [
     run: async (t) => {
       await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'ready',{configurable:true,get(){return function(){}},set(){}});this.__kmui=v;}});})()`);
       await t.open(PAGE, { settle: 1500 });
-      const st = await t.until(async () => (await t.eval(`/needs a newer Newbound/.test(document.body.innerText)`)) ? 'message' : ((await t.has('button', 'Settings')) ? 'works' : null), 'something on the page', 12000);
+      const st = await t.until(pageState(t), 'something on the page', 12000);
       t.ctx.note = st;
+      t.expect(st === 'message' || !(await onKit(t)), 'the page is on the kit, yet it started without uiReady');
       await t.shot('no-ui-ready');
     },
   },
@@ -398,6 +407,39 @@ export const tasks = [
       await t.gone('button', 'Answer', { timeout: 10000 });
       await b.find('button', 'Close', { timeout: 15000 });
       await t.shot('after-decline');
+    },
+  },
+
+  {
+    id: 'missed-other-page', group: 'missed', features: ['CALLS-12'],
+    title: 'B gives up ringing: on another page with the kit\'s header A gets "Missed audio call from B · time" in the spot under it, with Call back and ✕; ✕ brings back what it replaced',
+    run: async (t) => {
+      await t.open('/app/index.html', { settle: 1500 });
+      const spot = () => t.eval(`(function(){var s=document.querySelector('.nb-slot'); if(!s||s.hidden) return ''; var b=Array.from(s.children).find(function(e){return !e.hidden}); return b ? b.textContent + ' | ' + Array.from(b.querySelectorAll('button')).map(function(x){return x.getAttribute('aria-label')||x.textContent}).join(',') : ''})()`);
+      const card = () => t.eval(`(function(){var e=document.querySelector('.cr-root .cr'); return e ? e.textContent : ''})()`);
+      const ask = await spot();             // the alerts ask, when this browser can be asked
+      const bpeer = await other(t);
+      const { b } = await callFrom(t, 'audio');
+      await t.find('button', 'Answer', { timeout: 25000 });
+      await b.click('button', 'Cancel the call');
+      const where = await t.until(async () => /Missed audio call from/.test(await spot()) ? 'spot' : (/Missed audio call/.test(await card()) ? 'card' : null), 'the missed call', 20000);
+      t.ctx.note = where === 'spot' ? 'in the spot under the header' : 'a floating card';
+      await t.find('button', 'Call back');
+      await t.shot('missed');
+      if (where === 'spot') {
+        const sp = await spot();
+        t.expect(new RegExp('^Missed audio call from ' + bpeer.name + ' · \\d\\d:\\d\\d').test(sp), 'the banner says ' + sp);
+        t.expect(/Call back,Dismiss$/.test(sp), 'Call back and ✕: ' + sp);
+        t.expect(!(await card()), 'a floating card too: ' + await card());
+        await t.click('button', 'Dismiss');
+        await t.until(async () => !/Missed/.test(await spot()), 'the banner goes', 5000);
+        t.expect((await spot()) === ask, 'what it replaced is back: "' + await spot() + '", was "' + ask + '"');
+      } else {
+        await t.click('button', 'Dismiss');
+        await t.until(async () => !(await card()), 'the card goes', 5000);
+      }
+      await t.shot('dismissed');
+      t.expect(!(await t.has('button', 'Call back')), 'Call back is still there');
     },
   },
 

@@ -1,7 +1,7 @@
 // Shared by the end-to-end scripts: disposable instances, peer links, and
 // reading a Calls page's state. Node 22+, no npm packages.
 
-import { until, sleep } from './cdp.mjs';
+import { until } from './cdp.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { openSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -66,14 +66,6 @@ export const media = (t) => t.eval(`(async function(){var c=${ROOT}.CALLS.call; 
   s.forEach(function(x){ if(x.type=='candidate-pair'&&x.nominated&&x.state=='succeeded') { var l=s.get(x.localCandidateId), r=s.get(x.remoteCandidateId); pair={local:l&&(l.address||l.ip), remote:r&&(r.address||r.ip), type:l&&l.candidateType}; } });
   return {video: v, audio: a, ice: c.pc.iceConnectionState, pair: pair, remoteW: (document.querySelector('.cl-remote')||{}).videoWidth||0};})()`);
 export async function selectPeer(t, id) {
-  // Wait until the row stops moving: on the kit the header's alerts banner can
-  // arrive a moment after the list and push it down.
-  let last = '', same = 0;
-  for (let i = 0; i < 40 && same < 5; i++) {
-    const at = await t.eval(`(function(){var e=document.querySelector('[data-sel="${id}"]'); if(!e) return ''; var r=e.getBoundingClientRect(); return r.top+','+r.height;})()`);
-    same = at && at === last && !at.endsWith(',0') ? same + 1 : 0;
-    last = at; await sleep(200);
-  }
   await t.click(`[data-sel="${id}"]`);
   await until('the peer check', () => t.eval(`(function(){var c=${ROOT}.CALLS.check[${JSON.stringify(id)}]; return c && c.state != 'checking'})()`), 20000);
 }

@@ -1,6 +1,6 @@
 /* calls - on the kit (app.ui, app:header, the tokens): layout only, colors and type from the tokens.
    Every rule is scoped under .cl so nothing leaks into other pages.
-   Follows DESIGN.md v1.14: sizes 11/13/14/16/20/26, weights 400/500, spacing 4/8/12/16/24/32,
+   Follows DESIGN.md v1.15: sizes 11/13/14/16/20/26, weights 400/500, spacing 4/8/12/16/24/32,
    corners 8 (controls) / 10 (panels) / round. Keyboard focus is the 2 px amber ring (§X.10),
    a mouse click shows none; the hover look is for the mouse. */
 
