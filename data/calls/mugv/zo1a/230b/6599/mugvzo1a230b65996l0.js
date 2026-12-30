@@ -90,7 +90,7 @@ function durWords(s){ if (s < 60) return s+' sec'; return Math.round(s/60)+' min
 function initial(name){ var c = String(name || '?').trim().charAt(0); return c ? c.toUpperCase() : '?'; }
 function peerById(id){ for (var i = 0; i < S.peers.length; i++) if (S.peers[i].id == id) return S.peers[i]; return null; }
 function nameOf(id){ var p = peerById(id); return p ? p.name : 'this peer'; }
-function q(sel){ return ME.querySelector(sel); }
+function q(sel){ return ME.querySelector(sel) || (SETDR ? SETDR.el.querySelector(sel) : null); }
 function ok(r){ return r && r.status == 'ok'; }
 function store(k, v){ try { if (v === undefined) return localStorage.getItem('calls.'+k); localStorage.setItem('calls.'+k, v); } catch (e) { return null; } }
 
@@ -2354,6 +2354,49 @@ function endCard(c){
 // saved chat open as a right-hand drawer under the header; Devices (in a call)
 // and About open as a popover on their button. One at a time; its button again,
 // ✕ or Escape closes it.
+// Calls settings is the kit's drawer (ui.drawer, §X.12): it sits at the
+// page's end, outside this control, so the page's events are wired to it too
+// (wireSettings) and q() looks in it after the page.
+var SETDR = null;
+function settingsDrawer(){
+  var html = settingsHtml();
+  if (!SETDR) {
+    var box = document.createElement('div');
+    box.className = 'cl-setb';
+    box.innerHTML = html;
+    var d = SETDR = UI.drawer({ title: 'Calls settings', body: box, from: S.modalFrom || hdrBtn('settings'), onClose: function(){
+      if (SETDR !== d) return;
+      SETDR = null;
+      if (S.modal == 'settings') { S.modal = null; S.clearing = null; stopPreview(); renderModal(); }
+    } });
+    d.box = box; d.html = html;
+    d.el.classList.add('cl-setdrawer');
+    // This app (DESIGN.md §X.12 v1.17, the kit's ui.thisApp) ends the drawer,
+    // after the settings box (which redraws itself); an older Newbound has none
+    if (UI.thisApp) UI.thisApp(d.body, { id: 'calls' });
+    wireSettings(d.el);
+    return;
+  }
+  if (SETDR.html === html) return;
+  // a setting changed: the same drawer, its contents again, the keyboard where it was
+  var a = document.activeElement, key = a && SETDR.el.contains(a) ? focusKey(a) : null;
+  SETDR.box.innerHTML = html; SETDR.html = html;
+  var n = key && SETDR.box.querySelector(key); if (n) n.focus();
+}
+function focusKey(a){
+  if (a.id) return '#' + CSS.escape(a.id);
+  var d = a.dataset || {};
+  if (d.act) return '[data-act="'+d.act+'"]' + (d.kind ? '[data-kind="'+d.kind+'"]' : '') + (d.peer ? '[data-peer="'+CSS.escape(d.peer)+'"]' : '');
+  return null;
+}
+function closeSettingsDrawer(){ var d = SETDR; if (!d) return; SETDR = null; d.close(); }
+function wireSettings(el){
+  $(el).on('click', onPageClick);
+  $(el).on('change', 'select[data-dev]', onDevChange);
+  $(el).on('input', '.cl-confirm input', onClearInput);
+  $(el).on('keydown', '.cl-confirm input', onClearKey);
+}
+function inPage(t){ return ME.contains(t) || !!(SETDR && SETDR.el.contains(t)); }
 function drawer(label, title, body){
   return '<div class="cl-drawer" role="dialog" aria-label="'+esc(label)+'"><div class="cl-dh"><h2>'+title+'</h2><button class="cl-iconbtn" data-act="closemodal" aria-label="Close">'+ic('close')+'</button></div><div class="cl-db">'+body+'</div></div>';
 }
@@ -2427,7 +2470,7 @@ function renderModal(){
       + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">Close</button><button class="cl-btn" data-act="notesstop">'+ic('stop')+'Stop notes</button></div>');
   else if (S.modal == 'notesold' && S.call) h = popover('Notes aren’t possible in this call', '<p class="cl-text">'+esc((notesOld(S.call) || { name: 'Someone' }).name)+'’s Calls is older and can’t show that notes are on. Ask them to update Calls.</p>'
       + '<div class="cl-actions cl-end"><button class="cl-btn" data-act="closemodal">Close</button></div>');
-  else if (S.modal == 'settings') h = drawer('Calls settings', 'Calls settings', settingsHtml());
+  // S.modal == 'settings': the kit's drawer, below
   else if (S.modal == 'devices') h = popover('Devices', devicesHtml());
   else if (S.modal == 'about') h = popover('About Calls', '<p class="cl-text">Audio and video calls with your Newbound peers. The sound, the video and the chat go straight from one browser to the other, encrypted; no company server is in the middle.</p>'
       + '<p class="cl-text" style="margin-top:8px">Calls ring while Calls is open in a browser tab, or on any Newbound page with call alerts on. Who can call you: the peers you turn on <b>“Can call me”</b> for.</p>');
@@ -2439,12 +2482,14 @@ function renderModal(){
   if (!S.incoming && S.call && S.call.phase != 'ended') document.title = 'Call with '+S.call.name+' — Calls';
   else if (!S.incoming && !S.call) document.title = 'Calls';
   root.innerHTML = h;
+  if (S.modal == 'settings') settingsDrawer(); else closeSettingsDrawer();
   // The button that opened a drawer or popover shows its pressed look while it's open.
   ['settings', 'about'].forEach(function(k){ var b = hdrBtn(k); if (b) b.setAttribute('aria-expanded', S.modal == k ? 'true' : 'false'); });
   if (S.modal != 'about' && location.hash == '#about') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   if (S.modal == 'settings' || S.modal == 'devices') fillDevices();
   if (S.modal == 'devices' || S.modal == 'about' || NOTES_POPS.indexOf(S.modal) >= 0) placePop();
   if (S.clearing && S.modal == 'settings') { var ci = q('.cl-confirm input'); if (ci) { ci.value = S.clearing.typed || ''; ci.focus(); } return; }
+  if (S.modal == 'settings') return;   // the kit put the keyboard in the drawer; a re-render keeps it where it was
   if (S.notesAsk) { var nb = root.querySelector('.cl-askbox [data-act="notesallow"]'); if (nb) nb.focus(); return; }
   if (S.recAsk) { var rb = root.querySelector('.cl-askbox [data-act="recallow"]'); if (rb) rb.focus(); return; }
   if (S.modal == 'rec') { var ro = root.querySelector('.cl-pop input[data-recmode]:checked'); if (ro) { ro.focus(); return; } }
@@ -2781,11 +2826,11 @@ function poll(){
 function busyNow(){ return !!(S.incoming || (S.call && S.call.phase != 'ended')); }
 
 // ---------------------------------------------------------------- input
-$(ME).on('click', function(e){
+function onPageClick(e){
   // A click outside an open popover closes it (and still does what it was for).
   if ((S.modal == 'about' || S.modal == 'devices' || NOTES_POPS.indexOf(S.modal) >= 0) && !e.target.closest('.cl-pop') && !e.target.closest('.nb-hdr-gear,.nb-hdr a[aria-label="Help"],[data-act="settings"],[data-act="about"],[data-act="more"],[data-act="notes"],[data-act="notesinfo"],[data-act="rec"]')) { S.modal = null; stopPreview(); renderModal(); if (S.call) renderControls(); }
   var t = e.target.closest('[data-sel],[data-call],[data-act],[data-chat]');
-  if (!t || !ME.contains(t)) return;
+  if (!t || !inPage(t)) return;
   var d = t.dataset;
   if (d.act == 'closemodal' && t.classList.contains('cl-backdrop') && e.target !== t) return; // a click inside the popup
   if (d.sel) select(d.sel);
@@ -2808,11 +2853,12 @@ $(ME).on('click', function(e){
     case 'unallow':
       // Removed here at once; the reply is the truth. Focus goes to the next Remove, or the list.
       var ak = ALLOW_KINDS.filter(function(k){ return k[0] == d.kind; })[0]; if (!ak || !d.peer) break;
-      var btns = [].slice.call(ME.querySelectorAll('[data-act="unallow"]')), at = btns.indexOf(t);
+      var host = SETDR ? SETDR.el : ME;
+      var btns = [].slice.call(host.querySelectorAll('[data-act="unallow"]')), at = btns.indexOf(t);
       S.settings[ak[1]] = (S.settings[ak[1]] || []).filter(function(x){ return x != d.peer; });
       renderAllowed();
-      var left = ME.querySelectorAll('[data-act="unallow"]'), nx = left[Math.min(at, left.length - 1)];
-      if (nx) nx.focus(); else { var cl = q('.cl-drawer [data-act="clear"]'); if (cl) cl.focus(); }
+      var left = host.querySelectorAll('[data-act="unallow"]'), nx = left[Math.min(at, left.length - 1)];
+      if (nx) nx.focus(); else { var cl = q('.cl-setb [data-act="clear"]'); if (cl) cl.focus(); }
       (ak[0] == 'notes' ? send_notes_always : send_rec_always)(d.peer, false, function(r){ if (ok(r) && r.data) S.settings = r.data; else loadSettings(); renderAllowed(); });
       break;
     case 'savechat': set('save_chat'); break;
@@ -2875,7 +2921,8 @@ $(ME).on('click', function(e){
     case 'accept': accept(true); break;
     case 'accept-audio': accept(false); break;
   }
-});
+}
+$(ME).on('click', onPageClick);
 // ⚙ (the header's, or Devices in a call): in a call, Devices opens just the
 // devices as a popover; otherwise the Settings drawer. Its button again closes it.
 function toggleSettings(t){
@@ -2898,7 +2945,8 @@ function set(key){
   var v = !S.settings[key]; S.settings[key] = v; renderModal();
   send_set_setting(key, v, function(r){ if (ok(r) && r.data) S.settings = r.data; renderModal(); if (S.call) renderChat(); });
 }
-$(ME).on('change', 'select[data-dev]', function(){ switchDevice(this.dataset.dev, this.value); });
+function onDevChange(){ switchDevice(this.dataset.dev, this.value); }
+$(ME).on('change', 'select[data-dev]', onDevChange);
 // A request box (recording, AI notes) is modal: Tab and Shift+Tab stay inside it until it's answered.
 $(ME).on('keydown', '.cl-askbox', function(e){
   if (e.key != 'Tab') return;
@@ -2909,12 +2957,14 @@ $(ME).on('keydown', '.cl-askbox', function(e){
 // The Record popover's choice (audio + video, audio only, video only) is kept for next time.
 $(ME).on('change', 'input[data-recmode]', function(){ S.recMode = recModeOK(this.value); store('rec_mode', S.recMode); });
 // Clear call history: the button wakes up once the field says "clear".
-$(ME).on('input', '.cl-confirm input', function(){
+function onClearInput(){
   if (!S.clearing) return;
   S.clearing.typed = this.value;
   var b = q('[data-act="clearyes"]'); if (b) b.disabled = this.value.trim().toLowerCase() != 'clear';
-});
-$(ME).on('keydown', '.cl-confirm input', function(e){ if (e.key == 'Enter') { var b = q('[data-act="clearyes"]'); if (b && !b.disabled) b.click(); } });
+}
+function onClearKey(e){ if (e.key == 'Enter') { var b = q('[data-act="clearyes"]'); if (b && !b.disabled) b.click(); } }
+$(ME).on('input', '.cl-confirm input', onClearInput);
+$(ME).on('keydown', '.cl-confirm input', onClearKey);
 window.addEventListener('resize', function(){ if (S.modal == 'devices' || S.modal == 'about' || NOTES_POPS.indexOf(S.modal) >= 0) placePop(); });
 $(ME).on('submit', 'form[data-form="chat"]', function(e){
   e.preventDefault();
