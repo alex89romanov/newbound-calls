@@ -2371,6 +2371,9 @@ function settingsDrawer(){
     } });
     d.box = box; d.html = html;
     d.el.classList.add('cl-setdrawer');
+    // This app (DESIGN.md §X.12 v1.17, the kit's ui.thisApp) ends the drawer,
+    // after the settings box (which redraws itself); an older Newbound has none
+    if (UI.thisApp) UI.thisApp(d.body, { id: 'calls' });
     wireSettings(d.el);
     return;
   }
