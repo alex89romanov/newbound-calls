@@ -714,15 +714,15 @@ async function main() {
     await reset();
     const d = (await api(B, '/calls/notices')).data;
     const found = d.items.some((i) => i.id == 'ffmpeg');
-    // the link needs the kit's Made by others (ui.version 8); an older Newbound shows the line alone
-    const kit8 = await tb.eval("!!(document.body.ui && typeof document.body.ui.madeByOthers == 'function')");
+    // the link needs the kit's Made by others (ui.version 11); an older Newbound shows the line alone
+    const kit11 = await tb.eval("!!(document.body.ui && typeof document.body.ui.madeByOthers == 'function')");
     await tb.click('.nb-hdr-gear');
     const sect = `[...document.querySelectorAll('.nb-drawer .cl-sect')].find((s) => (s.querySelector('.lbl') || {}).textContent == 'Recordings')`;
     await until('the Recordings line', () => tb.eval(`!!(${sect})`), 8000);
     const text = await tb.eval(`(${sect}).querySelector('.cl-text').textContent`);
     assert(found ? /^Uses FFmpeg, found on this device\./.test(text) : /^FFmpeg isn’t on this device\. .*Calls never installs it for you\.$/.test(text), 'the line follows notices (found: ' + found + '): ' + text);
     const link = await tb.eval(`!!(${sect}).querySelector('[data-act="aboutffmpeg"]')`);
-    assert(link == (found && kit8), 'About FFmpeg only with FFmpeg and kit v8: link ' + link + ', found ' + found + ', kit8 ' + kit8);
+    assert(link == (found && kit11), 'About FFmpeg only with FFmpeg and kit v11: link ' + link + ', found ' + found + ', kit11 ' + kit11);
     await sleep(300); await shot(tb, 'E32-b-recordings');
     if (link) {
       await tb.click('.nb-drawer [data-act="aboutffmpeg"]');

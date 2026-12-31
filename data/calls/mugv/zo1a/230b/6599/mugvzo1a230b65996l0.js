@@ -2534,7 +2534,7 @@ function settingsHtml(){
 }
 // One line on FFmpeg, which Calls runs after a recording ends when it's here
 // (calls.notices). "About FFmpeg" opens the kit's Made by others notice
-// (ui.version 8); an older Newbound shows the line without it.
+// (ui.version 11); an older Newbound shows the line without it.
 function recordingsHtml(){
   var f = S.ffmpeg; if (!f) return '';
   var dev = esc(f.device);
