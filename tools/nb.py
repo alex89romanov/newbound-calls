@@ -174,7 +174,10 @@ def main():
         op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
         op.open(f"http://127.0.0.1:{cfg.get('http_port', '0')}/app/login", urllib.parse.urlencode(
             {"user": "admin", "pass": acct.get("admin_password", "")}).encode(), timeout=30).read()
-        print(next(c.value for c in jar if c.name == "sessionid"))
+        # Newbound names the cookie sessionid_<port> since late 2026; it
+        # still reads a plain sessionid, so the id works under either name.
+        port = cfg.get('http_port', '0')
+        print(next(c.value for c in jar if c.name in ("sessionid", f"sessionid_{port}")))
         return
     base, op = opener(inst)
     if verb == "get":

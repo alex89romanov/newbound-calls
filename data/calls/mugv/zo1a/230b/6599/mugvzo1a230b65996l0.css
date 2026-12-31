@@ -282,6 +282,7 @@ button.cl-pill:hover { border-color: var(--text-dim); }
 .cl-text b { color: var(--text); font-weight: 500; }
 .cl-link { color: var(--accent); }
 .cl-link:hover { text-decoration: underline; }
+button.cl-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 .cl-ringbox { width: 460px; text-align: center; padding: 32px 24px 24px; }
 .cl-ringbox .cl-ava { width: 96px; height: 96px; margin: 0 auto; }
 .cl-ring-who { font-size: 20px; font-weight: 500; margin-top: 16px; overflow-wrap: anywhere; }

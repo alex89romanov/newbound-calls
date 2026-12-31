@@ -136,7 +136,18 @@ function checkPeer(p){
     if (S.sel == p) renderMain();
   });
 }
-function loadSettings(){ send_settings(function(r){ if (ok(r) && r.data) { S.settings = r.data; renderAllowed(); } }); }
+function loadSettings(){ send_settings(function(r){ if (ok(r) && r.data) { S.settings = r.data; renderAllowed(); } }); loadFfmpeg(); }
+// Made by others (DESIGN.md §X.23): whether FFmpeg is on this device, from
+// calls.notices, for the Recordings line in Calls settings. Asked again each
+// time the settings open, so a newly installed FFmpeg shows.
+function loadFfmpeg(){
+  if (typeof send_notices != 'function') return;
+  send_notices(function(r){
+    if (!ok(r) || !r.data || !Array.isArray(r.data.items)) return;
+    S.ffmpeg = { found: r.data.items.some(function(i){ return i.id == 'ffmpeg'; }), device: r.data.device || 'device' };
+    if (S.modal == 'settings') settingsDrawer();
+  });
+}
 
 // ---------------------------------------------------------------- the list
 function renderList(){
@@ -2361,6 +2372,7 @@ var SETDR = null;
 function settingsDrawer(){
   var html = settingsHtml();
   if (!SETDR) {
+    loadFfmpeg();
     var box = document.createElement('div');
     box.className = 'cl-setb';
     box.innerHTML = html;
@@ -2517,7 +2529,20 @@ function settingsHtml(){
     + devFields()
     + '<div class="cl-sect"><span class="lbl">Who can call me</span><div class="cl-text">Peers in your <b>Calls</b> group. Change it per peer with “Can call me”, or in <a class="cl-link" href="../security/index.html">Security</a>.</div></div>'
     + '<div class="cl-sect"><span class="lbl" id="cl-alw-'+me.UUID+'">Always allowed</span><div class="cl-always" role="list" aria-labelledby="cl-alw-'+me.UUID+'">'+allowedHtml()+'</div></div>'
+    + recordingsHtml()
     + '<div class="cl-sect"><span class="lbl">Call history</span>'+clearing+'</div>';
+}
+// One line on FFmpeg, which Calls runs after a recording ends when it's here
+// (calls.notices). "About FFmpeg" opens the kit's Made by others notice
+// (ui.version 8); an older Newbound shows the line without it.
+function recordingsHtml(){
+  var f = S.ffmpeg; if (!f) return '';
+  var dev = esc(f.device);
+  var line = f.found
+    ? 'Uses FFmpeg, found on this '+dev+'. After a recording ends, it makes the file easy to skip through.'
+    : 'FFmpeg isn’t on this '+dev+'. Recordings still play, but some players can’t skip through them. Calls never installs it for you.';
+  var about = f.found && UI && typeof UI.madeByOthers == 'function' ? ' <button type="button" class="cl-link" data-act="aboutffmpeg">About FFmpeg</button>' : '';
+  return '<div class="cl-sect"><span class="lbl">Recordings</span><div class="cl-text">'+line+about+'</div></div>';
 }
 // "Always allow <name>" on a recording or AI notes request, one row each, with Remove.
 var ALLOW_KINDS = [['rec', 'rec_always', 'Records calls without asking you'], ['notes', 'notes_always', 'Takes AI notes without asking you']];
@@ -2844,6 +2869,8 @@ function onPageClick(e){
     case 'secure': if (window.NBSecure) NBSecure.offer({ force: true }); break;
     case 'settings': toggleSettings(t); break;
     case 'about': toggleAbout(t); break;
+    // the notice takes the settings drawer's place; the keyboard goes back to ⚙ (as the kit's This app row does)
+    case 'aboutffmpeg': if (UI && UI.madeByOthers) UI.madeByOthers({ app: 'calls', name: 'Calls', from: hdrBtn('settings') || t }); break;
     case 'closemodal': S.modal = null; S.clearing = null; stopPreview(); renderModal(); break;
     case 'allow':
       var p = peerById(S.sel); if (!p || p.admin) break;

@@ -1,5 +1,5 @@
 //! One instance, no peers: the commands a page uses, settings, history and
-//! who may reach what. S01-S11 (S10, S11: recordings, Calls 8).
+//! who may reach what. S01-S11 (S10, S11: recordings, Calls 8), S12 (Made by others: FFmpeg).
 
 mod common;
 use common::*;
@@ -86,7 +86,7 @@ fn s03_doors_refuse_a_web_session() {
 fn s04_page_commands_are_admin_only() {
     let inst = Instance::start();
     for mut c in [inst.client(), inst.login_user()] {
-        for cmd in ["peers", "settings", "history", "active", "clear_history"] {
+        for cmd in ["peers", "settings", "history", "active", "clear_history", "notices"] {
             let r = c.call("calls", cmd, &[("peer", "")]);
             let t = r.text();
             assert!(!t.contains("\"status\":\"ok\""), "{} answered a non-admin: {}", cmd, t);
@@ -346,4 +346,66 @@ fn s11_recording_needs_free_disk() {
     let inst = Instance::start();
     let mut c = inst.login_admin();
     ok(&c.call("calls", "rec_start", &[("id", "c1"), ("mode", "av"), ("mime", "video/webm")]));
+}
+
+/// A folder for a test's own PATH, holding a stand-in ffmpeg when `with_ffmpeg`.
+fn path_dir(tag: &str, with_ffmpeg: bool) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("calls-s12-{}-{}", tag, std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    if with_ffmpeg {
+        let f = d.join(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" });
+        std::fs::write(&f, "#!/bin/sh\nexit 1\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
+    d
+}
+
+#[test]
+fn s12_made_by_others_lists_ffmpeg_only_when_it_is_here() {
+    // The notice (DESIGN.md §X.23): FFmpeg is listed only when Calls would find it, the way rec_stop runs it.
+    let ids = |j: &DataObject| -> Vec<String> { j.get_array("items").objects().iter().map(|x| x.object().get_string("id")).collect() };
+    let shape = |j: &DataObject| {
+        assert_eq!(j.get_string("term"), "software");
+        assert_eq!(j.get_array("before").len(), 0, "Calls never installs anything");
+        assert_eq!(j.get_string("line"), "");
+        let dev = j.get_string("device");
+        assert!(["device", "Mac", "Windows PC"].contains(&dev.as_str()), "{}", dev);
+    };
+
+    // A stand-in ffmpeg on the PATH: listed, saying where it was found.
+    let with = path_dir("with", true);
+    let inst = Instance::start_with_path(with.as_os_str());
+    let mut c = inst.login_admin();
+    let j = ok(&c.call("calls", "notices", &[])).get_object("data");
+    shape(&j);
+    assert_eq!(ids(&j), ["ffmpeg"]);
+    let it = j.get_array("items").get_object(0);
+    assert_eq!(it.get_string("name"), "FFmpeg");
+    assert!(it.get_string("tech").contains(&with.display().to_string()), "where it was found: {}", it.get_string("tech"));
+    assert!(it.get_string("how").contains(&with.display().to_string()) && it.get_string("how").contains("nothing is re-encoded"), "{}", it.get_string("how"));
+    assert_eq!(it.get_string("out"), "No");
+    assert!(!it.get_boolean("outy"), "Calls gives it only files on this device");
+    for k in ["tech", "license", "summary", "what", "why", "how", "spy", "license_text", "safe"] {
+        assert!(!it.get_string(k).is_empty(), "FFmpeg has no {}", k);
+    }
+    assert!(it.get_array("notes").len() > 0, "FFmpeg has no footnotes");
+    drop(c);
+    drop(inst);
+    let _ = std::fs::remove_dir_all(&with);
+
+    // No ffmpeg on the PATH: nothing listed.
+    let without = path_dir("without", false);
+    let inst = Instance::start_with_path(without.as_os_str());
+    let mut c = inst.login_admin();
+    let j = ok(&c.call("calls", "notices", &[])).get_object("data");
+    shape(&j);
+    assert!(ids(&j).is_empty(), "listed without ffmpeg: {}", j.to_string());
+    drop(c);
+    drop(inst);
+    let _ = std::fs::remove_dir_all(&without);
 }

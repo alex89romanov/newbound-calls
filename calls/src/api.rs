@@ -760,6 +760,11 @@ pub mod calls {
             ::flowlang::rustcmd::RustCmd::call("mzomiz1a2a3ffb7f7n1f", d).get_object("a")
         }
 
+        pub fn notices() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ngqtkt1a2cbce00d6m1", d).get_object("a")
+        }
+
     }
     pub mod tile {
         use ::ndata::dataobject::DataObject;
