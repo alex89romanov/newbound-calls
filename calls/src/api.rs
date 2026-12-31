@@ -201,6 +201,40 @@ pub mod app {
             ::flowlang::rustcmd::RustCmd::call("pyjkrt1a2c617e7ebl1", d).get_object("a")
         }
 
+        pub fn set_look(themes: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("themes", &themes);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("mnnwpn1a2c8ffb3f9z1", d).get_object("a")
+        }
+
+        pub fn home(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("tmzlxq1a2c9adbc47h1", d).get_object("a")
+        }
+
+        pub fn set_home(part: String, value: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("part", &part);
+            d.put_string("value", &value);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("hhjjou1a2c9adbc6bu1", d).get_object("a")
+        }
+
+        pub fn seen(nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("ixizkl1a2ca10299en1", d).get_object("a")
+        }
+
+        pub fn set_seen(keys: String, nn_sessionid: String) -> DataObject {
+            let mut d = DataObject::new();
+            d.put_string("keys", &keys);
+            d.put_string("nn_sessionid", &nn_sessionid);
+            ::flowlang::rustcmd::RustCmd::call("qjtkhh1a2ca108178g1", d).get_object("a")
+        }
+
     }
     pub mod appcard {
         use ::ndata::dataobject::DataObject;
@@ -507,6 +541,13 @@ pub mod app {
         use ::ndata::data::Data;
 
     }
+    pub mod themes {
+        use ::ndata::dataobject::DataObject;
+        use ::ndata::dataarray::DataArray;
+        use ::ndata::databytes::DataBytes;
+        use ::ndata::data::Data;
+
+    }
 }
 
 pub mod calls {
@@ -758,6 +799,11 @@ pub mod calls {
             d.put_string("id", &id);
             d.put_string("notes", &notes);
             ::flowlang::rustcmd::RustCmd::call("mzomiz1a2a3ffb7f7n1f", d).get_object("a")
+        }
+
+        pub fn notices() -> DataObject {
+            let d = DataObject::new();
+            ::flowlang::rustcmd::RustCmd::call("ngqtkt1a2cbce00d6m1", d).get_object("a")
         }
 
     }

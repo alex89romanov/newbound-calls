@@ -1879,6 +1879,25 @@
     "calls.calls command calls.clear_history()"
    ],
    "parity": []
+  },
+  {
+   "id": "CALLS-99",
+   "text": "Settings → **Recordings** says whether FFmpeg is on this device. When it is, **About FFmpeg** opens **Made by others** with what FFmpeg is, why Calls uses it, and what it can and can't do. Calls never installs FFmpeg.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "calls/tests/smoke.rs::s12_made_by_others_lists_ffmpeg_only_when_it_is_here",
+     "tests/e2e/calls.mjs › E32 (by hand)"
+    ],
+    "note": "S12, E32"
+   },
+   "code": [
+    "calls.calls command calls.notices()"
+   ],
+   "parity": []
   }
  ],
  "parity_rows": [],
@@ -2374,6 +2393,9 @@
   "calls.calls handler nb-header-ready (document)": "internal: if app:header came after app.ui's 3 s, the header's path follows when it's in (kit v5)",
   "calls.ring handler nb-slot (document)": [
    "CALLS-12"
+  ],
+  "calls.calls command calls.notices()": [
+   "CALLS-99"
   ]
  },
  "contracts": [

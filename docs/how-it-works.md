@@ -44,6 +44,7 @@ The app bundle also includes `sw.js`, a service worker that only handles the not
 | `leave(room, reason)` | **Hang up** in a group call: ends the room on this device and its legs, and writes one history row. Returns `{room, ended}` |
 | `init` | Boot timer: registers the dashboard tile and, once, the ring plugin |
 | `about` | Returns `{version, name}`: `name` is this device's name, for a recording's own tile |
+| `notices` | Made by others (DESIGN.md §X.23): what Calls uses that we didn't write, for the kit's notice. Returns `{device, term: "software", before: [], line: "", items}`. `items` has FFmpeg only when `ffmpeg` is where `rec_stop` would find it, and names that place; otherwise it is empty. Reads the disk only: it runs nothing and contacts nothing |
 
 ### Doors (called by other peers)
 
@@ -198,6 +199,9 @@ The recorder's page makes the file; its own Newbound keeps it. Nothing about a r
 - `rec_stop` adds `{file, mode, mime, bytes, dur, start}` to the `recordings` list of the call's history row. When the call hasn't written its row yet, the recording waits in memory and goes on the row when it is written.
 - A recording with no piece for 60 s (`REC_IDLE_MS`: the tab crashed or closed) is closed by the reaper, keeping every piece it got. One whose call never wrote a row gets a row of its own after 10 minutes (`REC_PENDING_MS`).
 - With `ffmpeg` on the PATH, `rec_stop` remuxes a webm file (`-c copy`, no re-encoding) in the background, so players show its length and can skip. Without it the file still plays. ffmpeg is optional, as in Camera.
+  - The command: `ffmpeg -nostdin -v error -y -i <file> -c copy -f webm <file>.remux.webm`, then the new file replaces the old one. If ffmpeg fails, the old file stays. It runs whenever a recording ends (**Stop rec**, the page going quiet, low disk), and never on an `.mp4`.
+  - Where Calls looks: `Command::new("ffmpeg")`, so the PATH (`/bin:/usr/bin` when there is none). On Windows, Rust looks for `ffmpeg.exe` in Newbound's own folder and the system folders first, then the PATH. `notices` looks in the same places, without running it.
+  - Calls settings shows one line under **Recordings** from `notices`: FFmpeg found, or not on this device. With the kit's `ui.madeByOthers` (`ui.version` 11), the found line ends with **About FFmpeg**, which opens `ui.madeByOthers({app: 'calls', name: 'Calls', from: ⚙})`. The page asks `notices` when it loads and each time the settings open.
 - Disk: `rec_start` refuses under 1 GB free; every sixth piece checks, and under 500 MB the recording stops and keeps what it has. Rust's standard library can't read free space and the crate has no dependencies, so Calls asks the system: `df -Pk <folder>` on Linux, macOS and the Pi, PowerShell `(Get-PSDrive <letter>).Free` on Windows. When neither answers, the check is skipped and logged once.
 
 ## The page (design standard)
@@ -412,3 +416,4 @@ The `callnotes` add-on's own repo tests the rest of the notes with real Whisper:
 | `CALLS-96` | Hang up after a minute of notes | A's end card shows **Writing the notes**, then **Notes are ready**; **Read** opens Call notes at this call | *none* (Call notes' end-to-end test) |
 | `CALLS-97` | Then open B's page in A's Calls | The call has **AI notes** with **Read**; B's history has nothing new | *none* (Call notes' end-to-end test) |
 | `CALLS-98` | Take notes with Agent turned off, hang up | The end card says the notes couldn't be written, with **Open**; Call notes says why and keeps the transcript | *none* |
+| `CALLS-99` | Start B with `ffmpeg` on its PATH, open Settings, press **About FFmpeg**, press Esc; then start B with a PATH without it | With it: "Uses FFmpeg, found on this device." and **About FFmpeg**, which opens **Made by others · Calls** with FFmpeg and where it was found; Esc puts the keyboard back on ⚙. Without it: "FFmpeg isn’t on this device." and no link; `notices` lists nothing. On a Newbound without kit v11: the line, no link | S12, E32 |
