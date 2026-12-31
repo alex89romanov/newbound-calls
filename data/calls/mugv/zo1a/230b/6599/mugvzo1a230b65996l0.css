@@ -22,7 +22,7 @@
 /* keyboard focus (§X.10, audit 7, 8): the amber ring, outside buttons, switches and round controls, inside list rows */
 .cl :is(button, a[href], [tabindex], summary, input[type="radio"], input[type="checkbox"]):focus:not(:focus-visible) { outline: none; }
 .cl :is(button, a[href], [tabindex], summary, input[type="radio"], input[type="checkbox"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cl .cl-row:focus-visible, .cl .cl-si:focus-visible, .cl .cl-h-chat:focus-visible { outline-offset: -2px; }
+.cl .cl-si:focus-visible, .cl .cl-h-chat:focus-visible { outline-offset: -2px; }
 
 /* avatars: the initial is 40% of the circle (DESIGN.md §X.8) */
 .cl-ava, .cl-tava, .cl-pp-ava { container-type: size; }
@@ -30,12 +30,13 @@
 
 /* the list */
 /* the side list (§X.4) */
-.cl-side { width: 280px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-width: 0; }
-.cl-list { flex: 1; overflow-y: auto; }
-.cl-row { position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; font-size: 13px; cursor: pointer; box-sizing: border-box; }
-.cl-row:hover { background: var(--panel-2); }
-.cl-row.on { background: var(--panel-2); }
-.cl-row.on::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+/* The kit's side list draws it (.nb-side, .nb-side-list, .nb-row, .nb-row-b: its panel, line,
+   rows, the picked row and the keyboard ring), so a theme reaches it. Calls keeps only its own
+   row's insides and Calls' 8 px gap and 16 px right side. */
+.cl-side { min-width: 0; }
+.cl .cl-row-w { padding-right: 16px; }
+.cl .cl-row { gap: 8px; font: inherit; font-size: 13px; }
+.cl .nb-row-b.cl-row:focus-visible { outline: none; } /* design-ok: the kit draws the ring on the whole row, inside it */
 .cl-row-name { flex: none; max-width: 55%; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-row-time { flex: none; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
 .cl-row-last { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; color: var(--text-dim); white-space: nowrap; overflow: hidden; }
@@ -43,7 +44,6 @@
 .cl-row-last .ico { width: 14px; height: 14px; }
 .cl-row-last.missed { color: var(--danger-text); }
 .cl-row-last.none { color: var(--text-dim); }
-.cl-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; box-sizing: border-box; background: var(--danger-tint); border: 1px solid var(--danger); color: var(--danger-text); font-size: 11px; font-weight: 500; }
 .cl-dot { width: 8px; height: 8px; border-radius: 50%; background: none; border: 2px solid var(--text-faint); flex: none; box-sizing: border-box; }
 .cl-dot.on { background: var(--good); border-color: var(--good); }
 .cl-none { padding: 16px; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
@@ -292,7 +292,6 @@ button.cl-link { background: none; border: 0; padding: 0; font: inherit; cursor:
 
 /* phones (§X.4): the list is the first page; opening a person shows it full screen, the path is the way back */
 @media (max-width: 759px) {
-  .cl-side { width: 100%; border-right: 0; }
   .cl-main { display: none; }
   .cl.open .cl-side { display: none; }
   .cl.open .cl-main { display: flex; }
