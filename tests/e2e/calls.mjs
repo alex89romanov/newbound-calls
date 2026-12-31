@@ -1,5 +1,5 @@
 // End-to-end: two Newbound instances, two headless Chromes with a fake
-// camera and microphone, real WebRTC calls between them. E01-E31.
+// camera and microphone, real WebRTC calls between them. E01-E32.
 //
 // Run it through tests/e2e/run.sh, which gives it a private network
 // namespace (the instances run the Peers app, whose LAN discovery must not
@@ -708,6 +708,31 @@ async function main() {
     assert(/^No one\./.test(empty), 'the empty list says so: ' + empty);
     assert(await tb.eval(`document.activeElement && document.activeElement.dataset.act == 'clear'`), 'focus goes to the next button down');
     await tb.click('.nb-drawer .nb-drawer-h .nb-ib');
+  });
+
+  await test('E32 Settings › Recordings says whether FFmpeg is here; About FFmpeg opens the kit notice', async () => {
+    await reset();
+    const d = (await api(B, '/calls/notices')).data;
+    const found = d.items.some((i) => i.id == 'ffmpeg');
+    // the link needs the kit's Made by others (ui.version 11); an older Newbound shows the line alone
+    const kit11 = await tb.eval("!!(document.body.ui && typeof document.body.ui.madeByOthers == 'function')");
+    await tb.click('.nb-hdr-gear');
+    const sect = `[...document.querySelectorAll('.nb-drawer .cl-sect')].find((s) => (s.querySelector('.lbl') || {}).textContent == 'Recordings')`;
+    await until('the Recordings line', () => tb.eval(`!!(${sect})`), 8000);
+    const text = await tb.eval(`(${sect}).querySelector('.cl-text').textContent`);
+    assert(found ? /^Uses FFmpeg, found on this device\./.test(text) : /^FFmpeg isn’t on this device\. .*Calls never installs it for you\.$/.test(text), 'the line follows notices (found: ' + found + '): ' + text);
+    const link = await tb.eval(`!!(${sect}).querySelector('[data-act="aboutffmpeg"]')`);
+    assert(link == (found && kit11), 'About FFmpeg only with FFmpeg and kit v11: link ' + link + ', found ' + found + ', kit11 ' + kit11);
+    await sleep(300); await shot(tb, 'E32-b-recordings');
+    if (link) {
+      await tb.click('.nb-drawer [data-act="aboutffmpeg"]');
+      await until('the notice', () => tb.eval(`!!document.querySelector('.nb-mbo-drawer .nb-mbo-item[data-id="ffmpeg"]')`), 8000);
+      await sleep(300); await shot(tb, 'E32-b-about-ffmpeg'); await audit(tb, 'About FFmpeg');
+      await tb.key('Escape');
+      await until('the keyboard back on ⚙', () => tb.eval("!!document.activeElement && document.activeElement.classList.contains('nb-hdr-gear')"), 5000);
+    } else {
+      await tb.click('.nb-drawer .nb-drawer-h .nb-ib');
+    }
   });
 
   await test('E31 phone width: the call banner is one line when it fits, and keeps its button', async () => {

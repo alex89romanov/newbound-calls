@@ -173,6 +173,7 @@ Open a peer in Calls and use the **Can call me** switch. Turning it on adds them
 - **Ring sound**: on by default.
 - **Microphone**, **Camera** and **Speaker**: which devices this browser uses.
 - **Always allowed**: everyone you gave **Always allow <name>** for recording or for AI notes, one line each. **Remove** takes it back, and that person's next request asks you again.
+- **Recordings**: whether FFmpeg is on this device. FFmpeg is a free program for audio and video files that we didn't write. When a recording ends, Calls uses it to make the file easy to skip through. **About FFmpeg** says what it is, why Calls uses it, and what it can and can't do. On an older Newbound the line has no **About FFmpeg**. Calls never installs FFmpeg.
 - **Clear call history**: deletes every call and saved chat on this device, for every peer. Calls with a recording stay until you delete the recording. You type `clear` to confirm.
 
 In a call, **Devices** opens just the microphone, camera and speaker, next to the button.
@@ -308,6 +309,7 @@ Recording (Calls 8)
 - `CALLS-87` Hanging up while recording shows **Recording saved** at the end of the call, with what was recorded, how long, how big, and **Open**.
 - `CALLS-88` A peer's call history shows each recording with **Open**, which downloads it, and **Delete**, which asks first and then deletes the file.
 - `CALLS-89` Recordings are on the recording person's device only. **Clear call history** keeps the calls that have a recording, until the recording is deleted.
+- `CALLS-99` Settings → **Recordings** says whether FFmpeg is on this device. When it is, **About FFmpeg** opens **Made by others** with what FFmpeg is, why Calls uses it, and what it can and can't do. Calls never installs FFmpeg.
 
 ## Your data
 
@@ -324,7 +326,7 @@ Recording (Calls 8)
 - One call at a time per device. A group call counts as one call.
 - A group video call fits 4 people and a group audio call fits 8. Every device in the call must be able to reach every other device directly.
 - Recording needs Calls 8 or newer on every device in the call.
-- Without `ffmpeg` on the computer that keeps the recording, some players don't show how long a recording is and can't skip through it. It still plays from the start.
+- Without `ffmpeg` on the computer that keeps the recording, some players don't show how long a recording is and can't skip through it. It still plays from the start. Settings → **Recordings** says whether it's there.
 - AI notes need the Call notes add-on, which isn't released yet.
 - No outside servers to help calls connect across the internet, so calls over the internet need Nebula.
 - Restarting Newbound ends any call in progress.

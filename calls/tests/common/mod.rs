@@ -79,6 +79,8 @@ pub struct Instance {
     pub admin_password: String,
     pub user_password: String,
     child: Child,
+    /// The server's PATH when the test sets one (start_with_path), else the test's own.
+    path: Option<std::ffi::OsString>,
 }
 
 impl Instance {
@@ -99,6 +101,16 @@ impl Instance {
     }
 
     pub fn start_with(apps: &[&str], config: &[(&str, &str)]) -> Instance {
+        Instance::start_in(apps, config, None)
+    }
+
+    /// An instance running `DEFAULT_APPS` with its own PATH, e.g. one
+    /// without ffmpeg on it.
+    pub fn start_with_path(path: &std::ffi::OsStr) -> Instance {
+        Instance::start_in(DEFAULT_APPS, &[], Some(path.to_os_string()))
+    }
+
+    fn start_in(apps: &[&str], config: &[(&str, &str)], path: Option<std::ffi::OsString>) -> Instance {
         let dir = unique_dir();
         let admin_password = random_token();
         let user_password = random_token();
@@ -115,10 +127,10 @@ impl Instance {
         let tmp = dir.join("tmp");
         fs::create_dir_all(&tmp).expect("create instance tmp");
 
-        let child = spawn(&dir);
+        let child = spawn(&dir, path.as_deref());
 
         // From here on Drop cleans up, including when waiting panics.
-        let mut inst = Instance { dir, port: 0, admin_password, user_password, child };
+        let mut inst = Instance { dir, port: 0, admin_password, user_password, child, path };
         inst.port = inst.wait_for_port();
         inst.wait_for_http();
         inst
@@ -129,7 +141,7 @@ impl Instance {
     pub fn restart(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
-        self.child = spawn(&self.dir);
+        self.child = spawn(&self.dir, self.path.as_deref());
         self.port = self.wait_for_port();
         self.wait_for_http();
     }
@@ -232,12 +244,13 @@ impl Drop for Instance {
 
 /// Starts the host's binary in `dir` with a fresh log; temp files stay in
 /// the instance folder.
-fn spawn(dir: &Path) -> Child {
+fn spawn(dir: &Path, path: Option<&std::ffi::OsStr>) -> Child {
     let tmp = dir.join("tmp");
     let log = File::create(dir.join(LOG_FILE)).expect("create instance log");
     let log_err = log.try_clone().expect("clone instance log handle");
-    Command::new(host_bin())
-        .current_dir(dir)
+    let mut cmd = Command::new(host_bin());
+    if let Some(p) = path { cmd.env("PATH", p); }
+    cmd.current_dir(dir)
         .env("TMPDIR", &tmp)
         .env("TMP", &tmp)
         .env("TEMP", &tmp)
@@ -630,7 +643,9 @@ impl Client {
         let mut raw = Vec::new();
         stream.read_to_end(&mut raw)?;
         let r = Response::parse(&raw)?;
-        if let Some(sid) = r.cookie("sessionid") {
+        // Newbound names the cookie sessionid_<port> since late 2026 (so
+        // instances on one host keep apart); it still reads a plain sessionid.
+        if let Some(sid) = r.cookie("sessionid").or_else(|| r.cookie(&format!("sessionid_{}", self.port))) {
             self.session = Some(sid);
         }
         Ok(r)
