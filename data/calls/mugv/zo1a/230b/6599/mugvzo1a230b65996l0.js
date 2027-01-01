@@ -161,14 +161,16 @@ function renderList(){
   peers.forEach(function(p){
     var l = p.last;
     // One 40 px line (§X.4): status dot, name, last call, missed count, time.
-    h += '<div class="cl-row'+(S.sel == p.id ? ' on' : '')+'" role="listitem button" tabindex="0" data-sel="'+esc(p.id)+'" aria-label="'+esc(p.name)+(p.connected ? ', online' : ', offline')+(p.missed ? ', '+p.missed+' missed' : '')+'">'
+    // The kit's side-list row (§X.4, .nb-row): its theme draws the row; Calls' own words inside.
+    h += '<div class="nb-row cl-row-w'+(S.sel == p.id ? ' on' : '')+'" role="listitem">'
+      + '<button type="button" class="nb-row-b cl-row'+(S.sel == p.id ? ' on' : '')+'" data-sel="'+esc(p.id)+'"'+(S.sel == p.id ? ' aria-current="true"' : '')+' aria-label="'+esc(p.name)+(p.connected ? ', online' : ', offline')+(p.missed ? ', '+p.missed+' missed' : '')+'">'
       + '<span class="cl-dot'+(p.connected ? ' on' : '')+'" title="'+(p.connected ? 'Online' : 'Offline')+'"></span>'
       + '<span class="cl-row-name">'+esc(p.name)+'</span>'
       + (l ? '<span class="cl-row-last'+(l.result == 'missed' ? ' missed' : '')+'"><span>'+esc(histLine(l))+'</span></span>'
            : '<span class="cl-row-last none"><span>No calls yet</span></span>')
-      + (p.missed ? '<span class="cl-badge" title="Missed calls">'+p.missed+'</span>' : '')
+      + (p.missed ? '<span class="nb-count red cl-badge" title="Missed calls">'+p.missed+'</span>' : '')
       + '<span class="cl-row-time">'+(l ? esc(stamp(l.start)) : '')+'</span>'
-      + '</div>';
+      + '</button></div>';
   });
   list.innerHTML = h;
   renderFoot();
