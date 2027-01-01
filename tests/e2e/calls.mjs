@@ -275,15 +275,30 @@ async function main() {
     await tp.cookie(A.base, 'sessionid', A.sid);
     await tp.size(1440, 900);
     await tp.goto(A.base + '/peer/index.html?view=list');
-    await until('the peer list', () => tp.eval(`!!document.querySelector('[data-peer="${B.id}"]')`), 20000);
-    await tp.click(`[data-peer="${B.id}"]`);
+    // Older Peers: a list row [data-peer]; Peers' Flat view (core 6816e41b
+    // on): a row of the kit's table, marked data-nb-focus="row-<id>".
+    const row = `[data-peer="${B.id}"], tr[data-nb-focus="row-${B.id}"]`;
+    await until('the peer list', () => tp.eval(`!!document.querySelector('${row}')`), 20000);
+    await tp.click(row);
     await until('the panel', () => tp.eval("!!document.querySelector('.navbar-hudtab-dash')"), 20000);
     await sleep(800);
     await tp.click('.navbar-hudtab-dash');
     await sleep(500);
+    // Headless Chrome blocks notifications, so current Newbound shows its
+    // Alerts banners under the header ("blocked alerts", then "turn on
+    // alerts?"), and Peers' side panel sits under them, ⋯ included. Close
+    // them first, as a person would.
+    for (let i = 0; i < 5; i++) {
+      const more = await tp.eval(`(function(){var x=Array.from(document.querySelectorAll('button.nba-bb')).find(function(x){return /^(OK|Not now)$/.test(x.textContent.trim())}); if(!x) return false; x.click(); return true;})()`);
+      if (!more) break;
+      await sleep(400);
+    }
     await tp.click('.morebutton');
     await sleep(400);
-    await tp.click('.hudaddcontrol');
+    // Older Peers: a .hudaddcontrol button; the kit's ⋯ menu (ui.rowMenu):
+    // a menu item "Add control…".
+    await until('Add control in ⋯', () => tp.eval(`(function(){var e=document.querySelector('.hudaddcontrol')||Array.from(document.querySelectorAll('.nb-tmenu [role=menuitem]')).find(function(x){return /^Add control/.test(x.textContent)}); if(e) e.id='e2e-add-control'; return !!e})()`), 10000);
+    await tp.click('#e2e-add-control');
     try { await until('Call in Add Control', () => tp.eval(`(function(){var e=Array.from(document.querySelectorAll('.add-ctl-item')).find(function(x){return x.dataset.type=='calls:tile'}); if(e) e.id='e2e-add-call'; return !!e})()`), 20000); }
     catch (e) {
       await tp.shot(join(OUT, 'E13-fail.png'));
