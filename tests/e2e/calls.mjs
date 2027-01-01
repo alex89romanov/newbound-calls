@@ -286,7 +286,10 @@ async function main() {
     await sleep(500);
     await tp.click('.morebutton');
     await sleep(400);
-    await tp.click('.hudaddcontrol');
+    // Older Peers: a .hudaddcontrol button; the kit's ⋯ menu (ui.rowMenu):
+    // a menu item "Add control…".
+    await until('Add control in ⋯', () => tp.eval(`(function(){var e=document.querySelector('.hudaddcontrol')||Array.from(document.querySelectorAll('.nb-tmenu [role=menuitem]')).find(function(x){return /^Add control/.test(x.textContent)}); if(e) e.id='e2e-add-control'; return !!e})()`), 10000);
+    await tp.click('#e2e-add-control');
     try { await until('Call in Add Control', () => tp.eval(`(function(){var e=Array.from(document.querySelectorAll('.add-ctl-item')).find(function(x){return x.dataset.type=='calls:tile'}); if(e) e.id='e2e-add-call'; return !!e})()`), 20000); }
     catch (e) {
       await tp.shot(join(OUT, 'E13-fail.png'));
