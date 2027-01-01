@@ -275,11 +275,8 @@ async function main() {
     await tp.cookie(A.base, 'sessionid', A.sid);
     await tp.size(1440, 900);
     await tp.goto(A.base + '/peer/index.html?view=list');
-    // Older Peers: a list row [data-peer]; Peers' Flat view (core 6816e41b
-    // on): a row of the kit's table, marked data-nb-focus="row-<id>".
-    const row = `[data-peer="${B.id}"], tr[data-nb-focus="row-${B.id}"]`;
-    await until('the peer list', () => tp.eval(`!!document.querySelector('${row}')`), 20000);
-    await tp.click(row);
+    await until('the peer list', () => tp.eval(`!!document.querySelector('[data-peer="${B.id}"]')`), 20000);
+    await tp.click(`[data-peer="${B.id}"]`);
     await until('the panel', () => tp.eval("!!document.querySelector('.navbar-hudtab-dash')"), 20000);
     await sleep(800);
     await tp.click('.navbar-hudtab-dash');
