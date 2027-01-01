@@ -284,6 +284,15 @@ async function main() {
     await sleep(800);
     await tp.click('.navbar-hudtab-dash');
     await sleep(500);
+    // Headless Chrome blocks notifications, so current Newbound shows its
+    // Alerts banners under the header ("blocked alerts", then "turn on
+    // alerts?"), and Peers' side panel sits under them, ⋯ included. Close
+    // them first, as a person would.
+    for (let i = 0; i < 5; i++) {
+      const more = await tp.eval(`(function(){var x=Array.from(document.querySelectorAll('button.nba-bb')).find(function(x){return /^(OK|Not now)$/.test(x.textContent.trim())}); if(!x) return false; x.click(); return true;})()`);
+      if (!more) break;
+      await sleep(400);
+    }
     await tp.click('.morebutton');
     await sleep(400);
     // Older Peers: a .hudaddcontrol button; the kit's ⋯ menu (ui.rowMenu):
