@@ -212,7 +212,10 @@ export const tasks = [
       await t.viewport(390, 844, true);
       await home(t);
       await openSettings(t);
-      t.expect(await t.eval(`(()=>{const d=document.querySelector('.nb-drawer'); if(!d) return false; const r=d.getBoundingClientRect(); return d.classList.contains('nb-sheet') && Math.round(r.bottom)===innerHeight && r.width>=380;})()`), 'Calls settings isn\'t a sheet on a phone');
+      // a sheet from the bottom, as wide as the phone less the look's float
+      // (Half-Light's floats 8 px in, every corner round; Graphite's none)
+      const sheet = await t.eval(`(()=>{const d=document.querySelector('.nb-drawer'); if(!d) return null; const r=d.getBoundingClientRect(); return {sheet: d.classList.contains('nb-sheet'), left: Math.round(r.left), right: Math.round(innerWidth - r.right), bottom: Math.round(innerHeight - r.bottom)};})()`);
+      t.expect(sheet && sheet.sheet && (sheet.left === 0 || sheet.left === 8) && sheet.right === sheet.left && Math.abs(sheet.bottom - sheet.left) <= 1, 'Calls settings isn\'t a sheet on a phone: ' + JSON.stringify(sheet));
       await t.shot('drawer-phone', { full: true });
     },
   },
